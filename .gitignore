@@ -1,0 +1,6 @@
+.tup
+tuprules.inc
+Tuprules.tup
+obj/*.o
+bin/*.img
+bin/*.elf

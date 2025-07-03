@@ -1,0 +1,5 @@
+include_rules
+
+
+: $(WS)/obj/*.o | $(WS)/src/linker.ld |> aarch64-elf-gcc -T $(WS)/src/linker.ld -ffreestanding -O2 -nostdlib %f -lgcc -o %o |> kernel8.elf
+: kernel8.elf |> aarch64-elf-objcopy %f -O binary %o |> kernel8.img
