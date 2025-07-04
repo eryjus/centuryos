@@ -8,3 +8,10 @@ I am no expert and if you want to do anything with what I have written, it is so
 ---
 
 This kernel starts with the code from [OSDev's Raspberry Pi Bare Bones Wiki](https://wiki.osdev.org/Raspberry_Pi_Bare_Bones) for the RPi3.  I wanted to get up and running right away.  It changes quickly from that starting point.
+
+
+---
+
+My issues and TODOs are tracked in Redmine running on a local server.
+
+

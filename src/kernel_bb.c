@@ -154,22 +154,21 @@ void uart_puts(const char* str)
 		uart_putc((unsigned char)str[i]);
 }
 
-#if defined(__cplusplus)
-extern "C" /* Use C linkage for kernel_main. */
-#endif
 
-#ifdef AARCH64
-// arguments for AArch64
+
 void kernel_main(uint64_t dtb_ptr32, uint64_t x1, uint64_t x2, uint64_t x3)
-#else
-// arguments for AArch32
-void kernel_main(uint32_t r0, uint32_t r1, uint32_t atags)
-#endif
 {
-	// initialize UART for Raspi2
-	uart_init(2);
+	// initialize UART for Raspi3
+	uart_init(3);
 	uart_puts("Hello, kernel World!\r\n");
+
+	if (x1 == 0) uart_puts("0\r\n");
+	if (x1 == 1) uart_puts("1\r\n");
+	if (x1 == 2) uart_puts("2\r\n");
+	if (x1 == 3) uart_puts("3\r\n");
 
 	while (1)
 		uart_putc(uart_getc());
 }
+
+
