@@ -9,6 +9,7 @@
 //     Date      Tracker  Version  Pgmr  Description
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-04   #586     0.0.0   ADCL  Initial version
+//  2025-Jul-04   #593     0.0.0   ADCL  Clarify an address type
 //
 //===================================================================================================================
 
@@ -37,7 +38,7 @@ void MmioInit(int raspi)
 //
 // -- Memory-Mapped I/O output
 //    ------------------------
-void MmioWrite(uint64_t reg, uint32_t data)
+void MmioWrite(addr64_t reg, uint32_t data)
 {
 	*(volatile uint32_t*)(MMIO_BASE + reg) = data;
 }
@@ -46,7 +47,7 @@ void MmioWrite(uint64_t reg, uint32_t data)
 //
 // -- Memory-Mapped I/O input
 //    -----------------------
-uint32_t MmioRead(uint64_t reg)
+uint32_t MmioRead(addr64_t reg)
 {
 	return *(volatile uint32_t*)(MMIO_BASE + reg);
 }
