@@ -24,10 +24,10 @@
 //
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
+.globl _start
+.org 0x80000            // -- make sure this is before the .section directive to keep things clean
 .section ".text.boot"
 
-.globl _start
-.org 0x80000
 
 
 //

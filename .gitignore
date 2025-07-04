@@ -1,7 +1,13 @@
 .tup
+
 tuprules.inc
 Tuprules.tup
-obj/*.o
+qemu.log
+
 bin/*.img
 bin/*.elf
-qemu.log
+bin/*.map
+
+obj/*.o
+
+
