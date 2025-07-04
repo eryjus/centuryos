@@ -10,12 +10,20 @@
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-04   #586     0.0.0   ADCL  Initial version
 //  2025-Jul-04   #587     0.0.0   ADCL  Add in uart0 header information
+//  2025-Jul-04   #593     0.0.0   ADCL  Clarify an address type
 //
 //===================================================================================================================
 
 
 #include <stddef.h>
 #include <stdint.h>
+
+
+
+//
+// -- The addr64_t type is used to clarify an address from a number data element
+//    --------------------------------------------------------------------------
+typedef uint64_t addr64_t;
 
 
 
@@ -70,8 +78,8 @@ enum
 // -- Prototypes for MMIO
 //    -------------------
 void MmioInit(int raspi);
-void MmioWrite(uint64_t reg, uint32_t data);
-uint32_t MmioRead(uint64_t reg);
+void MmioWrite(addr64_t reg, uint32_t data);
+uint32_t MmioRead(addr64_t reg);
 
 
 //
