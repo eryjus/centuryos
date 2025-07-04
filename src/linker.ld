@@ -12,6 +12,8 @@
 /*     Date      Tracker  Version  Pgmr  Description                                                               */
 /*  -----------  -------  -------  ----  ------------------------------------------------------------------------- */
 /*  2025-Jul-02  Initial   0.0.0   ADCL  Initial version                                                           */
+/*  2025-Jul-04   #588     0.0.0   ADCL  Added PHDRS to fix RWX warning                                            */
+/*  2025-Jul-04   #592     0.0.0   ADCL  Fix the size of the .text section                                         */
 /*                                                                                                                 */
 /*=================================================================================================================*/
 
@@ -47,8 +49,8 @@ SECTIONS
      */
     .text :
     {
-        KEEP(*(.text.boot))
-        *(.text)
+        *(.text.boot)
+        *(EXCLUDE_FILE (*boot.o) .text)
         . = ALIGN(4096); /* align to page size */
     } :text
 
@@ -59,7 +61,7 @@ SECTIONS
      */
     .rodata :
     {
-        *(.rodata)
+        *(.rodata .rodata.*)
         . = ALIGN(4096); /* align to page size */
     } :rodata
 
@@ -80,11 +82,24 @@ SECTIONS
     .bss :
     {
         __bss_start = .;
-        bss = .;
         *(.bss)
         . = ALIGN(4096); /* align to page size */
         __bss_end = .;
         __bss_size = __bss_end - __bss_start;
         __end = .;
     } :data
+
+
+    /*
+     * -- Discard unwanted sections
+     *    ------------------------
+     */
+    /DISCARD/ : {
+        *(.text) /* Discard stray .text sections not in .text.boot */
+        *(.comment)
+        *(.note*)
+        *(.eh_frame)
+        *(.rel.*)
+        *(.rela.*)
+    }
 }
