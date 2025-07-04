@@ -16,6 +16,7 @@
 //     Date      Tracker  Version  Pgmr  Description
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-02  Initial   0.0.0   ADCL  Initial version
+//  2025-Jul-04   #584     0.0.0   ADCL  Rename the kernel entry point
 //
 //===================================================================================================================
 
@@ -130,7 +131,7 @@ el1_entry:
     ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
     // -- jump to C code, should not return
-2:  bl      kernel_main
+2:  bl      kMain
     // -- for failsafe, halt this core
 
 
