@@ -2,5 +2,4 @@ include_rules
 
 
 : $(WS)/obj/*.o | $(WS)/src/linker.ld |> aarch64-elf-ld -T $(WS)/src/linker.ld -v -z max-page-size=0x1000 -Map=kernel8.map %f -o %o |> kernel8.elf | kernel8.map
-#: $(WS)/obj/*.o | $(WS)/src/linker.ld |> aarch64-elf-gcc -T $(WS)/src/linker.ld -z max-page-size=0x1000 -Wl,-Map=kernel8.map -ffreestanding -O2 -nostdlib %f -lgcc -o %o |> kernel8.elf kernel8.map
 : kernel8.elf |> aarch64-elf-objcopy %f -O binary %o |> kernel8.img
