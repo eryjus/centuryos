@@ -9,7 +9,7 @@
 //
 //  There is a difference between QEMU and real hardware.  QEMU will start all 4 processors at once.  Real hardware
 //  will cage the APs until software asks for them to be started.  The first change is to stop the APs from
-//  performing any setup.  This will be a simple spinlock.
+//  performing any setup.
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -40,19 +40,80 @@
 //    ------------------------------------------------
 _start:
     // -- determine if we are the primary CPU
-    mrs x0, mpidr_el1       // Read core ID
-    and x0, x0, #0x3        // Mask to get core ID (0–3 for RPi 3B)
-    cbz x0, primary_core    // If core 0, jump to primary code
+    mrs     x1, MPIDR_EL1           // Read core ID
+    and     x1, x1, #0x3            // Mask to get core ID (0–3 for RPi 3B)
+    cbz     x1, primary_core        // If core 0, jump to primary code
 
 
     // -- all other cores get trapped here
 cage:
     wfe
-    b   cage
+    b       cage
 
 
 primary_core:
-    // -- set stack before our code
+    // -- make sure this core is running at EL1 (other cores will need to do the same)
+    mov     x1, xzr                 // clear x1
+    msr     SCTLR_EL1, x1           // Disable MMU & Caches at EL1, our target
+
+    mrs     x1, CurrentEL           // Read CurrentEL into x0
+    ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
+
+    cmp     x1, #0                  // EL0 should not happen and it cannot be handled here
+    beq     halt
+    cmp     x1, #2                  // Check for EL2
+    beq     el2_entry               // EL2, jump there
+    blo     el1_entry               // EL1, all good
+                                    // fall through to EL3
+
+
+el3_entry:
+    // -- configure the destination code point
+    adr     x3, el2_entry           // we will drop from EL3 to EL2
+    msr     ELR_EL3, x3             // set the return point
+
+    // -- configure the state for EL2
+    mov     x3, #0b1001             // set EL2 return state
+    orr     x3, x3, #0b1111000000   // mask interrupts
+    msr     SPSR_EL3, x3            // return state
+
+    mov     x3, xzr
+    orr     x3, x3, #(1 << 0)       // NS = 1
+    orr     x3, x3, #(1 << 7)       // SMD = 1
+    orr     x3, x3, #(1 << 10)      // RW = 1
+    msr     SCR_EL3, x3             // Update the Secure Config Register (SCR)
+
+    // -- set the stack for EL2
+    ldr     x3, =_start             // set up the stack
+    msr     SP_EL2, x3              // right before the startup code
+    mov     sp, x3                  // current and destination stack
+
+    // -- go to EL2
+    eret
+
+
+el2_entry:
+    // -- Configure HCR_EL2 (Hypervisor Configuration Register)
+    mov     x1, #(1 << 31)      // RW=1 (EL1 is AArch64)
+    msr     HCR_EL2, x1
+
+    // -- Set SPSR_EL2 for EL1 state
+    mov     x1, #(0b0101)       // EL1h (EL1 with SP_EL1), AArch64
+    orr     x1, x1, #(1 << 6)   // Mask FIQ
+    orr     x1, x1, #(1 << 7)   // Mask IRQ
+    orr     x1, x1, #(1 << 8)   // Mask SError
+    orr     x1, x1, #(1 << 9)   // Mask Debug
+    msr     SPSR_EL2, x1
+
+    // -- Set ELR_EL2 to EL1 entry point
+    adr     x1, el1_entry
+    msr     ELR_EL2, x1
+
+    // -- Return to EL1
+    eret
+
+el1_entry:
+    // -- set stack before anything else
     ldr     x5, =_start
     mov     sp, x5
 
@@ -64,6 +125,10 @@ primary_core:
     sub     w6, w6, #1
     cbnz    w6, 1b
 
+    // -- re-read the current EL for debugging in kernel_main
+    mrs     x1, CurrentEL           // Read CurrentEL into x0
+    ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
+
     // -- jump to C code, should not return
 2:  bl      kernel_main
     // -- for failsafe, halt this core
@@ -71,4 +136,6 @@ primary_core:
 
 halt:
     wfe
-    b halt
+    b       halt
+
+

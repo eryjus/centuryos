@@ -4,3 +4,4 @@ Tuprules.tup
 obj/*.o
 bin/*.img
 bin/*.elf
+qemu.log
