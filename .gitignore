@@ -8,6 +8,8 @@ qemu.log
 bin/*.img
 bin/*.elf
 bin/*.map
+bin/*.sym
+bin/*.dis
 
 obj/*.o
 

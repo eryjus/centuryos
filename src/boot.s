@@ -17,6 +17,7 @@
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-02  Initial   0.0.0   ADCL  Initial version
 //  2025-Jul-04   #584     0.0.0   ADCL  Rename the kernel entry point
+//  2025-Jul-05   #595     0.0.0   ADCL  Rename Halt() and make it visible
 //
 //===================================================================================================================
 
@@ -26,6 +27,8 @@
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
 .globl _start
+.globl Halt
+
 .org 0x80000            // -- make sure this is before the .section directive to keep things clean
 .section .text.boot
 
@@ -61,7 +64,7 @@ primary_core:
     ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
     cmp     x1, #0                  // EL0 should not happen and it cannot be handled here
-    beq     halt
+    beq     Halt
     cmp     x1, #2                  // Check for EL2
     beq     el2_entry               // EL2, jump there
     blo     el1_entry               // EL1, all good
@@ -135,8 +138,8 @@ el1_entry:
     // -- for failsafe, halt this core
 
 
-halt:
+Halt:
     wfe
-    b       halt
+    b       Halt
 
 

@@ -32,6 +32,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 	kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\r\n", (int)x1);
 	kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
 
+	Panic("This is a test PANIC");
+
 	while (1)
 		UartPutC(UartGetC());
 }
