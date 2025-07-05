@@ -106,6 +106,7 @@ enum
 #define ATTR_FAST_BLINK             ESC "6m"
 #define ATTR_REVERSE                ESC "7m"
 #define ATTR_STRIKE                 ESC "9m"
+#define ATTR_MEDIUM                 ESC "22m"
 #define ATTR_FG_BLACK               ESC "30m"
 #define ATTR_FG_RED                 ESC "31m"
 #define ATTR_FG_GREEN               ESC "32m"
@@ -135,6 +136,7 @@ void MmioWrite(addr64_t reg, uint32_t data);
 uint32_t MmioRead(addr64_t reg);
 
 
+
 //
 // -- Prototypes for the UART0
 //    ------------------------
@@ -144,9 +146,21 @@ unsigned char UartGetC(void);
 void UartPutS(const char* str);
 
 
+
 //
 // -- kprintf() for use with outputting formatted strings
 //    ---------------------------------------------------
 int kprintf(const char *fmt, ...);
 
+
+//
+// -- panic the kernel and halt all processing
+//    ----------------------------------------
+void Panic(const char *err) __attribute__((noreturn));
+
+
+//
+// -- Halt the cpu
+//    ------------
+void Halt(void) __attribute__((noreturn));
 

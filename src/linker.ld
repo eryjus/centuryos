@@ -14,6 +14,7 @@
 /*  2025-Jul-02  Initial   0.0.0   ADCL  Initial version                                                           */
 /*  2025-Jul-04   #588     0.0.0   ADCL  Added PHDRS to fix RWX warning                                            */
 /*  2025-Jul-04   #592     0.0.0   ADCL  Fix the size of the .text section                                         */
+/*  2025-Jul-04   #595     0.0.0   ADCL  Add the section limits back in                                            */
 /*                                                                                                                 */
 /*=================================================================================================================*/
 
@@ -49,9 +50,11 @@ SECTIONS
      */
     .text :
     {
+        __text_start = .;
         *(.text.boot)
         *(EXCLUDE_FILE (*boot.o) .text)
         . = ALIGN(4096); /* align to page size */
+        __text_end = .;
     } :text
 
 
@@ -61,8 +64,10 @@ SECTIONS
      */
     .rodata :
     {
+        __rodata_start = .;
         *(.rodata .rodata.*)
         . = ALIGN(4096); /* align to page size */
+        __rodata_end = .;
     } :rodata
 
     /*
@@ -71,8 +76,10 @@ SECTIONS
      */
     .data :
     {
+        __data_start = .;
         *(.data)
         . = ALIGN(4096); /* align to page size */
+        __data_end = .;
     } :data
 
     /*
