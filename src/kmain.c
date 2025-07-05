@@ -11,6 +11,7 @@
 //  2025-Jul-04   #586     0.0.0   ADCL  Initial version
 //  2025-Jul-04   #587     0.0.0   ADCL  Add in uart0 header information
 //  2025-Jul-04   #584     0.0.0   ADCL  Rename and clean up
+//  2025-Jul-04   #594     0.0.0   ADCL  Make use of the new kprintf() function
 //
 //===================================================================================================================
 
@@ -26,12 +27,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 {
 	// -- initialize UART for Raspi3
 	UartInit(3);
-	UartPutS("Hello, kernel World!\r\n");
+	UartPutS(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED "Hello, kernel World!\r\n" ATTR_NORMAL);
 
-	if (x1 == 0) UartPutS("0\r\n");
-	if (x1 == 1) UartPutS("1\r\n");
-	if (x1 == 2) UartPutS("2\r\n");
-	if (x1 == 3) UartPutS("3\r\n");
+	kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\r\n", (int)x1);
+	kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
 
 	while (1)
 		UartPutC(UartGetC());
