@@ -164,3 +164,10 @@ void Panic(const char *err) __attribute__((noreturn));
 //    ------------
 void Halt(void) __attribute__((noreturn));
 
+
+
+//
+// -- These are some helper functions to access Special Registers
+//    -----------------------------------------------------------
+inline uint64_t ReadSPSR_EL1(void) { uint64_t rv; __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(rv)); return rv; }
+
