@@ -26,8 +26,9 @@
 //
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
-.globl _start
-.globl Halt
+.globl      _start
+.globl      Halt
+.extern      vectorTable
 
 .org 0x80000            // -- make sure this is before the .section directive to keep things clean
 .section .text.boot
@@ -128,6 +129,11 @@ el1_entry:
     str     xzr, [x5], #8
     sub     w6, w6, #1
     cbnz    w6, 1b
+
+
+    // -- load the VBAR_EL1 register
+    adr     x1, vectorTable
+    msr     VBAR_EL1, x1
 
     // -- re-read the current EL for debugging in kernel_main
     mrs     x1, CurrentEL           // Read CurrentEL into x0
