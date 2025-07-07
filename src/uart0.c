@@ -9,103 +9,105 @@
 //     Date      Tracker  Version  Pgmr  Description
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-04   #587     0.0.0   ADCL  Initial version
+//  2025-Jul-06   #598     0.0.0   ADCL  Address an issue with the enter key when echoing characters
 //
 //===================================================================================================================
 
-
 #include "kernel.h"
-
 
 //
 // -- Loop <delay> times in a way that the compiler won't optimize away
 //    -----------------------------------------------------------------
 static void Delay(int32_t count)
 {
-	asm volatile("__delay_%=: subs %[count], %[count], #1; bne __delay_%=\n"
-		 : "=r"(count): [count]"0"(count) : "cc");
+    asm volatile("__delay_%=: subs %[count], %[count], #1; bne __delay_%=\n"
+                 : "=r"(count) : [count] "0"(count) : "cc");
 }
-
 
 //
 // -- A Mailbox message with set clock rate of PL011 to 3MHz tag
 //    ----------------------------------------------------------
-static volatile unsigned int  __attribute__((aligned(16))) mbox[9] = {
-    9*4, 0, 0x38002, 12, 8, 2, 3000000, 0 ,0
-};
-
-
+static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
+    9 * 4, 0, 0x38002, 12, 8, 2, 3000000, 0, 0};
 
 //
 // -- Initialize UART0
 //    ----------------
 void UartInit(int raspi)
 {
-	MmioInit(raspi);
+    MmioInit(raspi);
 
-	// Disable UART0.
-	MmioWrite(UART0_CR, 0x00000000);
-	// Setup the GPIO pin 14 && 15.
+    // Disable UART0.
+    MmioWrite(UART0_CR, 0x00000000);
+    // Setup the GPIO pin 14 && 15.
 
-	// Disable pull up/down for all GPIO pins & delay for 150 cycles.
-	MmioWrite(GPPUD, 0x00000000);
-	Delay(150);
+    // Disable pull up/down for all GPIO pins & delay for 150 cycles.
+    MmioWrite(GPPUD, 0x00000000);
+    Delay(150);
 
-	// Disable pull up/down for pin 14,15 & delay for 150 cycles.
-	MmioWrite(GPPUDCLK0, (1 << 14) | (1 << 15));
-	Delay(150);
+    // Disable pull up/down for pin 14,15 & delay for 150 cycles.
+    MmioWrite(GPPUDCLK0, (1 << 14) | (1 << 15));
+    Delay(150);
 
-	// Write 0 to GPPUDCLK0 to make it take effect.
-	MmioWrite(GPPUDCLK0, 0x00000000);
+    // Write 0 to GPPUDCLK0 to make it take effect.
+    MmioWrite(GPPUDCLK0, 0x00000000);
 
-	// Clear pending interrupts.
-	MmioWrite(UART0_ICR, 0x7FF);
+    // Clear pending interrupts.
+    MmioWrite(UART0_ICR, 0x7FF);
 
-	// Set integer & fractional part of baud rate.
-	// Divider = UART_CLOCK/(16 * Baud)
-	// Fraction part register = (Fractional part * 64) + 0.5
-	// Baud = 115200.
+    // Set integer & fractional part of baud rate.
+    // Divider = UART_CLOCK/(16 * Baud)
+    // Fraction part register = (Fractional part * 64) + 0.5
+    // Baud = 115200.
 
-	// For Raspi3 and 4 the UART_CLOCK is system-clock dependent by default.
-	// Set it to 3Mhz so that we can consistently set the baud rate
-	if (raspi >= 3) {
-		// UART_CLOCK = 30000000;
-		unsigned int r = (((unsigned int)(uint64_t)(&mbox) & ~0xF) | 8);
-		// wait until we can talk to the VC
-		while ( MmioRead(MBOX_STATUS) & 0x80000000 ) { }
-		// send our message to property channel and wait for the response
-		MmioWrite(MBOX_WRITE, r);
-		while ( (MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r ) { }
-	}
+    // For Raspi3 and 4 the UART_CLOCK is system-clock dependent by default.
+    // Set it to 3Mhz so that we can consistently set the baud rate
+    if (raspi >= 3)
+    {
+        // UART_CLOCK = 30000000;
+        unsigned int r = (((unsigned int)(uint64_t)(&mbox) & ~0xF) | 8);
+        // wait until we can talk to the VC
+        while (MmioRead(MBOX_STATUS) & 0x80000000)
+        {
+        }
+        // send our message to property channel and wait for the response
+        MmioWrite(MBOX_WRITE, r);
+        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
+        {
+        }
+    }
 
-	// Divider = 3000000 / (16 * 115200) = 1.627 = ~1.
-	MmioWrite(UART0_IBRD, 1);
-	// Fractional part register = (.627 * 64) + 0.5 = 40.6 = ~40.
-	MmioWrite(UART0_FBRD, 40);
+    // Divider = 3000000 / (16 * 115200) = 1.627 = ~1.
+    MmioWrite(UART0_IBRD, 1);
+    // Fractional part register = (.627 * 64) + 0.5 = 40.6 = ~40.
+    MmioWrite(UART0_FBRD, 40);
 
-	// Enable FIFO & 8 bit data transmission (1 stop bit, no parity).
-	MmioWrite(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
+    // Enable FIFO & 8 bit data transmission (1 stop bit, no parity).
+    MmioWrite(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
 
-	// Mask all interrupts.
-	MmioWrite(UART0_IMSC, (1 << 1) | (1 << 4) | (1 << 5) | (1 << 6) |
-	                       (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10));
+    // Mask all interrupts.
+    MmioWrite(UART0_IMSC, (1 << 1) | (1 << 4) | (1 << 5) | (1 << 6) |
+                              (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10));
 
-	// Enable UART0, receive & transfer part of UART.
-	MmioWrite(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
+    // Enable UART0, receive & transfer part of UART.
+    MmioWrite(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
 }
-
-
 
 //
 // -- Put a character to the serial port
 //    ----------------------------------
 void UartPutC(unsigned char c)
 {
-	// Wait for UART to become ready to transmit.
-	while ( MmioRead(UART0_FR) & (1 << 5) ) { }
-	MmioWrite(UART0_DR, c);
+    // Wait for UART to become ready to transmit.
+    while (MmioRead(UART0_FR) & (1 << 5))
+    {
+    }
+    MmioWrite(UART0_DR, c);
+
+    // -- 598: when the enter key is pressed, we need a new line.
+    if (c == '\r')
+        MmioWrite(UART0_DR, '\n');
 }
-
-
 
 //
 // -- Get a character from the serial port
@@ -113,21 +115,17 @@ void UartPutC(unsigned char c)
 unsigned char UartGetC(void)
 {
     // Wait for UART to have received something.
-    while ( MmioRead(UART0_FR) & (1 << 4) ) { }
+    while (MmioRead(UART0_FR) & (1 << 4))
+    {
+    }
     return MmioRead(UART0_DR);
 }
-
-
 
 //
 // -- Write a string to the serial port
 //    ---------------------------------
-void UartPutS(const char* str)
+void UartPutS(const char *str)
 {
-	for (size_t i = 0; str[i] != '\0'; i ++)
-		UartPutC((unsigned char)str[i]);
+    for (size_t i = 0; str[i] != '\0'; i++)
+        UartPutC((unsigned char)str[i]);
 }
-
-
-
-
