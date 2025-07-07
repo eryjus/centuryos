@@ -26,20 +26,20 @@
 void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /* x3 */)
 {
 	// -- initialize UART for Raspi3
-	UartInit(3);
-	UartPutS(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED "Hello, kernel World!\r\n" ATTR_NORMAL);
+    UartInit(3);
+    UartPutS(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED "Hello, kernel World!\r\n" ATTR_NORMAL);
 
-	kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\r\n", (int)x1);
-	kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
+    kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\r\n", (int)x1);
+    kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
 
-	__asm__ volatile("svc #0"); // EC 0x11
-	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
+//	__asm__ volatile("svc #0"); // EC 0x11
+//	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
 
-	kprintf("After the exception\n");
+    kprintf("After the exception\n");
 
 
-	while (1)
-		UartPutC(UartGetC());
+    while (1)
+        UartPutC(UartGetC());
 }
 
 
