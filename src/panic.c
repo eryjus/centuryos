@@ -72,24 +72,20 @@ void Panic(const char *err, struct exception_t *reg)
     kprintf(CLEAR_SCREEN ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
     kprintf("%s\n\n", err);
 
-    uint64_t esr;
-    __asm__ volatile("mrs %0, ESR_EL1" : "=r"(esr) :: "memory");
+    uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
     uint32_t ec = (esr >> 26) & 0x3F;
     uint32_t iss = esr & 0x1FFFFFF;
     kprintf("Exception Class: %x, ISS: %x\n", ec, iss);
 
-    addr64_t far;
-    __asm__ volatile("mrs %0, FAR_EL1" : "=r"(far));
+    addr64_t far = ReadFAR_EL1();
     kprintf("Fault Address: %p\n", far);
 
-    uint64_t elr;
-    __asm__ volatile("mrs %0, ELR_EL1" : "=r"(elr));
+    uint64_t elr = ReadELR_EL1();
     kprintf("Program Counter: %p\n", elr);
 
-    uint64_t current_el;
+    uint64_t current_el = ReadCurrentEL();
     DumpSPSR_EL1();
-    __asm__ volatile("mrs %0, CurrentEL" : "=r"(current_el));
     kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
 
     kprintf("General Purpose Registers\n");
@@ -125,13 +121,11 @@ void Panic(const char *err, struct exception_t *reg)
     kprintf("X29: %p\n", reg->x29);
     kprintf("X30: %p\n\n", reg->x30);
 
-    uint64_t sp;
-    __asm__ volatile("mov %0, sp" : "=r"(sp));
+    uint64_t sp = ReadSP();
     kprintf("Stack Pointer: %p\n", sp);
 
     // Basic stack trace
-    uint64_t fp;
-    __asm__ volatile("mov %0, x29" : "=r"(fp));
+    uint64_t fp = ReadX29();
     kprintf("Stack Trace:\n");
     while (fp && fp < 0x80000) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
