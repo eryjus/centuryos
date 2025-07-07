@@ -22,87 +22,44 @@
 //    ------------------------------------------------------------
 static void DumpSPSR_EL1(void)
 {
-    union {
-        uint64_t dword;
-        struct {
-            int m3_0        : 4;    // -- mode
-            int m4          : 1;    // -- execution state
-            int t           : 1;    // -- T32 instruction state
-            int f           : 1;    // -- FIQ mask
-            int i           : 1;    // -- IRQ mask
-            int a           : 1;    // -- SError interrupt mask
-            int e           : 1;    // -- Endianness
-            int it1         : 6;    // -- if-then bits 7:2
-            int ge          : 4;    // -- Greater than or Equal flags
-            int il          : 1;    // -- Illegal execution state
-            int ss          : 1;    // -- Software Step
-            int pan         : 1;    // -- Privileged Access Never
-            int ssbs        : 1;    // -- Speculative Store Bypass
-            int dit         : 1;    // -- Data Independent Timing
-            int it2         : 2;    // -- if-then bits 1:0
-            int q           : 1;    // -- Overflow/Saturation flag
-            int v           : 1;    // -- Overflow condition flag
-            int c           : 1;    // -- Carry condition flag
-            int z           : 1;    // -- Zero condition flag
-            int n           : 1;    // -- Negative condition flag
-            int __unused    : 32;   // -- unused bits
-        } __attribute__((packed));
-    } spsr_el1;
+    uint64_t spsr_el1;
 
-    spsr_el1.dword = ReadSPSR_EL1();
+    spsr_el1 = ReadSPSR_EL1();
 
     //
     // -- output the Mode and execution state values
     //    ------------------------------------------
     kprintf("SPSR: %p\n", spsr_el1);
-    kprintf("   Mode (M) : %x (", spsr_el1.m3_0);
+    kprintf("   Mode (M)  . . . . . . . : %x (", spsr_el1 & 0x1f);
 
-    switch (spsr_el1.m3_0) {
-        case 0b0000: kprintf("User)");            break;
-        case 0b0001: kprintf("FIQ)");             break;
-        case 0b0010: kprintf("IRQ)");             break;
-        case 0b0011: kprintf("Supervisor)");      break;
-        case 0b0111: kprintf("Abort)");           break;
-        case 0b1011: kprintf("Undefined)");       break;
-        case 0b1111: kprintf("System)");          break;
-        default:     kprintf("Illegal Return)");  break;
+    switch (spsr_el1 & 0x1f) {
+        case 0b00000:   kprintf("EL0t");        break;
+        case 0b00100:   kprintf("EL1t");        break;
+        case 0b00101:   kprintf("EL1h");        break;
+        case 0b01000:   kprintf("EL2t");        break;
+        case 0b01001:   kprintf("EL2h");        break;
+        case 0b01100:   kprintf("EL3t");        break;
+        case 0b01101:   kprintf("EL3h");        break;
+        default:        kprintf("Unknown)");    break;
     }
+    kprintf(")\n");
 
-    kprintf("     Execution State: AArch%s", spsr_el1.m4 ? "32" : "64");
-    kprintf("      Instruction Set: %c32\n", spsr_el1.t ? 'T' : 'A');
-
-
-    //
-    // -- output some state information
-    //    -----------------------------
-    kprintf("   Interrupt Masks: %c %c %c",
-            spsr_el1.f ? 'F' : 'f', spsr_el1.i ? 'I' : 'i', spsr_el1.a ? 'A' : 'a'
-    );
-    kprintf("    Condition Flags: %c %c %c %c %c",
-            spsr_el1.n ? 'N' : 'n', spsr_el1.z ? 'Z' : 'z', spsr_el1.c ? 'C' : 'c',
-            spsr_el1.v ? 'V' : 'v', spsr_el1.q ? 'Q' : 'q'
-    );
-    kprintf("    Endianness: %s-endian\n", spsr_el1.e ? "Big" : "Little");
-
-
-    //
-    // -- IT Block usage with T32
-    //    -----------------------
-    unsigned int it = (spsr_el1.it1 << 2) | (spsr_el1.it2);
-    kprintf("   IT Block Condition and Instruction Counts: %x", it);
-    kprintf("          GE value: %x\n", spsr_el1.ge);
-
-
-    //
-    // -- Other flags
-    //    -----------
-    kprintf("   Illegal Execution: %s", spsr_el1.il ? "IL" : "il");
-    kprintf("     Software Step: %s", spsr_el1.ss ? "ON " : "off");
-    kprintf("            Privileged Access Never: %s\n", spsr_el1.pan ? "ON " : "off");
-
-
-    kprintf("   Speculative Store Bypass: %s ", spsr_el1.ssbs ? "ON " : "off");
-    kprintf("      Data Independent Timing: %s\n", spsr_el1.dit ? "ON " : "off");
+    kprintf("   Execution State . . . . : AArch%s\n", (spsr_el1 & (1 << 4)) ? "32" : "64");
+    kprintf("   Endianness  . . . . . . : %s-endian\n", (spsr_el1 & (1 << 9)) ? "Big" : "Little");
+    kprintf("   Interrupt Masks . . . . : %c %c %c\n",
+            (spsr_el1 & (1 << 6)) ? 'F' : 'f', // F
+            (spsr_el1 & (1 << 7)) ? 'I' : 'i', // I
+            (spsr_el1 & (1 << 8)) ? 'A' : 'a'); // A
+    kprintf("   Condition Flags . . . . : %c %c %c %c\n",
+            (spsr_el1 & (1 << 31)) ? 'N' : 'n', // N
+            (spsr_el1 & (1 << 30)) ? 'Z' : 'z', // Z
+            (spsr_el1 & (1 << 29)) ? 'C' : 'c', // C
+            (spsr_el1 & (1 << 28)) ? 'V' : 'v'); // V
+    kprintf("   Illegal Execution . . . : %s\n", (spsr_el1 & (1 << 20)) ? "IL" : "il");
+    kprintf("   Software Step . . . . . : %s\n", (spsr_el1 & (1 << 21)) ? "ON" : "off");
+    kprintf("   Privileged Access Never : %s\n", (spsr_el1 & (1 << 22)) ? "ON" : "off");
+    kprintf("   Speculative Store Bypass: %s\n", (spsr_el1 & (1 << 23)) ? "ON" : "off");
+    kprintf("   Data Independent Timing : %s\n", (spsr_el1 & (1 << 24)) ? "ON" : "off");
 }
 
 
@@ -110,13 +67,14 @@ static void DumpSPSR_EL1(void)
 //
 // -- This function will panic stop the kernel, halting all the cores
 //    ---------------------------------------------------------------
-void Panic(const char *err)
+void Panic(const char *err, struct exception_t *reg)
 {
     kprintf(CLEAR_SCREEN ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
     kprintf("%s\n\n", err);
 
     uint64_t esr;
-    __asm__ volatile("mrs %0, ESR_EL1" : "=r"(esr));
+    __asm__ volatile("mrs %0, ESR_EL1" : "=r"(esr) :: "memory");
+    kprintf("Raw ESR_EL1: %p\n", esr);
     uint32_t ec = (esr >> 26) & 0x3F;
     uint32_t iss = esr & 0x1FFFFFF;
     kprintf("Exception Class: %x, ISS: %x\n", ec, iss);
@@ -129,44 +87,43 @@ void Panic(const char *err)
     __asm__ volatile("mrs %0, ELR_EL1" : "=r"(elr));
     kprintf("Program Counter: %p\n", elr);
 
-    uint64_t spsr, current_el;
+    uint64_t current_el;
     DumpSPSR_EL1();
-    spsr = ReadSPSR_EL1();
     __asm__ volatile("mrs %0, CurrentEL" : "=r"(current_el));
     kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
 
     kprintf("General Purpose Registers\n");
-    kprintf(" X0: %p\n", 0);
-    kprintf(" X1: %p\n", 0);
-    kprintf(" X2: %p\n", 0);
-    kprintf(" X3: %p\n", 0);
-    kprintf(" X4: %p\n", 0);
-    kprintf(" X5: %p\n", 0);
-    kprintf(" X6: %p\n", 0);
-    kprintf(" X7: %p\n", 0);
-    kprintf(" X8: %p\n", 0);
-    kprintf(" X9: %p\n", 0);
-    kprintf("X10: %p\n", 0);
-    kprintf("X11: %p\n", 0);
-    kprintf("X12: %p\n", 0);
-    kprintf("X13: %p\n", 0);
-    kprintf("X14: %p\n", 0);
-    kprintf("X15: %p\n", 0);
-    kprintf("X16: %p\n", 0);
-    kprintf("X17: %p\n", 0);
-    kprintf("X19: %p\n", 0);
-    kprintf("X20: %p\n", 0);
-    kprintf("X20: %p\n", 0);
-    kprintf("X21: %p\n", 0);
-    kprintf("X22: %p\n", 0);
-    kprintf("X23: %p\n", 0);
-    kprintf("X24: %p\n", 0);
-    kprintf("X25: %p\n", 0);
-    kprintf("X26: %p\n", 0);
-    kprintf("X27: %p\n", 0);
-    kprintf("X28: %p\n", 0);
-    kprintf("X29: %p\n", 0);
-    kprintf("X30: %p\n\n", 0);
+    kprintf(" X0: %p\n", reg->x0);
+    kprintf(" X1: %p\n", reg->x1);
+    kprintf(" X2: %p\n", reg->x2);
+    kprintf(" X3: %p\n", reg->x3);
+    kprintf(" X4: %p\n", reg->x4);
+    kprintf(" X5: %p\n", reg->x5);
+    kprintf(" X6: %p\n", reg->x6);
+    kprintf(" X7: %p\n", reg->x7);
+    kprintf(" X8: %p\n", reg->x8);
+    kprintf(" X9: %p\n", reg->x9);
+    kprintf("X10: %p\n", reg->x10);
+    kprintf("X11: %p\n", reg->x11);
+    kprintf("X12: %p\n", reg->x12);
+    kprintf("X13: %p\n", reg->x13);
+    kprintf("X14: %p\n", reg->x14);
+    kprintf("X15: %p\n", reg->x15);
+    kprintf("X16: %p\n", reg->x16);
+    kprintf("X17: %p\n", reg->x17);
+    kprintf("X18: %p\n", reg->x18);
+    kprintf("X19: %p\n", reg->x19);
+    kprintf("X20: %p\n", reg->x20);
+    kprintf("X21: %p\n", reg->x21);
+    kprintf("X22: %p\n", reg->x22);
+    kprintf("X23: %p\n", reg->x23);
+    kprintf("X24: %p\n", reg->x24);
+    kprintf("X25: %p\n", reg->x25);
+    kprintf("X26: %p\n", reg->x26);
+    kprintf("X27: %p\n", reg->x27);
+    kprintf("X28: %p\n", reg->x28);
+    kprintf("X29: %p\n", reg->x29);
+    kprintf("X30: %p\n\n", reg->x30);
 
     uint64_t sp;
     __asm__ volatile("mov %0, sp" : "=r"(sp));
@@ -189,8 +146,6 @@ void Panic(const char *err)
     kprintf("ROData: %p-%p\n", &__rodata_start, &__rodata_end);
     kprintf("Data  : %p-%p\n", &__data_start, &__data_end);
     kprintf("BSS   : %p-%p\n\n", &__bss_start, &__bss_end);
-
-    kprintf("Interrupts: %s (DAIF: %x)\n", (spsr & 0x3C0) ? "Disabled" : "Enabled", spsr & 0x3C0);
 
     kprintf(ATTR_NORMAL);
     Halt();

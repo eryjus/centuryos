@@ -32,7 +32,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 	kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\r\n", (int)x1);
 	kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
 
-	Panic("This is a test PANIC");
+	__asm__ volatile("svc #0"); // EC 0x11
+	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
+
+	kprintf("After the exception\n");
+
 
 	while (1)
 		UartPutC(UartGetC());

@@ -69,6 +69,6 @@ run: rpi3b
 ##    -----------------------------------------------
 .PHONY: log
 log: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,guest_errors,strace,nochain,cpu,int,exec -kernel bin/kernel8.elf
+	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec -kernel bin/kernel8.elf
 
 
