@@ -33,7 +33,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     kprintf(ATTR_STRIKE "Test Text" ATTR_NORMAL);
 
 //	__asm__ volatile("svc #0"); // EC 0x11
-//	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
+	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
 
     kprintf("After the exception\n");
 
