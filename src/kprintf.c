@@ -38,11 +38,15 @@ enum {
 static const char *digits = "0123456789abcdefghijklmnopqrstuvwxyz";
 static const char *upper_digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+
+
 //
 // -- This is a printf()-like function to print to the serial port
 //    ------------------------------------------------------------
 int kprintf(const char *fmt, ...)
 {
+    SpinlockLock(spinlockUart0);
+
     int printed = 0;
     const char *dig = digits;
 
@@ -52,7 +56,7 @@ int kprintf(const char *fmt, ...)
     for ( ; *fmt; fmt ++) {
         // -- for any character not a '%', just print the character
         if (*fmt != '%') {
-            UartPutC(*fmt);
+            UartPutC_NoLock(*fmt);
             printed ++;
             continue;
         }
@@ -82,13 +86,13 @@ int kprintf(const char *fmt, ...)
             // fall through
 
         case '%':
-            UartPutC('%');
+            UartPutC_NoLock('%');
             printed ++;
             continue;
 
         case 'c': {
             int c = va_arg(args, int);
-            UartPutC(c & 0xff);
+            UartPutC_NoLock(c & 0xff);
             continue;
         }
 
@@ -96,7 +100,7 @@ int kprintf(const char *fmt, ...)
             char *s = va_arg(args, char *);
             if (!s) s = (char *)"<NULL>";
             while (*s) {
-                UartPutC(*s ++);
+                UartPutC_NoLock(*s ++);
                 printed ++;
             }
             continue;
@@ -110,12 +114,12 @@ int kprintf(const char *fmt, ...)
         case 'p':
             {
                 addr64_t val = va_arg(args, addr64_t);
-                UartPutC('0');
-                UartPutC('x');
+                UartPutC_NoLock('0');
+                UartPutC_NoLock('x');
                 printed += 2;
 
                 for (int j = sizeof(addr64_t) * 8 - 4; j >= 0; j -= 4) {
-                    UartPutC(dig[(val >> j) & 0x0f]);
+                    UartPutC_NoLock(dig[(val >> j) & 0x0f]);
                     printed ++;
                 }
 
@@ -130,8 +134,8 @@ int kprintf(const char *fmt, ...)
         case 'x':
             {
                 addr64_t val = va_arg(args, addr64_t);
-                UartPutC('0');
-                UartPutC('x');
+                UartPutC_NoLock('0');
+                UartPutC_NoLock('x');
                 printed += 2;
 
                 bool allZero = true;
@@ -140,13 +144,13 @@ int kprintf(const char *fmt, ...)
                     int ch = (val >> j) & 0x0f;
                     if (ch != 0) allZero = false;
                     if (!allZero || flags & ZEROPAD) {
-                        UartPutC(dig[ch]);
+                        UartPutC_NoLock(dig[ch]);
                         printed ++;
                     }
                 }
 
                 if (allZero && !(flags & ZEROPAD)) {
-                    UartPutC('0');
+                    UartPutC_NoLock('0');
                     printed ++;
                 }
 
@@ -160,13 +164,13 @@ int kprintf(const char *fmt, ...)
                 int i = 0;
 
                 if (val < 0) {
-                    UartPutC('-');
+                    UartPutC_NoLock('-');
                     printed ++;
                     val = -val;
                 }
 
                 if (val == 0) {
-                    UartPutC('0');
+                    UartPutC_NoLock('0');
                     printed ++;
                 } else {
                     while (val) {
@@ -175,7 +179,7 @@ int kprintf(const char *fmt, ...)
                     }
 
                     while (--i >= 0) {
-                        UartPutC(buf[i]);
+                        UartPutC_NoLock(buf[i]);
                         printed ++;
                     }
                 }
@@ -192,7 +196,7 @@ int kprintf(const char *fmt, ...)
                 int i = 0;
 
                 if (val == 0) {
-                    UartPutC('0');
+                    UartPutC_NoLock('0');
                     printed ++;
                 } else {
                     while (val) {
@@ -201,7 +205,7 @@ int kprintf(const char *fmt, ...)
                     }
 
                     while (--i >= 0) {
-                        UartPutC(buf[i]);
+                        UartPutC_NoLock(buf[i]);
                         printed ++;
                     }
                 }
@@ -213,6 +217,8 @@ int kprintf(const char *fmt, ...)
 
 exit:
     va_end(args);
+
+    SpinlockUnlock(spinlockUart0);
 
     return printed;
 }

@@ -69,6 +69,16 @@ struct exception_t {
 };
 
 
+
+//
+// -- This is a spinlock
+//    ------------------
+struct spinlock_t {
+    uint32_t lock;
+};
+
+
+
 //
 // -- Here are the addresses for the MMIO interfaces
 //    ----------------------------------------------
@@ -190,6 +200,7 @@ uint32_t MmioRead(addr64_t reg);
 //    ------------------------
 void UartInit(int raspi);
 void UartPutC(unsigned char c);
+void UartPutC_NoLock(unsigned char c);
 unsigned char UartGetC(void);
 void UartPutS(const char* str);
 
@@ -211,6 +222,16 @@ void Panic(const char *err, struct exception_t *reg) __attribute__((noreturn));
 // -- Halt the cpu
 //    ------------
 void Halt(void) __attribute__((noreturn));
+
+
+//
+// -- spinlocks and spinlock functions
+//    --------------------------------
+extern struct spinlock_t *spinlockUart0;
+
+void SpinlockLock(struct spinlock_t *l);
+void SpinlockUnlock(struct spinlock_t *l);
+
 
 
 

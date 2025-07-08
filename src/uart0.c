@@ -15,6 +15,8 @@
 
 #include "kernel.h"
 
+
+
 //
 // -- Loop <delay> times in a way that the compiler won't optimize away
 //    -----------------------------------------------------------------
@@ -24,11 +26,15 @@ static void Delay(int32_t count)
                  : "=r"(count) : [count] "0"(count) : "cc");
 }
 
+
+
 //
 // -- A Mailbox message with set clock rate of PL011 to 3MHz tag
 //    ----------------------------------------------------------
 static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
     9 * 4, 0, 0x38002, 12, 8, 2, 4000000, 0, 0};
+
+
 
 //
 // -- Initialize UART0
@@ -98,15 +104,15 @@ void UartInit(int raspi)
     MmioWrite(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
 }
 
+
+
 //
-// -- Put a character to the serial port
-//    ----------------------------------
-void UartPutC(unsigned char c)
+// -- Put a character to the serial port without obtaining a lock first
+//    -----------------------------------------------------------------
+void UartPutC_NoLock(unsigned char c)
 {
     // Wait for UART to become ready to transmit.
-    while (MmioRead(UART0_FR) & (1 << 5))
-    {
-    }
+    while (MmioRead(UART0_FR) & (1 << 5)) { }
     MmioWrite(UART0_DR, c);
 
     // -- 598: when the enter key is pressed, we need a new line.
@@ -114,23 +120,42 @@ void UartPutC(unsigned char c)
         MmioWrite(UART0_DR, '\n');
 }
 
+
+
+//
+// -- Put a character to the serial port, locking first
+//    -------------------------------------------------
+void UartPutC(unsigned char c)
+{
+    SpinlockLock(spinlockUart0);
+    UartPutC_NoLock(c);
+    SpinlockUnlock(spinlockUart0);
+}
+
+
+
 //
 // -- Get a character from the serial port
 //    ------------------------------------
 unsigned char UartGetC(void)
 {
     // Wait for UART to have received something.
-    while (MmioRead(UART0_FR) & (1 << 4))
-    {
-    }
-    return MmioRead(UART0_DR);
+    while (MmioRead(UART0_FR) & (1 << 4)) { }
+    unsigned char rv = MmioRead(UART0_DR);
+    return rv;
 }
+
+
 
 //
 // -- Write a string to the serial port
 //    ---------------------------------
 void UartPutS(const char *str)
 {
+    SpinlockLock(spinlockUart0);
     for (size_t i = 0; str[i] != '\0'; i++)
-        UartPutC((unsigned char)str[i]);
+        UartPutC_NoLock((unsigned char)str[i]);
+    SpinlockUnlock(spinlockUart0);
 }
+
+
