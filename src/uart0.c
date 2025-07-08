@@ -28,7 +28,7 @@ static void Delay(int32_t count)
 // -- A Mailbox message with set clock rate of PL011 to 3MHz tag
 //    ----------------------------------------------------------
 static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
-    9 * 4, 0, 0x38002, 12, 8, 2, 3000000, 0, 0};
+    9 * 4, 0, 0x38002, 12, 8, 2, 4000000, 0, 0};
 
 //
 // -- Initialize UART0
@@ -53,7 +53,7 @@ void UartInit(int raspi)
     MmioWrite(GPPUDCLK0, 0x00000000);
 
     // Clear pending interrupts.
-    MmioWrite(UART0_ICR, 0x7FF);
+    MmioWrite(UART0_ICR, 0x7Ff);
 
     // Set integer & fractional part of baud rate.
     // Divider = UART_CLOCK/(16 * Baud)
@@ -61,11 +61,12 @@ void UartInit(int raspi)
     // Baud = 115200.
 
     // For Raspi3 and 4 the UART_CLOCK is system-clock dependent by default.
-    // Set it to 3Mhz so that we can consistently set the baud rate
+    // Set it to 4Mhz so that we can consistently set the baud rate
+    // Assumes arm_boost=1 in config.txt
     if (raspi >= 3)
     {
-        // UART_CLOCK = 30000000;
-        unsigned int r = (((unsigned int)(uint64_t)(&mbox) & ~0xF) | 8);
+        // UART_CLOCK = 40000000;
+        unsigned int r = (unsigned int)((((addr64_t)(&mbox)) & ~0xf) | 8);
         // wait until we can talk to the VC
         while (MmioRead(MBOX_STATUS) & 0x80000000)
         {
@@ -77,10 +78,10 @@ void UartInit(int raspi)
         }
     }
 
-    // Divider = 3000000 / (16 * 115200) = 1.627 = ~1.
-    MmioWrite(UART0_IBRD, 1);
-    // Fractional part register = (.627 * 64) + 0.5 = 40.6 = ~40.
-    MmioWrite(UART0_FBRD, 40);
+    // Divider = 4000000 / (16 * 115200) = 2.170 = 2.
+    MmioWrite(UART0_IBRD, 2);
+    // Fractional part register = (.170 * 64) + 0.5 = 11.38 = 0xb.
+    MmioWrite(UART0_FBRD, 0xb);
 
     // Enable FIFO & 8 bit data transmission (1 stop bit, no parity).
     MmioWrite(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
@@ -88,6 +89,10 @@ void UartInit(int raspi)
     // Mask all interrupts.
     MmioWrite(UART0_IMSC, (1 << 1) | (1 << 4) | (1 << 5) | (1 << 6) |
                               (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10));
+
+    // Set the GPIO Pins to be used for alternate function 0
+    MmioWrite(GPIO_GPFSEL1, (0b100<<15) | (0b100<<12));
+
 
     // Enable UART0, receive & transfer part of UART.
     MmioWrite(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));

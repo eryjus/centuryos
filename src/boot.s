@@ -74,6 +74,10 @@ primary_core:
 
 el3_entry:
     // -- configure the destination code point
+    mrs     x3, SCTLR_EL3
+    bic     x3, x3, #(1 << 9)       // Clear EE (big-endian)
+    msr     SCTLR_EL3, x3
+
     adr     x3, el2_entry           // we will drop from EL3 to EL2
     msr     ELR_EL3, x3             // set the return point
 
@@ -98,16 +102,25 @@ el3_entry:
 
 
 el2_entry:
+    mrs     x1, SCTLR_EL2
+    bic     x1, x1, #(1 << 9)       // Clear EE
+    msr     SCTLR_EL2, x1
+
+    mrs     x1, SCTLR_EL1
+    bic     x1, x1, #(1 << 9)       // Clear EE
+    bic     x1, x1, #(1 << 25)      // Clear E0E (EL0 endianness)
+    msr     SCTLR_EL1, x1
+
     // -- Configure HCR_EL2 (Hypervisor Configuration Register)
-    mov     x1, #(1 << 31)      // RW=1 (EL1 is AArch64)
+    mov     x1, #(1 << 31)          // RW=1 (EL1 is AArch64)
     msr     HCR_EL2, x1
 
     // -- Set SPSR_EL2 for EL1 state
-    mov     x1, #(0b0101)       // EL1h (EL1 with SP_EL1), AArch64
-    orr     x1, x1, #(1 << 6)   // Mask FIQ
-    orr     x1, x1, #(1 << 7)   // Mask IRQ
-    orr     x1, x1, #(1 << 8)   // Mask SError
-    orr     x1, x1, #(1 << 9)   // Mask Debug
+    mov     x1, #(0b0101)           // EL1h (EL1 with SP_EL1), AArch64
+    orr     x1, x1, #(1 << 6)       // Mask FIQ
+    orr     x1, x1, #(1 << 7)       // Mask IRQ
+    orr     x1, x1, #(1 << 8)       // Mask SError
+    orr     x1, x1, #(1 << 9)       // Mask Debug
     msr     SPSR_EL2, x1
 
     // -- Set ELR_EL2 to EL1 entry point
@@ -121,6 +134,11 @@ el1_entry:
     // -- set stack before anything else
     ldr     x5, =_start
     mov     sp, x5
+
+    mrs     x5, SCTLR_EL1
+    bic     x5, x5, #(1 << 9)       // Clear EE
+    bic     x5, x5, #(1 << 25)      // Clear E0E
+    msr     SCTLR_EL1, x5
 
     // -- clear bss
     ldr     x5, =__bss_start

@@ -77,6 +77,15 @@ enum
     // The offsets for reach register.
     GPIO_BASE = 0x200000,
 
+    // Offsets to each CPIO register
+    GPIO_GPFSEL0    = (GPIO_BASE + 0x00),           // -- GPIO Function Select 0
+    GPIO_GPFSEL1    = (GPIO_BASE + 0x04),           // -- GPIO Function Select 1
+    GPIO_GPFSEL2    = (GPIO_BASE + 0x08),           // -- GPIO Function Select 2
+    GPIO_GPFSEL3    = (GPIO_BASE + 0x0c),           // -- GPIO Function Select 3
+    GPIO_GPFSEL4    = (GPIO_BASE + 0x10),           // -- GPIO Function Select 4
+    GPIO_GPFSEL5    = (GPIO_BASE + 0x14),           // -- GPIO Function Select 5
+
+
     // Controls actuation of pull up/down to ALL GPIO pins.
     GPPUD = (GPIO_BASE + 0x94),
 
