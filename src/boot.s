@@ -75,15 +75,16 @@ primary_core:
 el3_entry:
     // -- configure the destination code point
     mrs     x3, SCTLR_EL3
-    bic     x3, x3, #(1 << 9)       // Clear EE (big-endian)
+    bic     x3, x3, #(1 << 25)      // Clear EE (big-endian)
     msr     SCTLR_EL3, x3
 
     adr     x3, el2_entry           // we will drop from EL3 to EL2
     msr     ELR_EL3, x3             // set the return point
 
     // -- configure the state for EL2
+    mov     x3, xzr                 // clear x3 (endianness)
     mov     x3, #0b1001             // set EL2 return state
-    orr     x3, x3, #0b1111000000   // mask interrupts
+    orr     x3, x3, #0b0111000000   // mask interrupts
     msr     SPSR_EL3, x3            // return state
 
     mov     x3, xzr
@@ -102,26 +103,28 @@ el3_entry:
 
 
 el2_entry:
-    mrs     x1, SCTLR_EL2
-    bic     x1, x1, #(1 << 9)       // Clear EE
-    msr     SCTLR_EL2, x1
-
-    mrs     x1, SCTLR_EL1
-    bic     x1, x1, #(1 << 9)       // Clear EE
-    bic     x1, x1, #(1 << 25)      // Clear E0E (EL0 endianness)
-    msr     SCTLR_EL1, x1
-
     // -- Configure HCR_EL2 (Hypervisor Configuration Register)
     mov     x1, #(1 << 31)          // RW=1 (EL1 is AArch64)
     msr     HCR_EL2, x1
 
+    mrs     x1, SCTLR_EL2
+    bic     x1, x1, #(1 << 25)      // Clear EE
+    bic     x1, x1, #(1 << 24)      // Clear E0E
+    msr     SCTLR_EL2, x1
+
     // -- Set SPSR_EL2 for EL1 state
+    mov     x1,xzr                  // clear endianness
     mov     x1, #(0b0101)           // EL1h (EL1 with SP_EL1), AArch64
     orr     x1, x1, #(1 << 6)       // Mask FIQ
     orr     x1, x1, #(1 << 7)       // Mask IRQ
     orr     x1, x1, #(1 << 8)       // Mask SError
-    orr     x1, x1, #(1 << 9)       // Mask Debug
     msr     SPSR_EL2, x1
+    msr     SPSR_EL1, x1            // update EL1 as well
+
+    mrs     x1, SCTLR_EL1
+    bic     x1, x1, #(1 << 25)      // Clear EE
+    bic     x1, x1, #(1 << 24)      // Clear E0E (EL0 endianness)
+    msr     SCTLR_EL1, x1
 
     // -- Set ELR_EL2 to EL1 entry point
     adr     x1, el1_entry
