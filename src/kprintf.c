@@ -157,6 +157,26 @@ int kprintf(const char *fmt, ...)
                 break;
             }
 
+        case 'b':
+            {
+                addr64_t val = va_arg(args, addr64_t);
+                UartPutC_NoLock('0');
+                UartPutC_NoLock('b');
+                printed += 2;
+
+                for (int j = (sizeof(addr64_t) * 8) - 1; j >= 0; j --) {
+                    UartPutC_NoLock('0' + ((val >> j) & 1));
+                    printed ++;
+
+                    if (j && ((j % 4) == 0)) {
+                        UartPutC_NoLock(' ');
+                        printed ++;
+                    }
+                }
+
+                break;
+            }
+
         case 'd':
             {
                 int val = va_arg(args, int);
