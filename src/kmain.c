@@ -40,6 +40,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\n", (int)x1);
     kprintf(ATTR_STRIKE "Test Text\n" ATTR_NORMAL);
 
+    kprintf("Printing binary: %b\n", 0x12345);
+
 
 //	__asm__ volatile("svc #0"); // EC 0x15
 //	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction

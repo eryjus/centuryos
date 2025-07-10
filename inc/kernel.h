@@ -210,9 +210,7 @@ void UartPutS(const char* str);
 //
 // -- kprintf() for use with outputting formatted strings
 //    ---------------------------------------------------
-size_t strlen(const char *s);
 int kprintf(const char *fmt, ...);
-int ksprintf(char *buffer, const char *fmt, ...);
 
 
 //
