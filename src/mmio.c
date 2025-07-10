@@ -20,7 +20,7 @@
 //
 // -- Store the MMIO base address for use across multiple raspi versions
 //    ------------------------------------------------------------------
-static uint64_t MMIO_BASE;
+uint64_t MMIO_BASE;
 
 
 //
@@ -33,25 +33,5 @@ void MmioInit(int raspi)
         case 4:  MMIO_BASE = (uint64_t)0xFE000000; break; // for raspi4
     }
 }
-
-
-//
-// -- Memory-Mapped I/O output
-//    ------------------------
-void MmioWrite(addr64_t reg, uint32_t data)
-{
-	*(volatile uint32_t*)(MMIO_BASE + reg) = data;
-}
-
-
-//
-// -- Memory-Mapped I/O input
-//    -----------------------
-uint32_t MmioRead(addr64_t reg)
-{
-	return *(volatile uint32_t*)(MMIO_BASE + reg);
-}
-
-
 
 
