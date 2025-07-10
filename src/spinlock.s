@@ -25,12 +25,22 @@
 //    clobbers: x1, x2
 //    -------------------
 SpinlockLock:
+.if 0           // This is the target code
     mov     x1, #1                  // Value to set (locked)
-1:  ldaxr   w2, [x0]                // Load exclusive (Acquire), w2 = current value
+1:  ldar    w2, [x0]                // Load exclusive (Acquire), w2 = current value
     cbnz    w2, 1b                  // Spin if already locked
-    stxr    w2, w1, [x0]            // Store exclusive if still unlocked, w2 = 0 if success
+    stlxr   w2, w1, [x0]            // Store exclusive if still unlocked, w2 = 0 if success
     cbnz    w2, 1b                  // Retry if store failed
     dmb     ish                     // Full memory barrier (ensure all prior writes complete)
+.else
+    mrs     x2, daif
+    msr     daifset, #0xf
+1:  ldr     w3, [x0]
+    cbnz    w3, 1b
+    str     w1, [x0]
+    dmb     ish
+    msr     daif, x2
+.endif
     ret
 
 
