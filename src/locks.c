@@ -29,7 +29,7 @@ enum {
 //
 // -- This table is made for iterating when required
 //    ----------------------------------------------
-static struct spinlock_t spinLocks[SPIN_LAST];
+static struct spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
 
 
 
@@ -39,3 +39,25 @@ static struct spinlock_t spinLocks[SPIN_LAST];
 struct spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 
 
+#if 0
+//
+// -- Lock a Spinlock
+//    ---------------
+void SpinlockLock(struct spinlock_t *lock) {
+    int exp, des;
+    do {
+        exp = 0;
+        des = 1;
+    } while (!__atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST));
+}
+
+
+//
+// -- Unlock a spinlock
+//    -----------------
+void SpinlockUnlock(struct spinlock_t *lock)
+{
+    lock->lock = 0;
+}
+
+#endif

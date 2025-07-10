@@ -28,6 +28,11 @@
 //    -----------------------------------------------
 .globl      _start
 .globl      Halt
+.globl      Core1
+.globl      Core2
+.globl      Core3
+
+
 .extern      vectorTable
 
 .org 0x80000            // -- make sure this is before the .section directive to keep things clean
@@ -51,8 +56,13 @@ _start:
 
 
     // -- all other cores get trapped here
+    mov     x25, #0xd8
+    add     x25, x25, x1, lsl #3
 cage:
-    wfe
+    ldr     x5, [x25]
+    cbz     x5, 1f
+    br      x5
+1:  wfe
     b       cage
 
 
@@ -168,5 +178,27 @@ el1_entry:
 Halt:
     wfe
     b       Halt
+
+
+Core1:
+    mov     x5, #0x70000
+    mov     sp, x5
+
+    b       Core1Main
+
+
+Core2:
+    mov     x5, #0x60000
+    mov     sp, x5
+
+    b       Core2Main
+
+
+Core3:
+    mov     x5, #0x50000
+    mov     sp, x5
+
+    b       Core3Main
+
 
 
