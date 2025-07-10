@@ -84,10 +84,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 void Core1Main(void)
 {
     kprintf("Core 1 started\n");
-    started[1] = 1;
-
-
 //    __asm__ volatile("svc #0"); // EC 0x15
+    started[1] = 1;
 
     while (1) {}
 }
@@ -97,10 +95,8 @@ void Core1Main(void)
 void Core2Main(void)
 {
     kprintf("Core 2 started\n");
-    started[2] = 1;
-
-
 //    __asm__ volatile("svc #0"); // EC 0x15
+    started[2] = 1;
 
     while (1) {}
 }
@@ -110,10 +106,8 @@ void Core2Main(void)
 void Core3Main(void)
 {
     kprintf("Core 3 started\n");
-    started[3] = 1;
-
-
 //    __asm__ volatile("svc #0"); // EC 0x15
+    started[3] = 1;
 
     while (1) {}
 }

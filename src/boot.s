@@ -50,23 +50,10 @@
 //    ------------------------------------------------
 _start:
     // -- determine if we are the primary CPU
-    mrs     x1, MPIDR_EL1           // Read core ID
-    and     x1, x1, #0x3            // Mask to get core ID (0–3 for RPi 3B)
-    cbz     x1, primary_core        // If core 0, jump to primary code
+    mrs     x24, MPIDR_EL1          // Read core ID
+    and     x24, x24, #0x3          // Mask to get core ID (0–3 for RPi 3B)
 
 
-    // -- all other cores get trapped here
-    mov     x25, #0xd8
-    add     x25, x25, x1, lsl #3
-cage:
-    ldr     x5, [x25]
-    cbz     x5, 1f
-    br      x5
-1:  wfe
-    b       cage
-
-
-primary_core:
     // -- make sure this core is running at EL1 (other cores will need to do the same)
     mov     x1, xzr                 // clear x1
     msr     SCTLR_EL1, x1           // Disable MMU & Caches at EL1, our target
@@ -144,6 +131,26 @@ el2_entry:
     eret
 
 el1_entry:
+    // -- load the VBAR_EL1 register
+    adr     x1, vectorTable
+    msr     VBAR_EL1, x1
+
+
+    cbz     x24, primary_core       // If core 0, jump to primary code
+
+
+    // -- all other cores get trapped here
+    mov     x25, #0xd8
+    add     x25, x25, x24, lsl #3
+cage:
+    ldr     x5, [x25]
+    cbz     x5, 1f
+    br      x5
+1:  wfe
+    b       cage
+
+
+primary_core:
     // -- set stack before anything else
     ldr     x5, =_start
     mov     sp, x5
@@ -153,6 +160,7 @@ el1_entry:
     bic     x5, x5, #(1 << 25)      // Clear E0E
     msr     SCTLR_EL1, x5
 
+
     // -- clear bss
     ldr     x5, =__bss_start
     ldr     w6, =__bss_size
@@ -161,10 +169,6 @@ el1_entry:
     sub     w6, w6, #1
     cbnz    w6, 1b
 
-
-    // -- load the VBAR_EL1 register
-    adr     x1, vectorTable
-    msr     VBAR_EL1, x1
 
     // -- re-read the current EL for debugging in kernel_main
     mrs     x1, CurrentEL           // Read CurrentEL into x0
@@ -185,6 +189,7 @@ Core1:
     mov     sp, x5
 
     b       Core1Main
+    b       Halt
 
 
 Core2:
@@ -192,6 +197,7 @@ Core2:
     mov     sp, x5
 
     b       Core2Main
+    b       Halt
 
 
 Core3:
@@ -199,6 +205,7 @@ Core3:
     mov     sp, x5
 
     b       Core3Main
+    b       Halt
 
 
 

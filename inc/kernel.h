@@ -252,6 +252,9 @@ inline uint64_t ReadESR_EL1(void) {
 inline uint64_t ReadFAR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, FAR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadMPIDR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, MPIDR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
 inline uint64_t ReadSPSR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
