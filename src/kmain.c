@@ -21,7 +21,7 @@
 
 
 volatile uint32_t started[4] = { 0 };
-volatile addr64_t *startLoc = (volatile addr64_t *)0xd8;
+volatile addr64_t *startLoc = (volatile addr64_t *)0x1d8;
 
 extern void Core1(void);
 extern void Core2(void);
@@ -53,7 +53,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     kprintf("Attempting to start core 1\n");
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
-    __asm__ volatile("sev" ::: "memory");
 
     while (!started[1]) {}
 
@@ -61,13 +60,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     kprintf("Attempting to start core 2\n");
     startLoc[2] = (addr64_t)Core2;
     __asm__ volatile("sev" ::: "memory");
-    __asm__ volatile("sev" ::: "memory");
 
     while (!started[2]) {}
 
     kprintf("Attempting to start core 3\n");
     startLoc[3] = (addr64_t)Core3;
-    __asm__ volatile("sev" ::: "memory");
     __asm__ volatile("sev" ::: "memory");
 
     while (!started[3]) {}

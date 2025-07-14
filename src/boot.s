@@ -11,6 +11,48 @@
 //  will cage the APs until software asks for them to be started.  The first change is to stop the APs from
 //  performing any setup.
 //
+//  This source is getting a bit complicated, so let's walk through what is going on here.  I believe that some
+//  of the cores are in quasi-states of initialization as core 0 is performing all the heavy lifting for the MMU
+//  initialization.  This may be creating situations where cores 1-3 are not able to properly access memory.  So,
+//  to get around this, I think we need to initialize all the cores in parallel.
+//
+//  At the same time, I think it would be good to factor out several bits of this into functions, not for code
+//  reuse but more for overall readablility.  I can do this as long as the functions are only 1 call deep, even
+//  before a stack is created.  The link register (x29) will not be overwritten.
+//
+//  Here is the register usage in this source file (globally):
+//   x0 -- 32-bit pointer to the DTB (core 0); 0 for the other cores
+//   x1 -- scratch register
+//   x2 -- scratch register
+//   x3 -- scratch register
+//   x4 -- kernel entry point address (_start)
+//   x5 --
+//   x6 --
+//   x7 --
+//   x8 --
+//   x9 --
+//  x10 --
+//  x11 --
+//  x12 --
+//  x13 --
+//  x14 --
+//  x15 --
+//  x16 --
+//  x17 --
+//  x18 --
+//  x19 --
+//  x20 --
+//  x21 --
+//  x22 --
+//  x23 --
+//  x24 -- core number (0 - 4)
+//  x25 -- current exception level (EL)
+//  x26 -- 8-byte offset for this core (0, 8, 16, 24)
+//  x27 --
+//  x28 --
+//  x29 -- Frame Register (unused here)
+//  x30 -- Link Register (unused here)
+//
 // -----------------------------------------------------------------------------------------------------------------
 //
 //     Date      Tracker  Version  Pgmr  Description
@@ -18,6 +60,7 @@
 //  2025-Jul-02  Initial   0.0.0   ADCL  Initial version
 //  2025-Jul-04   #584     0.0.0   ADCL  Rename the kernel entry point
 //  2025-Jul-05   #595     0.0.0   ADCL  Rename Halt() and make it visible
+//  2025-Jul-10   #625     0.0.0   ADCL  Start the MMU identity mapped with 64K page size
 //
 //===================================================================================================================
 
@@ -41,65 +84,345 @@
 
 
 //
-// -- Entry point for the kernel. Registers:
-//    x0 -> 32 bit pointer to DTB in memory (primary core only) / 0 (secondary cores)
-//    x1 -> 0
-//    x2 -> 0
-//    x3 -> 0
-//    x4 -> 32 bit kernel entry point, _start location
-//    ------------------------------------------------
+// -- Entry point for the kernel.
+//    ---------------------------
 _start:
-    // -- determine if we are the primary CPU
-    mrs     x24, MPIDR_EL1          // Read core ID
-    and     x24, x24, #0x3          // Mask to get core ID (0–3 for RPi 3B)
+    // -- determine if we are the primary CPU (saved for later)
+    bl      GetCoreNumber
+    bl      StartAllCores
+
+    cbz     x24, notHeld
+//    bl      WaitSync
+//    bl      RlsSync                     // we can immediately release all cores
 
 
-    // -- make sure this core is running at EL1 (other cores will need to do the same)
-    mov     x1, xzr                 // clear x1
-    msr     SCTLR_EL1, x1           // Disable MMU & Caches at EL1, our target
+    mov     x25, #0x1d8
+    add     x25, x25, x24, lsl #3
+hold:
+    ldr     x5, [x25]
+    cbz     x5, 1f
+    br      x5
+1:  wfe
+    b       hold
 
+
+
+notHeld:
+    //
+    // -- Get the current exception level and determine next steps
+    //    --------------------------------------------------------
+    msr     SCTLR_EL1, xzr              // Disable MMU & Caches at EL1, our target
+
+    mrs     x25, CurrentEL              // Read CurrentEL into x0
+    ubfx    x25, x25, #2, #2            // Extract bits [3:2] to get EL (0, 1, 2, or 3)
+
+    cmp     x25, #0                     // EL0 should not happen and it cannot be handled here
+    beq     Halt
+    cmp     x25, #2                     // Check for EL2
+    beq     el2_entry                   // EL2, jump there
+    blo     el1_entry                   // EL1, all good
+    b       el3_entry                   // fall through to EL3
+
+
+//
+// -- all ELs except EL0 finally end up here, not matter where we started
+//    -------------------------------------------------------------------
+el1_entry:
+    mov     x25, #1                     // we are now at EL1 no matter where we were
+
+    bl      LoadVbar                    // set the exception table
+    bl      SetStack                    // set the stack
+    bl      SetUpEL1                    // Configure EL1
+//    bl      WaitSync                    // Synchronization Point B
+
+
+    cbnz    x24, mmu_prep               // If not core 0, skip the bss and mmu tables clear
+
+    ldr     x1, =__bss_start            // we need to clear the BSS
+    ldr     x2, =__bss_end
+    bl      Clear
+
+    mov     x1, #0x10000                // and we need to clear the paging tables
+    mov     x2, #0x40000
+    bl      Clear
+
+//    bl      RlsSync                     // Release Sync Point B
+
+
+mmu_prep:
+    bl      ConfigMMU
+//    bl      WaitSync                    // Synchronization Point C
+
+    cbnz    x24, enable_mmu       // If not core 0, jump past MMU memory init
+
+
+    bl      MakeL2Table                 // Go make the Level 2 Table for the MMU
+    bl      MakeL3Table                 // Go make both Level 3 Tables for the MMU
+//    bl      RlsSync                     // release the cores
+
+
+enable_mmu:
+    // Ensure all changes are visible
+    dsb     sy
+    isb
+
+
+    // Enable MMU in SCTLR_EL1
+    mrs     x6, sctlr_el1
+    orr     x6, x6, #(1 << 0)            // Set M bit to enable MMU
+    orr     x6, x6, #(1 << 2)            // Set C bit to enable data caching
+    orr     x6, x6, #(1 << 12)           // Set I bit to enable instruction caching
+    msr     sctlr_el1, x6
+
+
+    // Synchronize and proceed
+    isb
+
+
+    cbz     x24, primary_core       // If core 0, jump to primary code
+
+
+    // -- all other cores get trapped here
+not_primary_core:
+    mov     x25, #0x1d8
+    add     x25, x25, x24, lsl #3
+cage:
+    ldr     x5, [x25]
+    cbz     x5, 1f
+    br      x5
+1:  wfe
+    b       cage
+
+
+primary_core:
+    // -- Primary initialization is complete, start the other cores to the local holding point
+
+    // -- re-read the current EL for debugging in kernel_main
     mrs     x1, CurrentEL           // Read CurrentEL into x0
     ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
-    cmp     x1, #0                  // EL0 should not happen and it cannot be handled here
-    beq     Halt
-    cmp     x1, #2                  // Check for EL2
-    beq     el2_entry               // EL2, jump there
-    blo     el1_entry               // EL1, all good
-                                    // fall through to EL3
+    // -- jump to C code, should not return
+    mov     x1, xzr
+    mov     x2, xzr
+    mov     x3, xzr
+2:  b       kMain
+    b       Halt                    // -- for failsafe, halt this core
 
 
+//
+// -- Now we get into some data elements
+//    ----------------------------------
+sync:
+    .quad   1
+    .quad   1
+    .quad   1
+    .quad   1
+
+release:
+    .quad   1
+
+
+
+
+//
+// -- Halt the core and enter into a loop
+//    -----------------------------------
+Halt:
+    wfe
+    b       Halt
+
+
+
+//
+// -- Core 1 entry point, set up the stack for that core
+//    --------------------------------------------------
+Core1:
+    mov    x6, #0xe0
+    str    xzr, [x6]
+
+    mov     x5, #0x70000
+    mov     sp, x5
+
+    b       Core1Main
+    b       Halt
+
+
+
+//
+// -- Core 2 entry point, set up the stack for that core
+//    --------------------------------------------------
+Core2:
+    mov    x6, #0xe8
+    str    xzr, [x6]
+
+    mov     x5, #0x60000
+    mov     sp, x5
+
+    b       Core2Main
+    b       Halt
+
+
+
+//
+// -- Core 3 entry point, set up the stack for that core
+//    --------------------------------------------------
+Core3:
+    mov    x6, #0xf0
+    str    xzr, [x6]
+
+    mov     x5, #0x50000
+    mov     sp, x5
+
+    b       Core3Main
+    b       Halt
+
+
+//
+// -- Get the current core number, saved in x24
+//    -----------------------------------------
+GetCoreNumber:
+    mrs     x24, MPIDR_EL1          // Read core ID
+    and     x24, x24, #0x3          // Mask to get core ID (0–3 for RPi 3B)
+    lsl     x26, x24, #3            // shift the core number to the left (mult by 8)
+    ret
+
+
+
+//
+// -- Signal to wake up all cores
+//    ---------------------------
+StartAllCores:
+    // -- start by checking the 0xd8 spin table
+    mov     x1, #0xd8                   // release all other hardware cores
+    ldr     x2, =_start                 // start address
+
+    str     x2, [x1, 0x08]              // set the start address at 0xe0
+    sev
+
+    str     x2, [x1, 0x10]              // set the start address at 0xe8
+    sev
+
+    str     x2, [x1, 0x18]              // set the start address at 0xf0
+    sev                                 // -- wake up the cores
+
+    // -- then check the mailboxes to see if we can wake up the cores
+    ldr     x2, =_start
+    mov     x1, #0x40000000
+
+    str     w2, [x1, #0x9c]
+    str     w2, [x1, #0x8c]             // a new address from grok
+    sev
+
+    str     w2, [x1, #0xac]
+    str     w2, [x1, #0x90]             // a new address from grok
+    sev
+
+    str     w2, [x1, #0xbc]
+    str     w2, [x1, #0x94]             // a new address from grok
+    sev
+
+    ret
+
+
+
+//
+// -- Wait for all the cores to make it to Sync Point, then core 0 returns
+//    --------------------------------------------------------------------
+WaitSync:
+    ldr     x1, =release            // get the address of the release
+    mov     x2, #1                  // flag not released
+    str     x2, [x1]                // release the cores
+
+    dsb     sy                      // wait for all updates to be complete
+
+    ldr     x1, =sync               // get the address of the table
+    str     xzr, [x1, x26]          // clear the barrier for this core
+
+    ldr     x2, [x1, #0x00]         // check core 0
+    cbnz    x2, WaitSync            // if still waiting, loop
+
+    ldr     x2, [x1, #0x08]         // check core 1
+    cbnz    x2, WaitSync            // if still waiting, loop
+
+    ldr     x2, [x1, #0x10]         // check core 2
+    cbnz    x2, WaitSync            // if still waiting, loop
+
+    ldr     x2, [x1, #0x18]         // check core 3
+    cbnz    x2, WaitSync            // if still waiting, loop
+
+    // -- if we get here, all the cores made it to this point; only core 0 exits
+    cbz     x26, 2f
+
+1:
+    ldr     x1, =release            // get the address of the release signal
+    ldr     x2, [x1]                // get the status
+    cbz     x2, 2f                  // if not still waiting, exit
+    wfe                             // wait here
+    b       1b
+
+2:  ret
+
+
+
+//
+// -- Release all the other cores waiting at Sync point
+//    -------------------------------------------------
+RlsSync:
+    ldr     x1, =sync               // we are going to set up for the next wait
+    mov     x2, #1                  // reset back to waiting
+
+    str     x2, [x1, #0x00]         // core 0
+    str     x2, [x1, #0x08]         // core 1
+    str     x2, [x1, #0x10]         // core 2
+    str     x2, [x1, #0x18]         // core 3
+
+    dsb     sy                      // wait for all updated to be complete
+
+    ldr     x1, =release            // get the address of the release
+    str     xzr, [x1]               // release the cores
+
+    sev                             // wake them up
+    ret
+
+
+
+
+//
+// -- We are running at EL3 and we need to drop to EL2 to configure those registers
+//    -----------------------------------------------------------------------------
 el3_entry:
     // -- configure the destination code point
-    mrs     x3, SCTLR_EL3
-    bic     x3, x3, #(1 << 25)      // Clear EE (big-endian)
-    msr     SCTLR_EL3, x3
+    mrs     x1, SCTLR_EL3
+    bic     x1, x1, #(1 << 25)      // Clear EE (big-endian)
+    msr     SCTLR_EL3, x1
 
-    adr     x3, el2_entry           // we will drop from EL3 to EL2
-    msr     ELR_EL3, x3             // set the return point
+    adr     x1, el2_entry           // we will drop from EL3 to EL2
+    msr     ELR_EL3, x1             // set the return point
 
     // -- configure the state for EL2
-    mov     x3, xzr                 // clear x3 (endianness)
-    mov     x3, #0b1001             // set EL2 return state
-    orr     x3, x3, #0b0111000000   // mask interrupts
-    msr     SPSR_EL3, x3            // return state
+    mov     x1, xzr                 // clear x3 (endianness)
+    mov     x1, #0b1001             // set EL2 return state
+    orr     x1, x1, #0b0111000000   // mask interrupts
+    msr     SPSR_EL3, x1            // return state
 
-    mov     x3, xzr
-    orr     x3, x3, #(1 << 0)       // NS = 1
-    orr     x3, x3, #(1 << 7)       // SMD = 1
-    orr     x3, x3, #(1 << 10)      // RW = 1
-    msr     SCR_EL3, x3             // Update the Secure Config Register (SCR)
+    mov     x1, xzr
+    orr     x1, x1, #(1 << 0)       // NS = 1
+    orr     x1, x1, #(1 << 7)       // SMD = 1
+    orr     x1, x1, #(1 << 10)      // RW = 1
+    msr     SCR_EL3, x1             // Update the Secure Config Register (SCR)
 
     // -- set the stack for EL2
-    ldr     x3, =_start             // set up the stack
-    msr     SP_EL2, x3              // right before the startup code
-    mov     sp, x3                  // current and destination stack
+    ldr     x1, =_start             // set up the stack
+    msr     SP_EL2, x1              // right before the startup code
+    mov     sp, x1                  // current and destination stack
 
     // -- go to EL2
     eret
 
 
 el2_entry:
+    mov     x25, 2                  // we may have come from EL3, set to 2
+
     // -- Configure HCR_EL2 (Hypervisor Configuration Register)
     mov     x1, #(1 << 31)          // RW=1 (EL1 is AArch64)
     msr     HCR_EL2, x1
@@ -130,82 +453,451 @@ el2_entry:
     // -- Return to EL1
     eret
 
-el1_entry:
+
+
+//
+// -- Load the VBAR register
+//    ----------------------
+LoadVbar:
     // -- load the VBAR_EL1 register
     adr     x1, vectorTable
     msr     VBAR_EL1, x1
+    ret
 
 
-    cbz     x24, primary_core       // If core 0, jump to primary code
-
-
-    // -- all other cores get trapped here
-    mov     x25, #0xd8
-    add     x25, x25, x24, lsl #3
-cage:
-    ldr     x5, [x25]
-    cbz     x5, 1f
-    br      x5
-1:  wfe
-    b       cage
-
-
-primary_core:
+//
+// -- Set the stack for each core number
+//    ----------------------------------
+SetStack:
     // -- set stack before anything else
-    ldr     x5, =_start
-    mov     sp, x5
-
-    mrs     x5, SCTLR_EL1
-    bic     x5, x5, #(1 << 9)       // Clear EE
-    bic     x5, x5, #(1 << 25)      // Clear E0E
-    msr     SCTLR_EL1, x5
+    ldr     x1, =_start             // stack for core 0
+    lsl     x2, x24, #19            // adjust for each core
+    sub     x1, x1, x2              // set the stack top
+    mov     sp, x1                  // and update the stack
+    ret
 
 
+//
+// -- Set up EL1
+//    ----------
+SetUpEL1:
+    mrs     x1, SCTLR_EL1
+    bic     x1, x1, #(1 << 9)       // Clear EE
+    bic     x1, x1, #(1 << 25)      // Clear E0E
+    msr     SCTLR_EL1, x1
+    ret
+
+
+
+//
+// -- Clear a section of memory
+//    -------------------------
+Clear:
     // -- clear bss
-    ldr     x5, =__bss_start
-    ldr     w6, =__bss_size
-1:  cbz     w6, 2f
-    str     xzr, [x5], #8
-    sub     w6, w6, #1
-    cbnz    w6, 1b
-
-
-    // -- re-read the current EL for debugging in kernel_main
-    mrs     x1, CurrentEL           // Read CurrentEL into x0
-    ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
-
-    // -- jump to C code, should not return
-2:  bl      kMain
-    // -- for failsafe, halt this core
-
-
-Halt:
-    wfe
-    b       Halt
-
-
-Core1:
-    mov     x5, #0x70000
-    mov     sp, x5
-
-    b       Core1Main
-    b       Halt
-
-
-Core2:
-    mov     x5, #0x60000
-    mov     sp, x5
-
-    b       Core2Main
-    b       Halt
-
-
-Core3:
-    mov     x5, #0x50000
-    mov     sp, x5
-
-    b       Core3Main
-    b       Halt
+    ldr     x1, =__bss_start
+    ldr     x2, =__bss_end
+1:  cmp     x1, x2
+    bge     2f
+    str     xzr, [x1], #8
+    b       1b
+2:  ret
 
 
 
+//
+// -- Configure the early MMU registers
+//    ---------------------------------
+ConfigMMU:
+    //
+    // -- Here we are going to define the memory access indirection register (MAIR)
+    //    according to the following scheme:
+    //    Entry 0 - NORMAL memory
+    //    Entry 1 - NORMAL memory, but no caching
+    //    Entry 2 - DEVICE memory, nGnRnE (no Gathering, no Reordering, no Early writeback)
+    //    Entry 3 - DEVICE memory, nGnRE (no Gathering, no Reordering, Early writeback allowed)
+    //    -------------------------------------------------------------------------------------
+    mov     x1, xzr                     // clear the register
+
+    mov     x2, #(0b00000100 << 24)     // This is the DEVICE Memory for nGnRE: Attr 3
+    orr     x1, x1, x2
+
+    mov     x2, #(0b00000000 << 16)     // This is the DEVICE Memory for nGnRnE: Attr 2
+    orr     x1, x1, x2
+
+    mov     x2, #(0b01000100 <<  8)     // This is NORMAL memory, not cachable: Attr 1
+    orr     x1, x1, x2
+
+    mov     x2, #(0b11111111 <<  0)     // This is NORMAL memory: Attr 0
+    orr     x1, x1, x2
+
+    msr     mair_el1, x1                // Store this constructed value in the MAIR register
+
+
+    //
+    // -- Set TCR_EL1: Configure address space and granule size
+    //    -----------------------------------------------------
+    mov     x1, xzr                     // clear the register
+    mov     x2, #(32 << 0)              // T0SZ: 32: 1GB address space
+    orr     x1, x1, x2
+
+    mov     x2, #(0 << 7)               // EPD0: Enable TTBR0_EL1
+    orr     x1, x1, x2
+
+    mov     x2, #(0b01 << 14)           // TG0: 64KB granules
+    orr     x1, x1, x2
+
+    mov     x2, #(0b00 << 32)           // IPS: 32-bit: 1GB physical
+    orr     x1, x1, x2
+
+    msr     tcr_el1, x1
+
+
+    //
+    // -- Set TTBR0_EL1: Point to level-1 table
+    //    -------------------------------------
+    mov     x6, xzr
+    mov     x6, #0x10000                // Base address of L1 table
+    orr     x6, x6, #1                  // common, not private
+    msr     ttbr0_el1, x6
+
+
+    ret
+
+
+
+//
+// -- Make the Level 2 table at address 0x10000
+//    -----------------------------------------
+MakeL2Table:
+    //
+    // -- Now, I believe this is critical.  We only have 1GB physical memory and we are identity mapping at
+    //    this point.  TCR_EL1.T0SZ is set to 32.  This means that this lower table is only going to cover
+    //    2 ^ (64-32) bytes, or 4GB, which is more than the memory.  This starts the lookup process at
+    //    the **Level 2 Table**!!.  Moreover, this Level 2 Table really only needs to have 8 entries in it
+    //    to cover all of RAM.  Each entry in this Level 2 Table will have a Table Descriptor (specific ARM
+    //    terminology) format, which will resolve to a Level 3 Table.  In this implementation, the Level 2
+    //    Table will reside at address 0x10000.  We are using a 48-bit output address.  Here are the bit
+    //    fields for this table:
+    //
+    //     | Bit(s) | Name          | Value                      |
+    //     +--------+---------------+----------------------------+
+    //     |   63   | NSTable       | 0b0                        |
+    //     |  62:61 | APTable       | 0b00                       |
+    //     |   60   | (U)XNTable    | 0b0                        |
+    //     |   59   | PXNTable      | 0b0                        |
+    //     |  58:51 | Ignored       | 0b00000000                 |
+    //     |  50:48 | Res0          | 0b000                      |
+    //     |  47:16 | Table Address | Table address & 0xffff0000 |
+    //     |  15:12 | Res0          | 0b0000                     |
+    //     |  11:2  | Ignored       | 0b0000000000               |
+    //     |   1:0  | Type          | 0b11                       |
+    //
+    //    So, with all of that knowledge, exactly entries do we need to map?  Well, we will need to map the
+    //    kernel, which is located at 0x80000.  We also need to map the stacks located at 0x70000, 0x60000,
+    //    0x50000, and 0x40000 for each of core 0-3 respectively.  The Level 2 table will be mapped at
+    //    0x00000.  The Level 3 tables will be at physical address 0x10000 (kernel) and 0x20000 (MMIO
+    //    Addresses).  Only 8 entries are needed at the Level 2 Table to get started, and we will only use
+    //    those at indices 0 and 1.  Index 0 will cover from address 0x00000000 to 0x1fffffff and Index 1
+    //    will cover from 0x20000000 to 0x3fffffff.  Index 0 covers the kernel, Index 1 covers the MMIO.
+    //
+    //    VA[31:29] index into the Level 2 Table
+    //    VA[28:16] index into the Level 3 Table
+    //    VA[15:0] offset into the physical memory page
+    //
+    //    This next section accomplish all of this work, starting with the Level 2 Table at 0x10000.
+    //
+    //    The core 1-3 spin tables are located at 0xd8 - 0xf0, so we cannot use Page 0 and have to still
+    //    map that.
+    //    ---------------------------------------------------------------------------------------------------
+
+
+    // -- build the entry for index 0x0000
+    mov     x1, xzr                     // clear the register first
+    orr     x1, x1, #0x20000            // the physical address of the Level 3 Table
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x10000                // the physical address of the Level 2 Table
+    str     x1, [x2]                    // set the entry to the table
+
+
+    // -- build the entry for index 0x0001
+    mov     x1, xzr                     // clear the register first
+    orr     x1, x1, #0x30000            // the physical address of the Level 3 Table
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store thei entry in the correct location
+    mov     x2, #0x10000                // the physical address of the Level 2 Table
+    str     x1, [x2, #0x08]             // set the entry to the table
+
+    ret
+
+
+
+//
+// -- Go make the L3 Tables for the MMU at addresses 0x20000 and 0x30000
+//
+MakeL3Table:
+    //
+    // -- Now we can start talking about the Level 3 Tables.  There are 3 of them to work through.  I
+    //    am going to take a minimalist approach here and only map the few pages I really need, not all
+    //    of them.
+    //
+    //    Each Page Descriptor (again, specific ARM terminology) will point to a 64K granule page, as
+    //    defined in TCR_EL1.TG0 above.  So, this should pull together quite quickly.
+    //
+    //    The Page Table Descriptor has the following field definition:
+    //
+    //     | Bit(s) | Name          | Value                                 |
+    //     +--------+---------------+---------------------------------------+
+    //     |   63   | Ignored       | 0b0                                   |
+    //     |  62:59 | PBHA          | 0b00                                  |
+    //     |  58:55 | Ignored       | 0b0000 (software use?)                |
+    //     |   54   | (U)XN         | 0b0                                   |
+    //     |   53   | PXN           | 0b0                                   |
+    //     |   52   | Contiguous    | 0b0                                   |
+    //     |   51   | DBM           | 0b0                                   |
+    //     |   51   | GP            | 0b0                                   |
+    //     |  48:48 | Res0          | 0b00                                  |
+    //     |  47:16 | Output Addr   | Page Address & 0xffff0000             |
+    //     |  15:12 | Res0          | 0b0000                                |
+    //     |   11   | NSE or nG     | 0b0                                   |
+    //     |   10   | AF            | 0b1                                   |
+    //     |   9:8  | SH[1:0]       | 0b00                                  |
+    //     |   7:6  | AP[2:1]       | 0b00                                  |
+    //     |    5   | NS            | 0b0                                   |
+    //     |   4:2  | AttrIndex[2:0]| 0b000 or 0b010 (NORMAL/DEVICE Memory) |
+    //     |   1:0  | Type          | 0b11                                  |
+    //
+    //    Note: This is different than what Grok was insisting.
+    //
+    //    The following maps are needed:
+    //
+    //     | Table   | Index  | At Addr | Output Addr | Attr Index     | Usage                 |
+    //     +---------+--------+---------+-------------+----------------+-----------------------+
+    //     | 0x20000 | 0x0000 | 0x20000 | 0x00000000  | 0b000 (NORMAL) | Level 2 Table         |
+    //     | 0x20000 | 0x0001 | 0x20008 | 0x00010000  | 0b000 (NORMAL) | Kernel Level 3 Table  |
+    //     | 0x20000 | 0x0002 | 0x20010 | 0x00020000  | 0b000 (NORMAL) | Mailbox Level 3 Table |
+    //     | 0x20000 | 0x0003 | 0x20018 | 0x00030000  | 0b000 (NORMAL) | UART Level 3 Table    |
+    //     | 0x20000 | 0x0004 | 0x20020 | 0x00040000  | 0b000 (NORMAL) | Stack, core 3         |
+    //     | 0x20000 | 0x0005 | 0x20028 | 0x00050000  | 0b000 (NORMAL) | Stack, core 2         |
+    //     | 0x20000 | 0x0006 | 0x20030 | 0x00060000  | 0b000 (NORMAL) | Stack, core 1         |
+    //     | 0x20000 | 0x0007 | 0x20038 | 0x00070000  | 0b000 (NORMAL) | Stack, core 0         |
+    //     | 0x20000 | 0x0008 | 0x20040 | 0x00080000  | 0b000 (NORMAL) | Kernel                |
+    //     | 0x20000 | 0x0009 | 0x20048 | 0x00090000  | 0b000 (NORMAL) | Kernel (growth)       |
+    //     | 0x20000 | 0x000a | 0x20050 | 0x000a0000  | 0b000 (NORMAL) | Kernel (growth)       |
+    //     | 0x30000 | 0x1f00 | 0x3f800 | 0x3f000000  | 0b010 (DEVICE) | Mailbox               |
+    //     | 0x30000 | 0x1f20 | 0x3f900 | 0x3f200000  | 0b010 (DEVICE) | UART                  |
+    //
+    //    This next section accomplish all of this work.
+    //    ---------------------------------------------------------------------------------------------------
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0000, Output Address 0x00000000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x00000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0008, Output Address 0x00010000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x10000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x08               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0010, Output Address 0x00020000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x20000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x10               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0018, Output Address 0x00030000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x30000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x18               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0020, Output Address 0x00040000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x40000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x20               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0028, Output Address 0x00050000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x50000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x28               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0030, Output Address 0x00060000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x60000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x30               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0038, Output Address 0x00070000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x70000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x38               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0040, Output Address 0x00080000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x80000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x40               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0048, Output Address 0x00090000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x90000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x48               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0050, Output Address 0x000a0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xa0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x50               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x30000, Offset 0x1f00, Output Address 0x3f000000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x3f000000             // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b010 << 2)           // This is the DEVICE memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x30000                // The address of this entry in the tables
+    mov     x9, #0xf800                 //  .. loaded in 2 steps
+    add     x2, x2, x9
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x30000, Offset 0x1f20, Output Address 0x3f200000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x3f200000             // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b010 << 2)           // This is the DEVICE memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x30000                // The address of this entry in the tables
+    mov     x9, #0xf900                 //  .. loaded in 2 steps
+    add     x2, x2, x9
+    str     x1, [x2]                    // set the entry to the table
+
+    ret

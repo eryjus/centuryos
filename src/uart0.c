@@ -79,7 +79,7 @@ void UartInit(int raspi)
         }
         // send our message to property channel and wait for the response
         MmioWrite(MBOX_WRITE, r);
-        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
+//        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
         {
         }
     }
