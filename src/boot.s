@@ -74,6 +74,7 @@
 .globl      Core1
 .globl      Core2
 .globl      Core3
+.globl      Clear
 
 
 .extern      vectorTable
@@ -196,6 +197,7 @@ cage:
 
 primary_core:
     // -- Primary initialization is complete, start the other cores to the local holding point
+    bl      EarlyKernelMmuInit
 
     // -- re-read the current EL for debugging in kernel_main
     mrs     x1, CurrentEL           // Read CurrentEL into x0
@@ -494,8 +496,6 @@ SetUpEL1:
 //    -------------------------
 Clear:
     // -- clear bss
-    ldr     x1, =__bss_start
-    ldr     x2, =__bss_end
 1:  cmp     x1, x2
     bge     2f
     str     xzr, [x1], #8
@@ -537,6 +537,16 @@ ConfigMMU:
     // -- Set TCR_EL1: Configure address space and granule size
     //    -----------------------------------------------------
     mov     x1, xzr                     // clear the register
+    mov     x2, #(25 << 16)             // T1SZ: (64-39) = 25 = 1GB address space
+    orr     x1, x1, x2
+
+    mov     x2, #(0 << 23)              // EPD1: Enable TTBR1_EL1
+    orr     x1, x1, x2
+
+    mov     x2, #(0b10 << 30)           // TG1: 4KB granules
+    orr     x1, x1, x2
+
+
     mov     x2, #(32 << 0)              // T0SZ: 32: 1GB address space
     orr     x1, x1, x2
 
