@@ -30,18 +30,167 @@
 //     Date      Tracker  Version  Pgmr  Description
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Jul-24  Initial   0.0.0   ADCL  Initial version
+//  2025-Jul-31  Initial   0.0.0   ADCL  Adapt a version of the MMU manager from Century-64.
 //
+//===================================================================================================================
+
+
+    .section    .text.boot
+    .globl      EarlyKernelMmuInit
+
+    .equ        FRAME, 0x1000
+
+
+    .equ        L1_TABLE_BASE, 0xfffffffffffff000
+    .equ        L2_TABLE_BASE, 0xffffffffffe00000
+    .equ        L3_TABLE_BASE, 0xffffffffc0000000
+
+
+
 //===================================================================================================================
 
 
 
 //
-// -- this is early boot code
-//    -----------------------
-    .section    .text.boot
-    .globl      EarlyKernelMmuInit
+// -- qword EarlyL1Table(qword addr) -- for any given address, return the vurtual address of the required L1 Table.
+//                                      In actuality, this can only be 1 possible address, but let's go through the
+//                                      motions anyway.
+//
+//    Registers:
+//    * x0: input = VA; output = L1 Table Base for the VA
+//    ---------------------------------------------------------------------------------------------------------------
+EarlyL1Table:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
 
-    .equ        FRAME, 0x1000
+    mov     x0, L1_TABLE_BASE           // return the L1 Table starting address
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
+
+
+//
+// -- qword EarlyL2Table(qword addr) -- for any given address, return the virtual address of the required L2 Table.
+//
+//    Registers:
+//    * x0: input = VA; output = L2 Table Base for the VA
+//    -------------------------------------------------------------------------------------------------------------
+
+EarlyL2Table:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    lsr     x0, x0, #27                 // adjust to the L2 part of the address
+    and     x0, x0, 0x00000000001ff000  // truncate to the proper bits
+    add     x0, x0, #L2_TABLE_BASE      // Offset to the proper table starting address
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
+
+
+//
+// -- qword EarlyL3Table(qword addr) -- for any given address, return the virtual address of the required L3 Table.
+//
+//    Registers:
+//    * x0: input = VA; output = L3 Table Base for the VA
+//    * x1: temp
+//    --------------------------------------------------------------------------------------------------------------
+
+EarlyL3Table:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    lsr     x0, x0, #18                 // adjust to the L3 part of the address
+    mov     x1, 0x000000003ffff000      // get the mask for the L3 address part
+    and     x0, x0, x1                  // truncate to the proper bits
+    mov     x1, #L3_TABLE_BASE          // get the start of the L3 table address range
+    add     x0, x0, x1                  // Offset to the proper table starting address
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
+
+//
+// -- qword EarlyL1Offset(qword addr) -- for any given address, return the offset from the start of the table (in
+//                                       bytes) for the actual table entry.
+//
+//    * x0: input = VA; output = L1 Table Offset for the VA
+//    ------------------------------------------------------------------------------------------------------------
+
+EarlyL1Offset:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    lsr     x0, x0, #(30 - 3)           // shift right 30 bits (less 3 for qwords)
+    and     x0, x0, #(511 << 3)         // calc the final address (in qwords)
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
+
+
+//
+// -- qword EarlyL2Offset(qword addr) -- for any given address, return the offset from the start of the table (in
+//                                       bytes) for the actual table entry.
+//
+//    * x0: input = VA; output = L2 Table Offset for the VA
+//    ------------------------------------------------------------------------------------------------------------
+
+EarlyL2Offset:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    lsr     x0, x0, #(21 - 3)           // shift right 21 bits (less 3 for qwords)
+    and     x0, x0, #(511 << 3)         // calc the final address (in qwords)
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
+
+
+//
+// -- qword EarlyL3Offset(qword addr) -- for any given address, return the offset from the start of the table (in
+//                                       bytes) for the actual table entry.
+//
+//    * x0: input = VA; output = L3 Table Offset for the VA
+//    ------------------------------------------------------------------------------------------------------------
+
+EarlyL3Offset:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    lsr     x0, x0, #(12 - 3)           // shift right 21 bits (less 3 for qwords)
+    and     x0, x0, #(511 << 3)         // calc the final address (in qwords)
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+
+
+//===================================================================================================================
+
 
 
 //
@@ -52,14 +201,18 @@ earlyPmmLoc:
 
 
 
+//===================================================================================================================
+
+
+
 //
-// -- The early allocator before the real PMM takes control
+// -- qword EarlyPmmAlloc(void) -- The early allocator before the real PMM takes control
 //
 //    Registers:
 //    * x0 -- output: frame to use
 //    * x1 -- temp
 //    * x2 -- temp
-//    -----------------------------------------------------
+//    ----------------------------------------------------------------------------------
 EarlyPmmAlloc:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
@@ -74,7 +227,9 @@ EarlyPmmAlloc:
     stp     x0, x1, [sp, #-16]!         // Save x0 and x1 on the stack
     mov     x2, x1                      // move the end loc up to x2
     mov     x1, x0                      // move the start loc up to x1
+
     bl      Clear                       // clear the frame
+
     ldp     x0, x1, [sp], #16           // Restore x0 and x1
 
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
@@ -82,178 +237,291 @@ EarlyPmmAlloc:
 
 
 
-//
-// -- Calculate the L1 Recursive Entry Address for a given VA
-//
-//    Registers:
-//    * x0 -- input: VA to calc; output: the address of the L1 Entry
-//    * x1 -- temp
-//    --------------------------------------------------------------
-CalcL1AddrRecursive:
-    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
-    mov     x29, sp                     // Set frame pointer to current stack pointer
-
-    lsr     x0, x0, #((9 + 9 + 12) - 3) // shift the address to right to the correct bits
-    and     x0, x0, #(0x1ff << 3)       // filter out the excess bits for a proper index
-
-    adr     x1, l1Base                  // get the address of the base table VA
-    ldr     x1, [x1]                    // and get its value
-    add     x0, x0, x1                  // add the base VA and the offset
-
-    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
-    ret                                 // Return to caller
-l1Base:
-    .quad       0xfffffffffffff000
+//===================================================================================================================
 
 
 
 //
-// -- Calculate the L2 Address for a given VA
+// -- void EarlyMapPage(qword va, qword pa, qword flags) -- Map a Virtual Address (VA) to a frame
+//
+//    Map the specified virtual address to the specified physical address using the current
+//    TTBR1_EL1 table.  `pa` may be passed in as -1, in which case the virtual address is
+//    prepared, but not mapped to any physical address.
+//
+//    This function will check each tree level to ensure that the level is populated (present)
+//    and if not, it will create and initialize it.
+//
+//    For the moment, all the entries will be bitwise or'd with 0x03.
 //
 //    Registers:
-//    * x0 -- input: VA to calc; output: the address of the L2 Entry
-//    * x1 -- temp
-//    --------------------------------------------------------------
-CalcL2AddrRecursive:
-    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
-    mov     x29, sp                     // Set frame pointer to current stack pointer
-
-    lsr     x0, x0, #((12 + 9) - 3)     // shift the address to right to the correct bits
-    and     x0, x0, #(0x3ffff << 3)     // filter out the excess bits for a proper index
-
-    adr     x1, l2Base                  // get the address of the base table VA
-    ldr     x1, [x1]                    // and get its value
-    add     x0, x0, x1                  // add the base VA and the offset
-
-    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
-    ret                                 // Return to caller
-l2Base:
-    .quad       0xffffffffffe00000
-
-
-
-//
-// -- Calculate the L3 Address for a given VA
-//
-//    Registers:
-//    * x0 -- input: VA to calc; output: the address of the L2 Entry
-//    * x1 -- temp
-//    --------------------------------------------------------------
-CalcL3AddrRecursive:
-    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
-    mov     x29, sp                     // Set frame pointer to current stack pointer
-
-    lsr     x0, x0, #(12 - 3)           // shift the address to right to the correct bits
-    and     x0, x0, #(0x7ffffff << 3)   // filter out the excess bits for a proper index
-
-    adr     x1, l3Base                  // get the address of the base table VA
-    ldr     x1, [x1]                    // and get its value
-    add     x0, x0, x1                  // add the base VA and the offset
-
-    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
-    ret                                 // Return to caller
-l3Base:
-    .quad       0xffffffffc0000000
-
-
-
-//
-// -- Map a Virtual Address (VA) to a frame
-//
-//    This is a dual step process, where the management tables need to be maintained
-//    and then the actual address needs to be mapped.
-//
-//    For an arbitrary 39-bit address (9+9+9+12=39) 0xffffff8000000000
-//
-//    Registers:
-//    * x0 -- input: VA to map
-//    * x1 -- input: frame to map
-//    * x2 -- input: page flags
-//    * x9 -- saved: VA to map
-//    * x10 -- saved: frame to map with flags set
-//    * x11 -- saved: temp
-//    * x12 -- saved: unused
-//    -------------------------------------------
+//    * x0  -- input: VA to map (though not required by the ABI, this register is preserved)
+//    * x1  -- input: frame to map (though not required by the ABI, this register is preserved)
+//    * x2  -- input: page flags (though not required by the ABI, this register is preserved)
+//    * x19 -- saved: VA to map
+//    * x20 -- saved: frame PA to map
+//    * x21 -- saved: Flags for the page
+//    * x22 -- saved: current table pointer
+//    * x23 -- saved: table offset
+//    * x24 -- saved: extra
+//    -------------------------------------------------------------------------------------------------
 EarlyMapPage:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
-    stp     x9, x10, [sp, #-16]!        // Push x9 and x10
-    stp     x11, x12, [sp, #-16]!       // Push x11 and x12
+    stp     x19, x20, [sp, #-16]!       // Push x19 (VA save) and x20 (PA save)
+    stp     x21, x22, [sp, #-16]!       // Push x21 (Flags save) and x22 (current table pointer)
+    stp     x23, x24, [sp, #-16]!       // Push x23 (Table Offset) and x24 (extra)
 
-    // -- first, save the inputs into more permanent registers
-    mov     x9, x0                      // VA to map
-    orr     x10, x1, x2                 // target table entry
-    orr     x10, x10, #3                // make sure the valid flags are good
+//-------------------------------------------------------------------------------------------------------------------
+// Execute some sanity checks for the values passed in
+//-------------------------------------------------------------------------------------------------------------------
 
-    // -- now, make sure the L1 entry points to a good L2 table
-    bl      CalcL1AddrRecursive         // get the L1 addr in x0
+    bic     x0, x0, #0xfff              // align the VA properly
+    bic     x1, x1, #0xfff              // align the PA properly
+    orr     x2, x2, #3                  // make sure the minimum flags are set
+
+    mov     x19, x0                     // save the VA
+    mov     x20, x1                     // save the PA
+    mov     x21, x2                     // save the flags
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// First, we get the virtual address of the L1 table.  This table is guaranteed to exist since paging is enabled.
+// If it was not, we would have much bigger problems long before ever getting to this place in the code.
+//-------------------------------------------------------------------------------------------------------------------
+
+.l1:
+    bl      EarlyL1Table                // get the address of the L1 table
+    mov     x22, x0                     // save the table into the table pointer register
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// Now we have the following state:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L1 table
+//
+// Now we want to go calculate the offset of the L1 table we want to check.
+//-------------------------------------------------------------------------------------------------------------------
+
+
+    mov     x0, x19                     // get the virtual address we want to map
+    bl      EarlyL1Offset               // get the offset into the L1 table
+    mov     x23, x0                     // save the offset to the working register
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L1 table
+// x23 -- the offset into the L1 table for the entry of interest
+//
+// The next thing to do is check the entry to make sure it is present.  We can do this as an offset from x22.
+//-------------------------------------------------------------------------------------------------------------------
+
+    ldr     x0, [x22, x23]              // get the entry from the table
+    and     x0, x0, #1                  // is the entry mapped?
+    cbnz    x0, .l2                     // if it is mapped, move the the L2 checks
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// If we made it to this point, we do not have a 'present' L2 table for the virtual address in question.  We need
+// to make one.  The registers have the following values:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L1 table
+// x23 -- the offset into the L1 table for the entry of interest
+//
+// So, out next step is to call `EarlyPmmAlloc` to properly create a new table for us.  Then we can insert the
+// shiny new table into our structures and continue mapping.
+//-------------------------------------------------------------------------------------------------------------------
+
+    bl      EarlyPmmAlloc               // get a new table frame
+    orr     x0, x0, x21                 // set the flags properly
+    str     x0, [x22, x23]              // store the value in the tables
+
+
+
+.l2:
+//-------------------------------------------------------------------------------------------------------------------
+// now, at this point we know we have a good L2 table and can safely reference it.  Our next step is to get the
+// virtual address of this L2 table.  Our registers are currently as follows:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L1 table
+// x23 -- the offset into the L1 table for the entry of interest
+//
+// so we call the function to get the proper L2 table address.
+//-------------------------------------------------------------------------------------------------------------------
+
+    mov     x0, x19                     // get the VA we are working with
+    bl      EarlyL2Table                // get the table address
+    mov     x22, x0                     // save the table in the working register
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// Now we have the following state:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- not relevant to the current situation
+//
+// Now we want to go calculate the index of the L2 table we want to check.
+//-------------------------------------------------------------------------------------------------------------------
+
+    mov     x0, x19                     // get the VA we are working with
+    bl      EarlyL2Offset               // get the offset into the table
+    mov     x23, x0                     // save the offset to the working register
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// Now we have the following state:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- the offset into the L2 table for the entry we are interested in
+//
+// The next thing to do is check the entry to make sure it is present.  We can do this as an offset from x22.
+//-------------------------------------------------------------------------------------------------------------------
+
+    ldr     x0, [x22, x23]              // get the entry from the table
+    and     x0, x0, #1                  // is the entry mapped?
+    cbnz    x0, .l3                     // if it is mapped, move the the L3 checks
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// If we made it to this point, we do not have a 'present' L2 table for the virtual addr in question.  We need to
+// make one.  The registers have the following values:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- the offset into the L2 table for the entry we are interested in
+//
+// So, out next step is to call `EarlyPmmAlloc` to properly create a new table for us.  Then we can insert the
+// shiny new table into our structures and continue mapping.
+//-------------------------------------------------------------------------------------------------------------------
+
+    bl      EarlyPmmAlloc               // get a new table frame
+    orr     x0, x0, x21                 // set the flags properly
+    str     x0, [x22, x23]              // store the value in the tables
+
+
+
+.l3:
+//-------------------------------------------------------------------------------------------------------------------
+// now, at this point we know we have a good L3 table and can safely reference it.  Our next step is to get the
+// virtual address of this L3 table.  Our registers are currently as follows:
+// x19 -- the virtual address we want to map
+// x20 -- the physical address we want to back the va
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- the offset into the L2 table for the entry we are interested in
+//
+// first check if we need to actually map an physical frame or allocate a new one
+//-------------------------------------------------------------------------------------------------------------------
+
+    cmp     x20, #-1                    // are we getting our own frame?
+    b.ne    .map                        // if we have a frame, skipp allocating one
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// If we made it here, we need to allocate a frame from the Early PMM.  Once we do this we will replace the value
+// in x22 with our newly minted physical address.  Our registers are currently as follows:
+// x19 -- the virtual address we want to map
+// x20 -- -1
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- the offset into the L2 table for the entry we are interested in
+//
+// first check if we need to actually map an physical frame or allocate a new one
+//-------------------------------------------------------------------------------------------------------------------
+
+
+    bl      EarlyPmmAlloc               // get a new frame
+    mov     x20, x0                     // save it in the proper register
+
+
+.map:
+//-------------------------------------------------------------------------------------------------------------------
+// we got here, so we need to get the virtual address of the L3 table.  Our registers are currently as follows:
+// x19 -- the virtual address we want to map
+// x20 -- a properly vetted physical frame address
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L2 table
+// x23 -- the offset into the L2 table for the entry we are interested in
+//-------------------------------------------------------------------------------------------------------------------
+
+
+    mov     x0, x19                     // get the virtual address
+    bl      EarlyL3Table                // get the L3 table address
+    mov     x22, x0                     // save the table address in the working register
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// Now we have the following state:
+// x19 -- the virtual address we want to map
+// x20 -- a properly vetted physical frame address
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L3 table
+// x23 -- not relevant to this table
+//
+// Now we want to go calculate the index of the L3 table we want to check.
+//-------------------------------------------------------------------------------------------------------------------
+
+
+    mov     x0, x19                     // get the virtual address
+    bl      EarlyL3Offset               // get the offset into the L3 table
+    mov     x23, x0                     // save this offset into the working register
+
+
+//-------------------------------------------------------------------------------------------------------------------
+// Now we have the following state:
+// x19 -- the virtual address we want to map
+// x20 -- a properly vetted physical frame address
+// x21 -- the flags we will use the map the page
+// x22 -- the virtual address of the L3 table
+// x23 -- the offset into the L3 table
+//
+// now all we need to do is map the page.
+//-------------------------------------------------------------------------------------------------------------------
+
+
+    orr     x0, x20, x21                // combine the physical address and the flags
+    str     x0, [x22, x23]              // store the value in the L3 table
+
 
     dsb     ishst                       // Ensure table write is complete
-    tlbi    vae1is, x0                  // Invalidate L3 entry in TLB
+    tlbi    vae1is, x19                 // Invalidate address in the TLB
     dsb     ish                         // Ensure invalidation completes
     isb                                 // Synchronize execution context
 
-    ldr     x1, [x0]                    // get the L1 Entry
-    tst     x1, #1                      // is the marked as a valid table?
-brk:
-    b.ne    1f                          // if it is good, we can move on
 
-    mov     x11, x0                     // we need to save the L1 address
-    bl      EarlyPmmAlloc               // we need a new frame for the address
-    orr     x0, x0, #3                  // set this to be a table descriptor
-    str     x0, [x11]                   // store the L2 table in the L1 entry address
+//-------------------------------------------------------------------------------------------------------------------
+// clean up and exit, though it is not required, be nice and restore the values of x0, x1, and x2
+//-------------------------------------------------------------------------------------------------------------------
+.out:
+    mov     x0, x19                     // restore x0 to be nice
+    mov     x1, x20                     // restore x1 to be nice
+    mov     x2, x21                     // restore x2 to be nice
 
-
-    // -- next, make sure the L2 entry points to a good L3 table
-1:
-    mov     x0, x9                      // restore the VA we want to map
-
-    bl      CalcL2AddrRecursive         // get the L2 addr in x0
-
-    dsb     ishst                       // Ensure table write is complete
-    tlbi    vae1is, x0                  // Invalidate L2 entry in TLB
-    dsb     ish                         // Ensure invalidation completes
-    isb                                 // Synchronize execution context
-
-    ldr     x1, [x0]                    // get the L2 Entry
-    tst     x1, #1                      // is the marked as a valid table?
-
-    b.ne    2f                          // if it is good, we can move on
-
-    mov     x11, x0                     // we need to save the L2 address
-    bl      EarlyPmmAlloc               // we need a new frame for the address
-    orr     x0, x0, #3                  // set this to be a table descriptor
-    str     x0, [x11]                   // store the L3 table in the L2 entry address
-
-
-    // -- finally, map our frame into the L3 table
-2:
-    mov     x0, x9                      // restore the VA we want to map
-    bl      CalcL3AddrRecursive         // get the L3 addr in x0
-
-    dsb     ishst                       // Ensure table write is complete
-    tlbi    vae1is, x0                  // Invalidate L3 entry in TLB
-    dsb     ish                         // Ensure invalidation completes
-    isb                                 // Synchronize execution context
-
-    ldr     x1, [x0]                    // get the L3 Entry
-    tst     x1, #1                      // is the marked as a valid table?
-
-    b.ne    4f                          // if it is mapped already, nothing to do
-
-3:
-    str     x10, [x0]                   // store the L3 table in the L2 entry address
-
-    dsb     ishst                       // Ensure table write is complete
-    tlbi    vae1is, x9                  // Invalidate VA entry in TLB
-    dsb     ish                         // Ensure invalidation completes
-    isb                                 // Synchronize execution context
-
-4:
-    ldp     x11, x12, [sp], #16         // Restore x11 and x12
-    ldp     x9, x10, [sp], #16          // Restore x9 and x10
+    ldp     x23, x24, [sp], #16         // Restore x23 and x24
+    ldp     x21, x22, [sp], #16         // Restore x21 and x22
+    ldp     x19, x20, [sp], #16         // Restore x19 and x20
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+
     ret                                 // Return to caller
+
 
 
 
@@ -268,18 +536,12 @@ EarlyKernelMmuInit:
     bl      EarlyPmmAlloc               // Get a frame for the recursive map
     add     x1, x0, #0xff8              // get the address of the entry which will point to itself
 
-//    b       Halt
-
     adr     x2, dataPage                // get the address of the datapage constants
     ldr     x2, [x2]                    // ... and load the value
     orr     x2, x0, x2                  // or these bits together for the entry contents
     str     x2, [x1]                    // recursively map this entry
 
-//    b       Halt
-
     msr     ttbr1_el1, x0               // map the MMU tables
-
-//    b       Halt
 
     dsb     ish                         // Ensure table write is complete
     tlbi    vmalle1is                   // Invalidate the entire TLB
@@ -295,24 +557,92 @@ EarlyKernelMmuInit:
 
     adr     x9, dataPage                // get the address holding the datapage constant
     ldr     x9, [x9]                    // ... and load its value
+    adr     x10, codePage               // get the address holding the codepage constant
+    ldr     x10, [x10]                  // ... and load its value
 
-
+brk:
     // -- map the first kernel page
     mov     x0, 0xffffffc000000000      // the start of the kernel space
+    mov     x4, x0                      // save this for later; TODO: REMOVE THSI LINE
+    adr     x3, __text_start            // the start of kernel code
+    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+
     mov     x1, xzr                     // the first frame to map
     mov     x2, x9                      // set the flags
-    bl      EarlyMapPage
+
+.loop1:
+    cmp     x3, x0                      // have we reached the end of this section?
+    b.eq    .ktext                      // if so, move on to mapping the kernel code
+
+    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
+
+    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x1, x1, #FRAME              // move to the next frame
+    b       .loop1                      // iterate
 
 
+.ktext:
+    adr     x3, __rodata_start          // the start of read only data
+    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+
+    mov     x2, x10                     // set the flags
+
+.loop2:
+    cmp     x3, x0                      // have we reached the end of this section?
+    b.eq    .krodata                    // if so, move on to mapping the read only data
+
+    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
+
+    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x1, x1, #FRAME              // move to the next frame
+    b       .loop2                      // iterate
+
+
+
+.krodata:
+    adr     x3, __data_start            // the start of r/w data
+    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+
+    mov     x2, x9                      // set the flags
+
+.loop3:
+    cmp     x3, x0                      // have we reached the end of this section?
+    b.eq    .kdata                      // if so, move on to mapping the read/write data
+
+    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
+
+    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x1, x1, #FRAME              // move to the next frame
+    b       .loop3                      // iterate
+
+
+.kdata:
+    adr     x3, __end                   // the end of the kernel
+    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+
+    mov     x2, x9                      // set the flags
+
+.loop4:
+    cmp     x3, x0                      // have we reached the end of this section?
+    b.eq    .map.out                    // if so, move on to mapping the read/write data
+
+    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
+
+    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x1, x1, #FRAME              // move to the next frame
+    b       .loop4                      // iterate
+
+
+
+
+.map.out:
 
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret                                 // Return to caller
-//dataPage:
-    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 dataPage:
+    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 codePage:
-//    .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
-    .quad       ((1 << 10) | (0b000 << 2) | 3)
+    .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 
 
