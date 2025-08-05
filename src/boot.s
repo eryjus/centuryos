@@ -877,38 +877,4 @@ MakeL3Table:
     add     x2, x2, #0x50               //   ... needs to instructions to build
     str     x1, [x2]                    // set the entry to the table
 
-
-
-    // -- build the entry for Table 0x30000, Offset 0x1f00, Output Address 0x3f000000
-    mov     x1, xzr                     // clear the register first
-    mov     x2, #0x3f000000             // The output address for that page
-    orr     x1, x1, x2
-    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
-    mov     x2, #(0b010 << 2)           // This is the DEVICE memory
-    orr     x1, x1, x2
-    orr     x1, x1, #(3 << 0)           // set the proper entry type
-
-    // -- store this entry in the correct location
-    mov     x2, #0x30000                // The address of this entry in the tables
-    mov     x9, #0xf800                 //  .. loaded in 2 steps
-    add     x2, x2, x9
-    str     x1, [x2]                    // set the entry to the table
-
-
-
-    // -- build the entry for Table 0x30000, Offset 0x1f20, Output Address 0x3f200000
-    mov     x1, xzr                     // clear the register first
-    mov     x2, #0x3f200000             // The output address for that page
-    orr     x1, x1, x2
-    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
-    mov     x2, #(0b010 << 2)           // This is the DEVICE memory
-    orr     x1, x1, x2
-    orr     x1, x1, #(3 << 0)           // set the proper entry type
-
-    // -- store this entry in the correct location
-    mov     x2, #0x30000                // The address of this entry in the tables
-    mov     x9, #0xf900                 //  .. loaded in 2 steps
-    add     x2, x2, x9
-    str     x1, [x2]                    // set the entry to the table
-
     ret
