@@ -39,8 +39,11 @@ vectorSyncEL1t:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent0                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent0:
+    .quad   _ent0
 
 //
 // -- Synchronous IRQ EL1t Exception Handler Entry Point
@@ -50,8 +53,11 @@ vectorIrqEL1t:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent1                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent1:
+    .quad   _ent1
 
 //
 // -- Synchronous FIQ EL1t Exception Handler Entry Point
@@ -61,8 +67,11 @@ vectorFiqEL1t:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent2                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent2:
+    .quad   _ent2
 
 //
 // -- Synchronous SError EL1t Exception Handler Entry Point
@@ -72,8 +81,11 @@ vectorSErrorEL1t:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent3                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent3:
+    .quad   _ent3
 
 //
 // -- Synchronous EL1h Exception Handler Entry Point
@@ -83,8 +95,11 @@ vectorSyncEL1h:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent4:
+    .quad   _ent4
 
 //
 // -- Synchronous IRQ EL1h Exception Handler Entry Point
@@ -94,8 +109,11 @@ vectorIrqEL1h:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent5                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent5:
+    .quad   _ent5
 
 //
 // -- Synchronous FIQ EL1h Exception Handler Entry Point
@@ -105,8 +123,11 @@ vectorFiqEL1h:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent6                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent6:
+    .quad   _ent6
 
 //
 // -- Synchronous SError EL1h Exception Handler Entry Point
@@ -116,8 +137,11 @@ vectorSErrorEL1h:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent7                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent7:
+    .quad   _ent7
 
 //
 // -- Synchronous EL0 Exception Handler Entry Point
@@ -127,8 +151,11 @@ vectorSyncEL0:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent8                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent8:
+    .quad   _ent8
 
 //
 // -- Synchronous IRQ EL0 Exception Handler Entry Point
@@ -138,8 +165,11 @@ vectorIrqEL0:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent9                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+ent9:
+    .quad   _ent9
 
 //
 // -- Synchronous FIQ EL0 Exception Handler Entry Point
@@ -149,8 +179,11 @@ vectorFiqEL0:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entA                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entA:
+    .quad   _entA
 
 //
 // -- Synchronous SError EL0 Exception Handler Entry Point
@@ -160,8 +193,11 @@ vectorSErrorEL0:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entB                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entB:
+    .quad   _entB
 
 //
 // -- Synchronous EL0 Exception Handler Entry Point (AArch32)
@@ -171,8 +207,11 @@ vectorSyncEL0_32:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entC                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entC:
+    .quad   _entC
 
 //
 // -- Synchronous IRQ EL0 Exception Handler Entry Point (AArch32)
@@ -182,8 +221,11 @@ vectorIrqEL0_32:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entD                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entD:
+    .quad   _entD
 
 //
 // -- Synchronous FIQ EL0 Exception Handler Entry Point (AArch32)
@@ -193,8 +235,11 @@ vectorFiqEL0_32:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entE                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entE:
+    .quad   _entE
 
 //
 // -- Synchronous SError EL0 Exception Handler Entry Point (AArch32)
@@ -204,8 +249,11 @@ vectorSErrorEL0_32:
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entF                // -- x0 will be used for the exception description
+    ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+entF:
+    .quad   _entF
 
 
 
@@ -255,37 +303,37 @@ HandlerMore:
 
 
 .section    .rodata
-ent0:
+_ent0:
     .asciz     "Synchronous EL1t Exception"
-ent1:
+_ent1:
     .asciz     "Synchronous IRQ EL1t Exception"
-ent2:
+_ent2:
     .asciz     "Synchronous FIQ EL1t Exception"
-ent3:
+_ent3:
     .asciz     "SError EL1t Exception"
-ent4:
+_ent4:
     .asciz     "Synchronous EL1h Exception"
-ent5:
+_ent5:
     .asciz     "Synchronous IRQ EL1h Exception"
-ent6:
+_ent6:
     .asciz     "Synchronous FIQ EL1h Exception"
-ent7:
+_ent7:
     .asciz     "SError EL1h Exception"
-ent8:
+_ent8:
     .asciz     "Synchronous EL0 Exception"
-ent9:
+_ent9:
     .asciz     "Synchronous IRQ EL0 Exception"
-entA:
+_entA:
     .asciz     "Synchronous FIQ EL0 Exception"
-entB:
+_entB:
     .asciz     "SError EL0 Exception"
-entC:
+_entC:
     .asciz     "Synchronous EL0 Exception (AArch32)"
-entD:
+_entD:
     .asciz     "Synchronous IRQ EL0 Exception (AArch32)"
-entE:
+_entE:
     .asciz     "Synchronous FIQ EL0 Exception (AArch32)"
-entF:
+_entF:
     .asciz     "SError EL0 Exception (AArch32)"
 
 

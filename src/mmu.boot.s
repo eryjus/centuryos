@@ -21,7 +21,8 @@
 //  * 0xffff_ff80_0000_0000 -- kernel code, data, bss, etc.
 //  * 0xffff_ffa0_0000_0000 -- loaded modules (when I get there!)
 //  * 0xffff_ffc0_0000_0000 -- kernel heap/slab memory
-//  * 0xffff_ffe0_0000_0000 -- low memory linear mapping (I see the benefit, but have not used this yet)
+//  * 0xffff_ffe0_0000_0000 -- MMIO Mapping
+//  * 0xffff_ffe8_0000_0000 -- low memory linear mapping (I see the benefit, but have not used this yet)
 //  * 0xffff_ffff_0000_0000 -- MMU Metadata (not sure what this is yet)
 //  * 0xffff_ffff_c000_0000 -- MMU Tables recursive mapping
 //
@@ -85,7 +86,7 @@ EarlyL2Table:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
 
-    lsr     x0, x0, #27                 // adjust to the L2 part of the address
+    lsr     x0, x0, #(21 - 3)           // adjust to the L2 part of the address
     and     x0, x0, 0x00000000001ff000  // truncate to the proper bits
     add     x0, x0, #L2_TABLE_BASE      // Offset to the proper table starting address
 
@@ -110,7 +111,7 @@ EarlyL3Table:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
 
-    lsr     x0, x0, #18                 // adjust to the L3 part of the address
+    lsr     x0, x0, #(12 - 3)           // adjust to the L3 part of the address
     mov     x1, 0x000000003ffff000      // get the mask for the L3 address part
     and     x0, x0, x1                  // truncate to the proper bits
     mov     x1, #L3_TABLE_BASE          // get the start of the L3 table address range
@@ -283,7 +284,6 @@ EarlyMapPage:
     mov     x20, x1                     // save the PA
     mov     x21, x2                     // save the flags
 
-
 //-------------------------------------------------------------------------------------------------------------------
 // First, we get the virtual address of the L1 table.  This table is guaranteed to exist since paging is enabled.
 // If it was not, we would have much bigger problems long before ever getting to this place in the code.
@@ -292,7 +292,6 @@ EarlyMapPage:
 .l1:
     bl      EarlyL1Table                // get the address of the L1 table
     mov     x22, x0                     // save the table into the table pointer register
-
 
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -344,7 +343,6 @@ EarlyMapPage:
     bl      EarlyPmmAlloc               // get a new table frame
     orr     x0, x0, x21                 // set the flags properly
     str     x0, [x22, x23]              // store the value in the tables
-
 
 
 .l2:
@@ -528,6 +526,20 @@ EarlyMapPage:
 //
 // -- Complete the Early MMU initialization for the kernel space MMU
 //    --------------------------------------------------------------
+textStartPhys:
+    .quad   __text_start_phys
+roDataStartVirt:
+    .quad   __rodata_start_virt
+dataStartVirt:
+    .quad   __data_start_virt
+bssEndVirt:
+    .quad   __bss_end_virt
+mmio:
+    .quad   0xffffffe000000000
+mmioEnd:
+    .quad   0xffffffe001000000
+
+
 EarlyKernelMmuInit:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
@@ -555,20 +567,23 @@ EarlyKernelMmuInit:
     //    the kernel into upper memory and let it go.
     //-------------------------------------------------------------------------------------------------------------
 
+
     adr     x9, dataPage                // get the address holding the datapage constant
     ldr     x9, [x9]                    // ... and load its value
     adr     x10, codePage               // get the address holding the codepage constant
     ldr     x10, [x10]                  // ... and load its value
 
-brk:
+
     // -- map the first kernel page
-    mov     x0, 0xffffffc000000000      // the start of the kernel space
+    mov     x0, 0xffffff8000000000      // the start of the kernel space
     mov     x4, x0                      // save this for later; TODO: REMOVE THSI LINE
-    adr     x3, __text_start            // the start of kernel code
+    adr     x3, textStartPhys           // get the local address of the text start variable
+    ldr     x3, [x3]                    // the start of kernel code
     add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
 
     mov     x1, xzr                     // the first frame to map
-    mov     x2, x9                      // set the flags
+    mov     x2, x9                      // set the flags - data
+
 
 .loop1:
     cmp     x3, x0                      // have we reached the end of this section?
@@ -576,16 +591,17 @@ brk:
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
+
     add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
     add     x1, x1, #FRAME              // move to the next frame
     b       .loop1                      // iterate
 
 
 .ktext:
-    adr     x3, __rodata_start          // the start of read only data
-    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+    adr     x3, roDataStartVirt         // the start of read only data
+    ldr     x3, [x3]                    // ... and load the value
 
-    mov     x2, x10                     // set the flags
+    mov     x2, x10                     // set the flags - code
 
 .loop2:
     cmp     x3, x0                      // have we reached the end of this section?
@@ -600,10 +616,10 @@ brk:
 
 
 .krodata:
-    adr     x3, __data_start            // the start of r/w data
-    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+    adr     x3, dataStartVirt           // the start of r/w data
+    ldr     x3, [x3]                    // ... and load the value
 
-    mov     x2, x9                      // set the flags
+    mov     x2, x9                      // set the flags - data
 
 .loop3:
     cmp     x3, x0                      // have we reached the end of this section?
@@ -617,14 +633,14 @@ brk:
 
 
 .kdata:
-    adr     x3, __end                   // the end of the kernel
-    add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
+    adr     x3, bssEndVirt              // the end of the kernel
+    ldr     x3, [x3]                    // ... and load the value
 
-    mov     x2, x9                      // set the flags
+    mov     x2, x9                      // set the flags - data
 
 .loop4:
     cmp     x3, x0                      // have we reached the end of this section?
-    b.eq    .map.out                    // if so, move on to mapping the read/write data
+    b.eq    .mmio                       // if so, move on to mapping the mmio pages
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
@@ -633,6 +649,27 @@ brk:
     b       .loop4                      // iterate
 
 
+.mmio:
+    adr     x0, mmio                    // load the target MMIO addresses
+    ldr     x0, [x0]                    // ... and get the value
+
+    adr     x3, mmioEnd                 // get the end of the MMIO address space
+    ldr     x3, [x3]                    // ... and load the value
+
+    adr     x2, mmioPage                // get the page flags
+    ldr     x2, [x2]                    // ... and get the value
+
+    mov     x1, 0x3f000000              // the location of the MMIO memory map
+
+.loop5:
+    cmp     x3, x0                      // have we reached the end of this section?
+    b.eq    .map.out                    // if so, move on to mapping the mmio pages
+
+    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
+
+    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x1, x1, #FRAME              // move to the next frame
+    b       .loop5                      // iterate
 
 
 .map.out:
@@ -640,9 +677,13 @@ brk:
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret                                 // Return to caller
+
+
 dataPage:
     .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 codePage:
     .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
+mmioPage:
+    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b010 << 2) | 3)
 
 

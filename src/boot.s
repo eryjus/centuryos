@@ -139,8 +139,8 @@ el1_entry:
 
     cbnz    x24, mmu_prep               // If not core 0, skip the bss and mmu tables clear
 
-    ldr     x1, =__bss_start            // we need to clear the BSS
-    ldr     x2, =__bss_end
+    ldr     x1, =__bss_start_phys       // we need to clear the BSS
+    ldr     x2, =__bss_end_phys
     bl      Clear
 
     mov     x1, #0x10000                // and we need to clear the paging tables
@@ -462,9 +462,12 @@ el2_entry:
 //    ----------------------
 LoadVbar:
     // -- load the VBAR_EL1 register
-    adr     x1, vectorTable
+    adr     x1, _vectorTable
+    ldr     x1, [x1]
     msr     VBAR_EL1, x1
     ret
+_vectorTable:
+    .quad   vectorTable
 
 
 //
