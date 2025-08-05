@@ -38,6 +38,7 @@
 
     .section    .text.boot
     .globl      EarlyKernelMmuInit
+    .globl      ttbr1Value
 
     .equ        FRAME, 0x1000
 
@@ -199,6 +200,14 @@ EarlyL3Offset:
 //    ----------------------------------------
 earlyPmmLoc:
     .quad       __end
+
+
+
+//
+// -- This variable keeps track of the TTBR1 tables
+//    ---------------------------------------------
+ttbr1Value:
+    .quad       0
 
 
 
@@ -546,6 +555,9 @@ EarlyKernelMmuInit:
     stp     x9, x10, [sp, #-16]!        // Push x9 and x10
 
     bl      EarlyPmmAlloc               // Get a frame for the recursive map
+    adr     x1, ttbr1Value              // get the storage location
+    str     x0, [x1]                    // and save the value for later
+
     add     x1, x0, #0xff8              // get the address of the entry which will point to itself
 
     adr     x2, dataPage                // get the address of the datapage constants
@@ -553,6 +565,7 @@ EarlyKernelMmuInit:
     orr     x2, x0, x2                  // or these bits together for the entry contents
     str     x2, [x1]                    // recursively map this entry
 
+    orr     x0, x0, #1                  // set CnP flag (Common not Private)
     msr     ttbr1_el1, x0               // map the MMU tables
 
     dsb     ish                         // Ensure table write is complete
