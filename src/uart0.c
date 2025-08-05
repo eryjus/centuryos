@@ -41,8 +41,6 @@ static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
 //    ----------------
 void UartInit(int raspi)
 {
-    MmioInit(raspi);
-
     // Disable UART0.
     MmioWrite(UART0_CR, 0x00000000);
     // Setup the GPIO pin 14 && 15.
