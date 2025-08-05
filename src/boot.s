@@ -69,33 +69,49 @@
 //
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
-.globl      _start
-.globl      Halt
-.globl      Core1
-.globl      Core2
-.globl      Core3
-.globl      Clear
+    .globl      _start
+    .globl      Halt
+    .globl      Core1
+    .globl      Core2
+    .globl      Core3
+    .globl      Clear
 
 
-.extern      vectorTable
+    .extern     vectorTable
 
-.org 0x80000            // -- make sure this is before the .section directive to keep things clean
-.section .text.boot
+    .org        0x80000            // -- make sure this is before the .section directive to keep things clean
+    .section    .text.boot
 
 
 
 //
-// -- Entry point for the kernel.
-//    ---------------------------
+// -- Entry point for each core in the kernel.
+//
+//    Registers:
+//    * x0 -- 32-bit pointer to the DTB (core 0); 0 for the other cores
+//    * x1 -- scratch register
+//    * x2 -- scratch register
+//    * x3 -- scratch register
+//    * x4 -- kernel entry point address (_start)
+//    -------------------------------------------------------------------
 _start:
     // -- determine if we are the primary CPU (saved for later)
     bl      GetCoreNumber
     bl      StartAllCores
 
-    cbz     x24, notHeld
-//    bl      WaitSync
-//    bl      RlsSync                     // we can immediately release all cores
+    cbz     x24, noLongerHeld
 
+
+//-------------------------------------------------------------------------------------------------------------------
+// Hold the CPUs until they are started by `kMain()`
+// * x0  -- 32-bit pointer to the DTB (core 0); 0 for the other cores
+// * x1  -- scratch register
+// * x2  -- scratch register
+// * x3  -- scratch register
+// * x4  -- kernel entry point address (_start)
+// * x24 -- The core number
+// * x25 -- the base address for starting the cores
+//-------------------------------------------------------------------------------------------------------------------
 
     mov     x25, #0x1d8
     add     x25, x25, x24, lsl #3
@@ -104,82 +120,54 @@ hold:
     cbz     x5, 1f
     br      x5
 1:  wfe
+    dsb     ish                         // wait for writes to complete
     b       hold
 
 
 
-notHeld:
-    //
-    // -- Get the current exception level and determine next steps
-    //    --------------------------------------------------------
-    msr     SCTLR_EL1, xzr              // Disable MMU & Caches at EL1, our target
-
-    mrs     x25, CurrentEL              // Read CurrentEL into x0
-    ubfx    x25, x25, #2, #2            // Extract bits [3:2] to get EL (0, 1, 2, or 3)
-
-    cmp     x25, #0                     // EL0 should not happen and it cannot be handled here
-    beq     Halt
-    cmp     x25, #2                     // Check for EL2
-    beq     el2_entry                   // EL2, jump there
-    blo     el1_entry                   // EL1, all good
-    b       el3_entry                   // fall through to EL3
-
-
-//
-// -- all ELs except EL0 finally end up here, not matter where we started
-//    -------------------------------------------------------------------
-el1_entry:
-    mov     x25, #1                     // we are now at EL1 no matter where we were
-
+//-------------------------------------------------------------------------------------------------------------------
+// Only core 0 makes it to this point directly.  All other cores will go through their own
+// initialization routines, which will call these functions.
+//-------------------------------------------------------------------------------------------------------------------
+noLongerHeld:
+    bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
     bl      LoadVbar                    // set the exception table
     bl      SetStack                    // set the stack
     bl      SetUpEL1                    // Configure EL1
-//    bl      WaitSync                    // Synchronization Point B
 
 
-    cbnz    x24, mmu_prep               // If not core 0, skip the bss and mmu tables clear
+//-------------------------------------------------------------------------------------------------------------------
+// Clear the BSS section for the rest of the kernel.
+//-------------------------------------------------------------------------------------------------------------------
+
 
     ldr     x1, =__bss_start_phys       // we need to clear the BSS
     ldr     x2, =__bss_end_phys
     bl      Clear
 
+
+//-------------------------------------------------------------------------------------------------------------------
+// Also clear the paging tables so they are initialized.
+//-------------------------------------------------------------------------------------------------------------------
+
+
     mov     x1, #0x10000                // and we need to clear the paging tables
     mov     x2, #0x40000
     bl      Clear
 
-//    bl      RlsSync                     // Release Sync Point B
+
+//-------------------------------------------------------------------------------------------------------------------
+// Configure the MMU registers and create the tables for L2 and L3
+//-------------------------------------------------------------------------------------------------------------------
 
 
-mmu_prep:
     bl      ConfigMMU
-//    bl      WaitSync                    // Synchronization Point C
-
-    cbnz    x24, enable_mmu       // If not core 0, jump past MMU memory init
-
-
     bl      MakeL2Table                 // Go make the Level 2 Table for the MMU
     bl      MakeL3Table                 // Go make both Level 3 Tables for the MMU
-//    bl      RlsSync                     // release the cores
+    bl      EnableMMU                   // enable the MMU
 
 
-enable_mmu:
-    // Ensure all changes are visible
-    dsb     sy
-    isb
-
-
-    // Enable MMU in SCTLR_EL1
-    mrs     x6, sctlr_el1
-    orr     x6, x6, #(1 << 0)            // Set M bit to enable MMU
-    orr     x6, x6, #(1 << 2)            // Set C bit to enable data caching
-    orr     x6, x6, #(1 << 12)           // Set I bit to enable instruction caching
-    msr     sctlr_el1, x6
-
-
-    // Synchronize and proceed
-    isb
-
-
+.if 0
     cbz     x24, primary_core       // If core 0, jump to primary code
 
 
@@ -193,7 +181,7 @@ cage:
     br      x5
 1:  wfe
     b       cage
-
+.endif
 
 primary_core:
     // -- Primary initialization is complete, start the other cores to the local holding point
@@ -211,20 +199,6 @@ primary_core:
     b       Halt                    // -- for failsafe, halt this core
 
 
-//
-// -- Now we get into some data elements
-//    ----------------------------------
-sync:
-    .quad   1
-    .quad   1
-    .quad   1
-    .quad   1
-
-release:
-    .quad   1
-
-
-
 
 //
 // -- Halt the core and enter into a loop
@@ -239,11 +213,19 @@ Halt:
 // -- Core 1 entry point, set up the stack for that core
 //    --------------------------------------------------
 Core1:
-    mov    x6, #0xe0
-    str    xzr, [x6]
+    mov     x6, #0xe0
+    str     xzr, [x6]
+
+    bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
+    bl      LoadVbar                    // set the exception table
 
     mov     x5, #0x70000
     mov     sp, x5
+
+    bl      SetUpEL1                    // Configure EL1
+    bl      ConfigMMU
+    bl      EnableMMU                   // Enable the MMU here
+    bl      ConfigMMU1                  // configure MMU TTBR1
 
     b       Core1Main
     b       Halt
@@ -257,8 +239,16 @@ Core2:
     mov    x6, #0xe8
     str    xzr, [x6]
 
+    bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
+    bl      LoadVbar                    // set the exception table
+
     mov     x5, #0x60000
     mov     sp, x5
+
+    bl      SetUpEL1                    // Configure EL1
+    bl      ConfigMMU
+    bl      EnableMMU                   // Enable the MMU here
+    bl      ConfigMMU1                  // configure MMU TTBR1
 
     b       Core2Main
     b       Halt
@@ -272,8 +262,16 @@ Core3:
     mov    x6, #0xf0
     str    xzr, [x6]
 
+    bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
+    bl      LoadVbar                    // set the exception table
+
     mov     x5, #0x50000
     mov     sp, x5
+
+    bl      SetUpEL1                    // Configure EL1
+    bl      ConfigMMU
+    bl      EnableMMU                   // Enable the MMU here
+    bl      ConfigMMU1                  // configure MMU TTBR1
 
     b       Core3Main
     b       Halt
@@ -327,64 +325,58 @@ StartAllCores:
 
 
 
-//
-// -- Wait for all the cores to make it to Sync Point, then core 0 returns
-//    --------------------------------------------------------------------
-WaitSync:
-    ldr     x1, =release            // get the address of the release
-    mov     x2, #1                  // flag not released
-    str     x2, [x1]                // release the cores
+ConfigMMU1:
+    adr     x1, ttbr1Value              // get the address of the top table for TTBR1
+    ldr     x0, [x1]                    // ...  and load the value
+    orr     x0, x0, #1                  // set CnP flag (Common not Private)
+    msr     ttbr1_el1, x0               // map the MMU tables
 
-    dsb     sy                      // wait for all updates to be complete
+    dsb     ish                         // Ensure table write is complete
+    tlbi    vmalle1is                   // Invalidate the entire TLB
+    dsb     ish                         // Ensure invalidation completes
+    isb                                 // Synchronize execution context
 
-    ldr     x1, =sync               // get the address of the table
-    str     xzr, [x1, x26]          // clear the barrier for this core
-
-    ldr     x2, [x1, #0x00]         // check core 0
-    cbnz    x2, WaitSync            // if still waiting, loop
-
-    ldr     x2, [x1, #0x08]         // check core 1
-    cbnz    x2, WaitSync            // if still waiting, loop
-
-    ldr     x2, [x1, #0x10]         // check core 2
-    cbnz    x2, WaitSync            // if still waiting, loop
-
-    ldr     x2, [x1, #0x18]         // check core 3
-    cbnz    x2, WaitSync            // if still waiting, loop
-
-    // -- if we get here, all the cores made it to this point; only core 0 exits
-    cbz     x26, 2f
-
-1:
-    ldr     x1, =release            // get the address of the release signal
-    ldr     x2, [x1]                // get the status
-    cbz     x2, 2f                  // if not still waiting, exit
-    wfe                             // wait here
-    b       1b
-
-2:  ret
-
-
-
-//
-// -- Release all the other cores waiting at Sync point
-//    -------------------------------------------------
-RlsSync:
-    ldr     x1, =sync               // we are going to set up for the next wait
-    mov     x2, #1                  // reset back to waiting
-
-    str     x2, [x1, #0x00]         // core 0
-    str     x2, [x1, #0x08]         // core 1
-    str     x2, [x1, #0x10]         // core 2
-    str     x2, [x1, #0x18]         // core 3
-
-    dsb     sy                      // wait for all updated to be complete
-
-    ldr     x1, =release            // get the address of the release
-    str     xzr, [x1]               // release the cores
-
-    sev                             // wake them up
     ret
+
+
+
+
+EnableMMU:
+    // Ensure all changes are visible
+    dsb     sy
+    isb
+
+
+    // Enable MMU in SCTLR_EL1
+    mrs     x6, sctlr_el1
+    orr     x6, x6, #(1 << 0)            // Set M bit to enable MMU
+    orr     x6, x6, #(1 << 2)            // Set C bit to enable data caching
+    orr     x6, x6, #(1 << 12)           // Set I bit to enable instruction caching
+    msr     sctlr_el1, x6
+
+
+    // Synchronize and proceed
+    isb
+
+    ret
+
+
+
+//
+// -- Get the current exception level and determine next steps
+//    --------------------------------------------------------
+AdjustEL:
+    msr     SCTLR_EL1, xzr              // Disable MMU & Caches at EL1, our target
+
+    mrs     x25, CurrentEL              // Read CurrentEL into x0
+    ubfx    x25, x25, #2, #2            // Extract bits [3:2] to get EL (0, 1, 2, or 3)
+
+    cmp     x25, #0                     // EL0 should not happen and it cannot be handled here
+    beq     Halt
+    cmp     x25, #2                     // Check for EL2
+    beq     el2_entry                   // EL2, jump there
+    blo     el1_entry                   // EL1, all good
+    b       el3_entry                   // fall through to EL3
 
 
 
@@ -454,6 +446,12 @@ el2_entry:
 
     // -- Return to EL1
     eret
+
+
+el1_entry:
+    mov     x25, #1                     // we are now at EL1 no matter where we were
+
+    ret
 
 
 

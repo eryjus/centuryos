@@ -21,7 +21,8 @@
 
 
 volatile uint32_t started[4] = { 0 };
-volatile addr64_t *startLoc = (volatile addr64_t *)0x1d8;
+//volatile addr64_t *startLoc = (volatile addr64_t *)0x1d8;
+volatile addr64_t *startLoc = (volatile addr64_t *)0xffffff80000001d8;
 
 extern void Core1(void);
 extern void Core2(void);
