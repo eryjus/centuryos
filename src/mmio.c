@@ -20,18 +20,7 @@
 //
 // -- Store the MMIO base address for use across multiple raspi versions
 //    ------------------------------------------------------------------
-uint64_t MMIO_BASE;
+uint64_t MMIO_BASE = (uint64_t)0xffffffe000000000;
 
-
-//
-// -- The MMIO area base address, depends on board type
-//    -------------------------------------------------
-void MmioInit(int raspi)
-{
-    switch (raspi) {
-        case 3:  MMIO_BASE = (uint64_t)0x3F000000; break; // for raspi3
-        case 4:  MMIO_BASE = (uint64_t)0xFE000000; break; // for raspi4
-    }
-}
 
 

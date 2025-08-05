@@ -41,8 +41,6 @@ static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
 //    ----------------
 void UartInit(int raspi)
 {
-    MmioInit(raspi);
-
     // Disable UART0.
     MmioWrite(UART0_CR, 0x00000000);
     // Setup the GPIO pin 14 && 15.
@@ -79,7 +77,7 @@ void UartInit(int raspi)
         }
         // send our message to property channel and wait for the response
         MmioWrite(MBOX_WRITE, r);
-        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
+//        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
         {
         }
     }

@@ -135,12 +135,12 @@ void Panic(const char *err, struct exception_t *reg)
     }
     kprintf("\n");
 
-    extern uint64_t __text_start, __text_end, __rodata_start, __rodata_end;
-    extern uint64_t __data_start, __data_end, __bss_start, __bss_end;
-    kprintf("Text  : %p-%p\n", &__text_start, &__text_end);
-    kprintf("ROData: %p-%p\n", &__rodata_start, &__rodata_end);
-    kprintf("Data  : %p-%p\n", &__data_start, &__data_end);
-    kprintf("BSS   : %p-%p\n\n", &__bss_start, &__bss_end);
+    extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
+    extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+    kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
+    kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
+    kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
+    kprintf("BSS   : %p-%p\n\n", &__bss_start_virt, &__bss_end_virt);
 
     kprintf(ATTR_NORMAL);
     Halt();

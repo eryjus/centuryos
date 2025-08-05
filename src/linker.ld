@@ -26,6 +26,8 @@
  */
 ENTRY(_start)
 
+KERNEL_CODE_BASE = 0xffffff8000000000;
+
 
 /*
  * -- Define program headers for separate segments
@@ -33,6 +35,7 @@ ENTRY(_start)
  */
 PHDRS
 {
+    boot PT_LOAD FLAGS(5);    /* RX: Read + Execute (5 = R + X) */
     text PT_LOAD FLAGS(5);    /* RX: Read + Execute (5 = R + X) */
     rodata PT_LOAD FLAGS(4);  /* R: Read-only (4 = R) */
     data PT_LOAD FLAGS(6);    /* RW: Read + Write (6 = R + W) */
@@ -44,17 +47,31 @@ SECTIONS
 {
     . = 0x80000;
 
+
+    /*
+     * -- The boot section, keep the boot code right up front
+     *    ---------------------------------------------------
+     */
+    .boot :
+    {
+        __text_start_virt = . + KERNEL_CODE_BASE;
+        __text_start_phys = .;
+        *(.text.boot)
+        . = ALIGN(4096); /* align to page size */
+    } :boot
+
+    . += KERNEL_CODE_BASE;
+
     /*
      * -- The text section, keep the boot code right up front
      *    ---------------------------------------------------
      */
-    .text :
+    .text : AT(ADDR(.text) - KERNEL_CODE_BASE)
     {
-        __text_start = .;
-        *(.text.boot)
         *(EXCLUDE_FILE (*boot.o) .text)
         . = ALIGN(4096); /* align to page size */
-        __text_end = .;
+        __text_end_virt = .;
+        __text_end_phys = . - KERNEL_CODE_BASE;
     } :text
 
 
@@ -62,38 +79,44 @@ SECTIONS
      * -- Read only data, like code but not executable
      *    --------------------------------------------
      */
-    .rodata :
+    .rodata : AT(ADDR(.rodata) - KERNEL_CODE_BASE)
     {
-        __rodata_start = .;
+        __rodata_start_virt = .;
+        __rodata_start_phys = . - KERNEL_CODE_BASE;
         *(.rodata .rodata.*)
         . = ALIGN(4096); /* align to page size */
-        __rodata_end = .;
+        __rodata_end_virt = .;
+        __rodata_end_phys = . - KERNEL_CODE_BASE;
     } :rodata
 
     /*
      * -- data, read and write
      *    --------------------
      */
-    .data :
+    .data : AT(ADDR(.data) - KERNEL_CODE_BASE)
     {
-        __data_start = .;
+        __data_start_virt = .;
+        __data_start_phys = . - KERNEL_CODE_BASE;
         *(.data)
         . = ALIGN(4096); /* align to page size */
-        __data_end = .;
+        __data_end_virt = .;
+        __data_end_phys = . - KERNEL_CODE_BASE;
     } :data
 
     /*
      * -- additional data, initialized to 0
      *    ---------------------------------
      */
-    .bss :
+    .bss : AT(ADDR(.bss) - KERNEL_CODE_BASE)
     {
-        __bss_start = .;
+        __bss_start_virt = .;
+        __bss_start_phys = . - KERNEL_CODE_BASE;
         *(.bss)
         . = ALIGN(4096); /* align to page size */
-        __bss_end = .;
-        __bss_size = __bss_end - __bss_start;
-        __end = .;
+        __bss_end_virt = .;
+        __bss_end_phys = . - KERNEL_CODE_BASE;
+        __bss_size = __bss_end_virt - __bss_start_virt;
+        __end = . - KERNEL_CODE_BASE;
     } :data
 
 
