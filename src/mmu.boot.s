@@ -19,6 +19,7 @@
 //
 //  Additionally, the memory map we will be using (with the help of ChatGPT) is:
 //  * 0xffff_ff80_0000_0000 -- kernel code, data, bss, etc.
+//  * 0xffff_ff90_0000_0000 -- kernel stacks
 //  * 0xffff_ffa0_0000_0000 -- loaded modules (when I get there!)
 //  * 0xffff_ffc0_0000_0000 -- kernel heap/slab memory
 //  * 0xffff_ffe0_0000_0000 -- MMIO Mapping
@@ -38,6 +39,7 @@
 
     .section    .text.boot
     .globl      EarlyKernelMmuInit
+    .globl      EarlyMapStack
     .globl      ttbr1Value
 
     .equ        FRAME, 0x1000
@@ -700,3 +702,57 @@ mmioPage:
     .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b010 << 2) | 3)
 
 
+
+
+//
+// -- Each stack is going to be 16K in size.  Each stack will have a guard page before and after
+//    the stack. Therefore, the actual working size of the stack will be 8K.  This aligns with the
+//    Linux kernel stack size (from what I am told from Google, to take that with a grain of salt).
+//
+//    Stacks are located at 0xffff_ff90_0000_0000 and are 0x4000 long each.  There can be 67108864
+//    kernel stacks.  Excessive, I know.
+//
+//    The stack number is shifted and then added to the base stack location.
+//    x0 <<= 14
+//    x0 += 0xffff_ff90_0000_0000
+//    Map (x0 + 0x1000) to a new frame
+//    Map (x0 + 0x2000) to a new frame
+//    x0 += 0x3000 (as the TOS)
+//
+//    Registers:
+//    * x0 - Input: Stack number (0, 1, 2, 3, ..., 65535); output: TOS
+//    ---------------------------------------------------------------------------------------------
+EarlyMapStack:
+    stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
+    mov     x29, sp                     // Set frame pointer to current stack pointer
+
+    bl      EarlyPmmAlloc               // get a new frame
+    mov     x1, x0                      // and move the output to the correct frame
+
+    bl      EarlyPmmAlloc               // get another new frame
+    mov     x3, x0                      // save this for later
+
+    lsl     x0, x0, #14                 // convert to 16K stack address
+    adr     x2, stackBase               // get the address of the stack base
+    ldr     x2, [x2]                    // .. and load the value
+
+    add     x0, x0, x2                  // add them both together
+    add     x0, x0, #FRAME              // and skip a frame for a guard page
+
+    adr     x2, dataPage                // get the data page flags
+    ldr     x2, [x2]                    // and load the value
+
+    bl      EarlyMapPage                // map the page
+
+    mov     x1, x3                      // get the other saved frame
+    add     x0, x0, #FRAME              // move to the next frame
+
+    bl      EarlyMapPage                // map this frame as well
+
+    add     x0, x0, #FRAME              // return the start value for the stack
+
+    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+    ret                                 // Return to caller
+
+stackBase:
+    .quad   0xffffff9000000000          // the base address of the stacks

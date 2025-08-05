@@ -113,15 +113,15 @@ _start:
 // * x25 -- the base address for starting the cores
 //-------------------------------------------------------------------------------------------------------------------
 
-    mov     x25, #0x1d8
-    add     x25, x25, x24, lsl #3
+    mov     x25, #0x1d8                 // Get the hold table base address
+    add     x25, x25, x24, lsl #3       // ... and add in the offset for this core
 hold:
-    ldr     x5, [x25]
-    cbz     x5, 1f
-    br      x5
-1:  wfe
+    ldr     x5, [x25]                   // check if we have a place to which to jump
+    cbz     x5, 1f                      // if not, loop again
+    br      x5                          // ... or jump to that address provided
+1:  wfe                                 // wait for an event in a lower power state
     dsb     ish                         // wait for writes to complete
-    b       hold
+    b       hold                        // iterate
 
 
 
@@ -141,9 +141,9 @@ noLongerHeld:
 //-------------------------------------------------------------------------------------------------------------------
 
 
-    ldr     x1, =__bss_start_phys       // we need to clear the BSS
-    ldr     x2, =__bss_end_phys
-    bl      Clear
+    ldr     x1, =__bss_start_phys       // we need to clear the BSS from the starting address
+    ldr     x2, =__bss_end_phys         // ... to the ending address
+    bl      Clear                       // clear a block of memory
 
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -151,9 +151,9 @@ noLongerHeld:
 //-------------------------------------------------------------------------------------------------------------------
 
 
-    mov     x1, #0x10000                // and we need to clear the paging tables
-    mov     x2, #0x40000
-    bl      Clear
+    mov     x1, #0x10000                // and we need to clear the paging tables from the starting address
+    mov     x2, #0x40000                // ... to the ending address
+    bl      Clear                       // clear a block of memory
 
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -161,42 +161,33 @@ noLongerHeld:
 //-------------------------------------------------------------------------------------------------------------------
 
 
-    bl      ConfigMMU
+    bl      ConfigMMU                   // set up the MMU for this core
     bl      MakeL2Table                 // Go make the Level 2 Table for the MMU
     bl      MakeL3Table                 // Go make both Level 3 Tables for the MMU
     bl      EnableMMU                   // enable the MMU
 
 
-.if 0
-    cbz     x24, primary_core       // If core 0, jump to primary code
+    bl      EarlyKernelMmuInit          // complete the upper memory setup for the kernel
+
+//-------------------------------------------------------------------------------------------------------------------
+// re-read the current EL for debugging in kernel_main
+//-------------------------------------------------------------------------------------------------------------------
 
 
-    // -- all other cores get trapped here
-not_primary_core:
-    mov     x25, #0x1d8
-    add     x25, x25, x24, lsl #3
-cage:
-    ldr     x5, [x25]
-    cbz     x5, 1f
-    br      x5
-1:  wfe
-    b       cage
-.endif
+    mov     x0, xzr                     // this is stack 0
+    bl      EarlyMapStack               // get a stack and have it mapped
+    mov     sp, x0
 
-primary_core:
-    // -- Primary initialization is complete, start the other cores to the local holding point
-    bl      EarlyKernelMmuInit
-
-    // -- re-read the current EL for debugging in kernel_main
-    mrs     x1, CurrentEL           // Read CurrentEL into x0
-    ubfx    x1, x1, #2, #2          // Extract bits [3:2] to get EL (0, 1, 2, or 3)
+    mrs     x1, CurrentEL               // Read CurrentEL into x0
+    ubfx    x1, x1, #2, #2              // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
     // -- jump to C code, should not return
-    mov     x1, xzr
-    mov     x2, xzr
-    mov     x3, xzr
-2:  b       kMain
-    b       Halt                    // -- for failsafe, halt this core
+    mov     x1, xzr                     // clear x1
+    mov     x2, xzr                     // clear x2
+    mov     x3, xzr                     // clear x3
+
+    b       kMain                       // jump to kMain (will never return)
+    b       Halt                        // for failsafe, halt this core
 
 
 
@@ -213,21 +204,25 @@ Halt:
 // -- Core 1 entry point, set up the stack for that core
 //    --------------------------------------------------
 Core1:
-    mov     x6, #0xe0
-    str     xzr, [x6]
+    mov     x6, #0xe0                   // this is the location for this core
+    str     xzr, [x6]                   // signal that this core is started
 
     bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
     bl      LoadVbar                    // set the exception table
 
-    mov     x5, #0x70000
-    mov     sp, x5
+    mov     x5, #0x70000                // This is the stack for this core
+    mov     sp, x5                      // set the stack
 
     bl      SetUpEL1                    // Configure EL1
     bl      ConfigMMU
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    b       Core1Main
+    mov     x0, x24                     // use the core number for the stack number
+    bl      EarlyMapStack               // allocate the stack
+    mov     sp, x0                      // and set the stack
+
+    b       Core1Main                   // jmp to the main entry point for this core
     b       Halt
 
 
@@ -236,21 +231,25 @@ Core1:
 // -- Core 2 entry point, set up the stack for that core
 //    --------------------------------------------------
 Core2:
-    mov    x6, #0xe8
-    str    xzr, [x6]
+    mov    x6, #0xe8                    // this is the location for this core
+    str    xzr, [x6]                    // signal that this core is started
 
     bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
     bl      LoadVbar                    // set the exception table
 
-    mov     x5, #0x60000
-    mov     sp, x5
+    mov     x5, #0x60000                // This is the stack for this core
+    mov     sp, x5                      // set the stack
 
     bl      SetUpEL1                    // Configure EL1
     bl      ConfigMMU
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    b       Core2Main
+    mov     x0, x24                     // use the core number for the stack number
+    bl      EarlyMapStack               // allocate the stack
+    mov     sp, x0                      // and set the stack
+
+    b       Core2Main                   // jmp to the main entry point for this core
     b       Halt
 
 
@@ -259,21 +258,25 @@ Core2:
 // -- Core 3 entry point, set up the stack for that core
 //    --------------------------------------------------
 Core3:
-    mov    x6, #0xf0
-    str    xzr, [x6]
+    mov    x6, #0xf0                    // this is the location for this core
+    str    xzr, [x6]                    // signal that this core is started
 
     bl      AdjustEL                    // Adjust the EL to be EL1; EL0 fails
     bl      LoadVbar                    // set the exception table
 
-    mov     x5, #0x50000
-    mov     sp, x5
+    mov     x5, #0x50000                // This is the stack for this core
+    mov     sp, x5                      // set the stack
 
     bl      SetUpEL1                    // Configure EL1
     bl      ConfigMMU
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    b       Core3Main
+    mov     x0, x24                     // use the core number for the stack number
+    bl      EarlyMapStack               // allocate the stack
+    mov     sp, x0                      // and set the stack
+
+    b       Core3Main                   // jmp to the main entry point for this core
     b       Halt
 
 
@@ -325,6 +328,9 @@ StartAllCores:
 
 
 
+//
+// -- This function will set up the upper memory Paging
+//    -------------------------------------------------
 ConfigMMU1:
     adr     x1, ttbr1Value              // get the address of the top table for TTBR1
     ldr     x0, [x1]                    // ...  and load the value
@@ -340,7 +346,9 @@ ConfigMMU1:
 
 
 
-
+//
+// -- Enable the MMU for this core
+//    ----------------------------
 EnableMMU:
     // Ensure all changes are visible
     dsb     sy
@@ -348,11 +356,11 @@ EnableMMU:
 
 
     // Enable MMU in SCTLR_EL1
-    mrs     x6, sctlr_el1
-    orr     x6, x6, #(1 << 0)            // Set M bit to enable MMU
-    orr     x6, x6, #(1 << 2)            // Set C bit to enable data caching
-    orr     x6, x6, #(1 << 12)           // Set I bit to enable instruction caching
-    msr     sctlr_el1, x6
+    mrs     x6, sctlr_el1               // get the current control flags
+    orr     x6, x6, #(1 << 0)           // Set M bit to enable MMU
+    orr     x6, x6, #(1 << 2)           // Set C bit to enable data caching
+    orr     x6, x6, #(1 << 12)          // Set I bit to enable instruction caching
+    msr     sctlr_el1, x6               // update the control flags
 
 
     // Synchronize and proceed
@@ -387,57 +395,60 @@ AdjustEL:
 el3_entry:
     // -- configure the destination code point
     mrs     x1, SCTLR_EL3
-    bic     x1, x1, #(1 << 25)      // Clear EE (big-endian)
+    bic     x1, x1, #(1 << 25)          // Clear EE (big-endian)
     msr     SCTLR_EL3, x1
 
-    adr     x1, el2_entry           // we will drop from EL3 to EL2
-    msr     ELR_EL3, x1             // set the return point
+    adr     x1, el2_entry               // we will drop from EL3 to EL2
+    msr     ELR_EL3, x1                 // set the return point
 
     // -- configure the state for EL2
-    mov     x1, xzr                 // clear x3 (endianness)
-    mov     x1, #0b1001             // set EL2 return state
-    orr     x1, x1, #0b0111000000   // mask interrupts
-    msr     SPSR_EL3, x1            // return state
+    mov     x1, xzr                     // clear x3 (endianness)
+    mov     x1, #0b1001                 // set EL2 return state
+    orr     x1, x1, #0b0111000000       // mask interrupts
+    msr     SPSR_EL3, x1                // return state
 
     mov     x1, xzr
-    orr     x1, x1, #(1 << 0)       // NS = 1
-    orr     x1, x1, #(1 << 7)       // SMD = 1
-    orr     x1, x1, #(1 << 10)      // RW = 1
-    msr     SCR_EL3, x1             // Update the Secure Config Register (SCR)
+    orr     x1, x1, #(1 << 0)           // NS = 1
+    orr     x1, x1, #(1 << 7)           // SMD = 1
+    orr     x1, x1, #(1 << 10)          // RW = 1
+    msr     SCR_EL3, x1                 // Update the Secure Config Register (SCR)
 
     // -- set the stack for EL2
-    ldr     x1, =_start             // set up the stack
-    msr     SP_EL2, x1              // right before the startup code
-    mov     sp, x1                  // current and destination stack
+    ldr     x1, =_start                 // set up the stack
+    msr     SP_EL2, x1                  // right before the startup code
+    mov     sp, x1                      // current and destination stack
 
     // -- go to EL2
     eret
 
 
+//
+// -- We are running at EL2 and we need to drop to EL1 to configure those registers
+//    -----------------------------------------------------------------------------
 el2_entry:
-    mov     x25, 2                  // we may have come from EL3, set to 2
+    mov     x25, 2                      // we may have come from EL3, set to 2
 
     // -- Configure HCR_EL2 (Hypervisor Configuration Register)
-    mov     x1, #(1 << 31)          // RW=1 (EL1 is AArch64)
+    mov     x1, #(1 << 31)              // RW=1 (EL1 is AArch64)
     msr     HCR_EL2, x1
 
     mrs     x1, SCTLR_EL2
-    bic     x1, x1, #(1 << 25)      // Clear EE
-    bic     x1, x1, #(1 << 24)      // Clear E0E
+    bic     x1, x1, #(1 << 25)          // Clear EE
+    bic     x1, x1, #(1 << 24)          // Clear E0E
     msr     SCTLR_EL2, x1
 
     // -- Set SPSR_EL2 for EL1 state
-    mov     x1,xzr                  // clear endianness
-    mov     x1, #(0b0101)           // EL1h (EL1 with SP_EL1), AArch64
-    orr     x1, x1, #(1 << 6)       // Mask FIQ
-    orr     x1, x1, #(1 << 7)       // Mask IRQ
-    orr     x1, x1, #(1 << 8)       // Mask SError
+    mov     x1,xzr                      // clear endianness
+    mov     x1, #(0b0101)               // EL1h (EL1 with SP_EL1), AArch64
+    orr     x1, x1, #(1 << 6)           // Mask FIQ
+    orr     x1, x1, #(1 << 7)           // Mask IRQ
+    orr     x1, x1, #(1 << 8)           // Mask SError
     msr     SPSR_EL2, x1
-    msr     SPSR_EL1, x1            // update EL1 as well
+    msr     SPSR_EL1, x1                // update EL1 as well
 
     mrs     x1, SCTLR_EL1
-    bic     x1, x1, #(1 << 25)      // Clear EE
-    bic     x1, x1, #(1 << 24)      // Clear E0E (EL0 endianness)
+    bic     x1, x1, #(1 << 25)          // Clear EE
+    bic     x1, x1, #(1 << 24)          // Clear E0E (EL0 endianness)
     msr     SCTLR_EL1, x1
 
     // -- Set ELR_EL2 to EL1 entry point
@@ -448,6 +459,9 @@ el2_entry:
     eret
 
 
+//
+// -- We are running at EL1
+//    ---------------------
 el1_entry:
     mov     x25, #1                     // we are now at EL1 no matter where we were
 
@@ -473,10 +487,10 @@ _vectorTable:
 //    ----------------------------------
 SetStack:
     // -- set stack before anything else
-    ldr     x1, =_start             // stack for core 0
-    lsl     x2, x24, #19            // adjust for each core
-    sub     x1, x1, x2              // set the stack top
-    mov     sp, x1                  // and update the stack
+    ldr     x1, =_start                 // stack for core 0
+    lsl     x2, x24, #19                // adjust for each core
+    sub     x1, x1, x2                  // set the stack top
+    mov     sp, x1                      // and update the stack
     ret
 
 
@@ -485,8 +499,8 @@ SetStack:
 //    ----------
 SetUpEL1:
     mrs     x1, SCTLR_EL1
-    bic     x1, x1, #(1 << 9)       // Clear EE
-    bic     x1, x1, #(1 << 25)      // Clear E0E
+    bic     x1, x1, #(1 << 9)           // Clear EE
+    bic     x1, x1, #(1 << 25)          // Clear E0E
     msr     SCTLR_EL1, x1
     ret
 
