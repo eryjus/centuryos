@@ -15,8 +15,19 @@
 
 
 //
+// -- Memory Barrier instructions
+//    ---------------------------
+inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
+inline void ISB(void)    { __asm__ volatile("isb" ::: "memory"); }
+
+
+
+//
 // -- These are some helper functions to access Special Registers
 //    -----------------------------------------------------------
+inline uint32_t ReadCntFreq_EL0(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, CNTFRQ_EL0" : "=r"(rv) :: "memory"); return (uint32_t)rv;
+}
 inline uint64_t ReadCurrentEL(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CurrentEL" : "=r"(rv) :: "memory"); return rv;
 }
@@ -46,5 +57,29 @@ inline uint64_t ReadSP(void) {
 inline uint64_t ReadX29(void) {
     uint64_t rv; __asm__ volatile("mov %0, x29" : "=r"(rv) :: "memory"); return rv;
 }
+inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
+inline void EnableIrq(void) { __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
+
+
+
+//
+// -- Functions to write to system registers
+//    --------------------------------------
+inline void UnmaskIrq(void) {
+    uint64_t spsr;
+    __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(spsr) :: "memory");
+    spsr &= (~(1<<7));
+    __asm__ volatile("msr SPSR_EL1, %0" :: "r"(spsr) : "memory");
+}
+inline void WriteCntpCval_EL0(uint32_t t) {
+    __asm__ volatile("msr CNTP_CVAL_EL0, %0" :: "r"(t));
+}
+inline void WriteCntpTval_EL0(uint32_t t) {
+    __asm__ volatile("msr CNTP_TVAL_EL0, %0" :: "r"(t));
+}
+inline void WriteCntpCtl_EL0(uint32_t v) {
+    __asm__ volatile("msr CNTP_CTL_EL0, %0" :: "r"(v));
+}
+
 
 

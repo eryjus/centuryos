@@ -85,7 +85,7 @@ struct spinlock_t {
 enum
 {
     // The offsets for reach register.
-    GPIO_BASE = 0x200000,
+    GPIO_BASE       = 0x200000,
 
     // Offsets to each CPIO register
     GPIO_GPFSEL0    = (GPIO_BASE + 0x00),           // -- GPIO Function Select 0
@@ -97,41 +97,123 @@ enum
 
 
     // Controls actuation of pull up/down to ALL GPIO pins.
-    GPPUD = (GPIO_BASE + 0x94),
+    GPPUD           = (GPIO_BASE + 0x94),
 
     // Controls actuation of pull up/down for specific GPIO pin.
-    GPPUDCLK0 = (GPIO_BASE + 0x98),
+    GPPUDCLK0       = (GPIO_BASE + 0x98),
 
     // The base address for UART.
-    UART0_BASE = (GPIO_BASE + 0x1000), // for raspi4 0xFE201000, raspi2 & 3 0x3F201000, and 0x20201000 for raspi1
+    UART0_BASE      = (GPIO_BASE + 0x1000), // for raspi4 0xFE201000, raspi2 & 3 0x3F201000, and 0x20201000 for raspi1
 
     // The offsets for reach register for the UART.
-    UART0_DR     = (UART0_BASE + 0x00),
-    UART0_RSRECR = (UART0_BASE + 0x04),
-    UART0_FR     = (UART0_BASE + 0x18),
-    UART0_ILPR   = (UART0_BASE + 0x20),
-    UART0_IBRD   = (UART0_BASE + 0x24),
-    UART0_FBRD   = (UART0_BASE + 0x28),
-    UART0_LCRH   = (UART0_BASE + 0x2C),
-    UART0_CR     = (UART0_BASE + 0x30),
-    UART0_IFLS   = (UART0_BASE + 0x34),
-    UART0_IMSC   = (UART0_BASE + 0x38),
-    UART0_RIS    = (UART0_BASE + 0x3C),
-    UART0_MIS    = (UART0_BASE + 0x40),
-    UART0_ICR    = (UART0_BASE + 0x44),
-    UART0_DMACR  = (UART0_BASE + 0x48),
-    UART0_ITCR   = (UART0_BASE + 0x80),
-    UART0_ITIP   = (UART0_BASE + 0x84),
-    UART0_ITOP   = (UART0_BASE + 0x88),
-    UART0_TDR    = (UART0_BASE + 0x8C),
+    UART0_DR        = (UART0_BASE + 0x00),
+    UART0_RSRECR    = (UART0_BASE + 0x04),
+    UART0_FR        = (UART0_BASE + 0x18),
+    UART0_ILPR      = (UART0_BASE + 0x20),
+    UART0_IBRD      = (UART0_BASE + 0x24),
+    UART0_FBRD      = (UART0_BASE + 0x28),
+    UART0_LCRH      = (UART0_BASE + 0x2C),
+    UART0_CR        = (UART0_BASE + 0x30),
+    UART0_IFLS      = (UART0_BASE + 0x34),
+    UART0_IMSC      = (UART0_BASE + 0x38),
+    UART0_RIS       = (UART0_BASE + 0x3C),
+    UART0_MIS       = (UART0_BASE + 0x40),
+    UART0_ICR       = (UART0_BASE + 0x44),
+    UART0_DMACR     = (UART0_BASE + 0x48),
+    UART0_ITCR      = (UART0_BASE + 0x80),
+    UART0_ITIP      = (UART0_BASE + 0x84),
+    UART0_ITOP      = (UART0_BASE + 0x88),
+    UART0_TDR       = (UART0_BASE + 0x8C),
 
     // The offsets for Mailbox registers
-    MBOX_BASE    = 0xB880,
-    MBOX_READ    = (MBOX_BASE + 0x00),
-    MBOX_STATUS  = (MBOX_BASE + 0x18),
-    MBOX_WRITE   = (MBOX_BASE + 0x20)
+    MBOX_BASE       = 0xB880,
+    MBOX_READ       = (MBOX_BASE + 0x00),
+    MBOX_STATUS     = (MBOX_BASE + 0x18),
+    MBOX_WRITE      = (MBOX_BASE + 0x20),
+
+
+    // -- BCM283x system timer
+    SYS_TIMER_BASE  = 0x3000,
+    SYS_TIMER_CS    = (SYS_TIMER_BASE + 0x00),        // Control/Status
+    SYS_TIMER_CLO   = (SYS_TIMER_BASE + 0x04),        // Counter low  (1 MHz)
+    SYS_TIMER_CHI   = (SYS_TIMER_BASE + 0x08),        // Counter high
+    SYS_TIMER_C0    = (SYS_TIMER_BASE + 0x0C),
+    SYS_TIMER_C1    = (SYS_TIMER_BASE + 0x10),        // We'll use C1
+    SYS_TIMER_C2    = (SYS_TIMER_BASE + 0x14),
+    SYS_TIMER_C3    = (SYS_TIMER_BASE + 0x18),
+
+
+    // BCM283x interrupt controller block
+    IRQ_BASE            = 0x00B20,
+    IRQ_BASIC_PENDING   = (IRQ_BASE + 0x00),
+    IRQ_PENDING1        = (IRQ_BASE + 0x04),           // IRQs 0–31
+    IRQ_PENDING2        = (IRQ_BASE + 0x08),           // IRQs 32–63
+    IRQ_FIQ_CONTROL     = (IRQ_BASE + 0x0C),
+    IRQ_ENABLE1         = (IRQ_BASE + 0x10),           // Enable 0–31
+    IRQ_ENABLE2         = (IRQ_BASE + 0x14),           // Enable 32–63
+    IRQ_ENABLE_BASIC    = (IRQ_BASE + 0x18),
+    IRQ_DISABLE1        = (IRQ_BASE + 0x1C),
+    IRQ_DISABLE2        = (IRQ_BASE + 0x20),
+    IRQ_DISABLE_BASIC   = (IRQ_BASE + 0x24),
+
+
+
+    // -- BCM283x ARM Timer/IRQ per Core addresses
+    ARM_BASE                = 0x01000000,
+
+    ARM_CONTROL             = (ARM_BASE + 0x0000),
+    ARM_PRESCALER           = (ARM_BASE + 0x0008),
+    ARM_GPU_INT_ROUTER      = (ARM_BASE + 0x000c),
+    ARM_PERF_MON_INT_SET    = (ARM_BASE + 0x0010),
+    ARM_PERF_MON_INT_CLR    = (ARM_BASE + 0x0014),
+    ARM_CORE_TIMER_LSB      = (ARM_BASE + 0x001c),
+    ARM_CORE_TIMER_MSB      = (ARM_BASE + 0x0020),
+    ARM_LOCAL_INT_ROUTING0  = (ARM_BASE + 0x0024),
+    ARM_AXI_OSTANDING_CNTR  = (ARM_BASE + 0x002c),
+    ARM_AXI_OSTANDING_IRQ   = (ARM_BASE + 0x0030),
+    ARM_LOCAL_TIMER_CTL_STS = (ARM_BASE + 0x0034),
+    ARM_LOCAL_TIMER_WR_FLG  = (ARM_BASE + 0x0038),
+    ARM_CORE_TIMER_INT_CTLn = (ARM_BASE + 0x0040),
+    ARM_CORE_MBOX_INT_CTLn  = (ARM_BASE + 0x0050),
+    ARM_CORE_IRQ_SOURCEn    = (ARM_BASE + 0x0060),
+    ARM_CORE_FIQ_SOURCEn    = (ARM_BASE + 0x0070),
+    ARM_CORE0_MBOX_SETn     = (ARM_BASE + 0x0080),
+    ARM_CORE1_MBOX_SETn     = (ARM_BASE + 0x0090),
+    ARM_CORE2_MBOX_SETn     = (ARM_BASE + 0x00a0),
+    ARM_CORE3_MBOX_SETn     = (ARM_BASE + 0x00b0),
+    ARM_CORE0_MBOX_RD_CLRn  = (ARM_BASE + 0x00c0),
+    ARM_CORE1_MBOX_RD_CLRn  = (ARM_BASE + 0x00d0),
+    ARM_CORE2_MBOX_RD_CLRn  = (ARM_BASE + 0x00e0),
+    ARM_CORE3_MBOX_RD_CLRn  = (ARM_BASE + 0x00f0),
 };
 
+
+#define ARM_CORE_TIMER_INT_CTL(n)       (ARM_CORE_TIMER_INT_CTLn + ((n) * 4))
+#define ARM_CORE_MBOX_INT_CTL(n)        (ARM_CORE_MBOX_INT_CTLn + ((n) * 4))
+#define ARM_CORE_IRQ_SOURCE(n)          (ARM_CORE_IRQ_SOURCEn + ((n) * 4))
+#define ARM_CORE_FIQ_SOURCE(n)          (ARM_CORE_FIQ_SOURCEn + ((n) * 4))
+#define ARM_CORE0_MBOX_SET(n)           (ARM_CORE0_MBOX_SETn + ((n) * 4))
+#define ARM_CORE1_MBOX_SET(n)           (ARM_CORE1_MBOX_SETn + ((n) * 4))
+#define ARM_CORE2_MBOX_SET(n)           (ARM_CORE2_MBOX_SETn + ((n) * 4))
+#define ARM_CORE3_MBOX_SET(n)           (ARM_CORE3_MBOX_SETn + ((n) * 4))
+#define ARM_CORE0_MBOX_RD_CLR(n)        (ARM_CORE0_MBOX_RD_CLRn + ((n) * 4))
+#define ARM_CORE1_MBOX_RD_CLR(n)        (ARM_CORE1_MBOX_RD_CLRn + ((n) * 4))
+#define ARM_CORE2_MBOX_RD_CLR(n)        (ARM_CORE2_MBOX_RD_CLRn + ((n) * 4))
+#define ARM_CORE3_MBOX_RD_CLR(n)        (ARM_CORE3_MBOX_RD_CLRn + ((n) * 4))
+
+
+// SYS_TIMER_CS bits to clear matches (write-1-to-clear)
+#define SYS_TIMER_M0     (1u << 0)
+#define SYS_TIMER_M1     (1u << 1)
+#define SYS_TIMER_M2     (1u << 2)
+#define SYS_TIMER_M3     (1u << 3)
+
+
+/* System Timer compare → IRQ numbers (group 1, 0..31) */
+#define IRQ_TIMER_C0        0   // System Timer Compare 0
+#define IRQ_TIMER_C1        1   // System Timer Compare 1  ← we use this
+#define IRQ_TIMER_C2        2
+#define IRQ_TIMER_C3        3
 
 
 //
@@ -191,8 +273,8 @@ enum
 //    -------------------
 extern uint64_t MMIO_BASE;
 void MmioInit(int raspi);
-inline void MmioWrite(addr64_t reg, uint32_t data) { *(volatile uint32_t*)(MMIO_BASE + reg) = data; }
-inline uint32_t MmioRead(addr64_t reg) { return *(volatile uint32_t*)(MMIO_BASE + reg); }
+inline void MmioWrite32(addr64_t reg, uint32_t data) { *(volatile uint32_t*)(MMIO_BASE + reg) = data; }
+inline uint32_t MmioRead32(addr64_t reg) { return *(volatile uint32_t*)(MMIO_BASE + reg); }
 
 
 
@@ -220,6 +302,12 @@ void Panic(const char *err, struct exception_t *reg) __attribute__((noreturn));
 
 
 //
+// -- handle IRQs
+//    -----------
+void IrqHandler(const char *err, struct exception_t *reg);
+
+
+//
 // -- Halt the cpu
 //    ------------
 void Halt(void) __attribute__((noreturn));
@@ -235,4 +323,4 @@ void SpinlockUnlock(struct spinlock_t *l);
 
 
 #include "regs.h"
-
+#include "pic.h"

@@ -21,7 +21,6 @@
 
 
 volatile uint32_t started[4] = { 0 };
-//volatile addr64_t *startLoc = (volatile addr64_t *)0x1d8;
 volatile addr64_t *startLoc = (volatile addr64_t *)0xffffff80000001d8;
 
 extern void Core1(void);
@@ -44,13 +43,22 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     kprintf("Printing binary: %b\n", 0x12345);
 
 
-//	__asm__ volatile("svc #0"); // EC 0x15
-//	__asm__ volatile(".word 0xFFFFFFFF"); // Invalid instruction
-
     kprintf("After the exception\n");
     started[0] = 1;
 
+    //---------------------------------------------------------------------------------------------------------------
+    // Complete the 1-time initialization for the system.
+    //---------------------------------------------------------------------------------------------------------------
 
+    ArmPicGlobalInit();
+    ArmPicPerCoreInit(0);
+    TimerInit();
+    EnableIrq();
+
+
+    //---------------------------------------------------------------------------------------------------------------
+    // Start all the other cores
+    //---------------------------------------------------------------------------------------------------------------
     kprintf("Attempting to start core 1\n");
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
@@ -71,7 +79,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     while (!started[3]) {}
 
 
-
     kprintf("All cores started\n");
 
     while (1)
@@ -80,35 +87,54 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 
 
 
-
+//
+// -- Initialize Core 1
+//    -----------------
 void Core1Main(void)
 {
     kprintf("Core 1 started\n");
-//    __asm__ volatile("svc #0"); // EC 0x15
+
     started[1] = 1;
+    ArmPicPerCoreInit(1);
+    TimerInit();
+    EnableIrq();
 
     while (1) {}
 }
 
 
 
+//
+// -- Initialize Core 2
+//    -----------------
 void Core2Main(void)
 {
     kprintf("Core 2 started\n");
-//    __asm__ volatile("svc #0"); // EC 0x15
+
     started[2] = 1;
+    ArmPicPerCoreInit(2);
+    TimerInit();
+    EnableIrq();
 
     while (1) {}
 }
 
 
 
+//
+// -- Initialize Core 3
+//    -----------------
 void Core3Main(void)
 {
     kprintf("Core 3 started\n");
-//    __asm__ volatile("svc #0"); // EC 0x15
+
     started[3] = 1;
+    ArmPicPerCoreInit(3);
+    TimerInit();
+    EnableIrq();
 
     while (1) {}
 }
+
+
 

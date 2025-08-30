@@ -35,7 +35,7 @@ vectorTable:
 // -- Synchronous EL1t Exception Handler Entry Point
 //    ----------------------------------------------
 .align      7
-vectorSyncEL1t:
+vectorSyncEL1t:                     // -- Offset 0x000
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent0                // -- x0 will be used for the exception description
@@ -49,7 +49,7 @@ ent0:
 // -- Synchronous IRQ EL1t Exception Handler Entry Point
 //    --------------------------------------------------
 .align      7
-vectorIrqEL1t:
+vectorIrqEL1t:                      // -- Offset 0x080
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent1                // -- x0 will be used for the exception description
@@ -63,7 +63,7 @@ ent1:
 // -- Synchronous FIQ EL1t Exception Handler Entry Point
 //    --------------------------------------------------
 .align      7
-vectorFiqEL1t:
+vectorFiqEL1t:                      // -- Offset 0x100
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent2                // -- x0 will be used for the exception description
@@ -77,7 +77,7 @@ ent2:
 // -- Synchronous SError EL1t Exception Handler Entry Point
 //    -----------------------------------------------------
 .align      7
-vectorSErrorEL1t:
+vectorSErrorEL1t:                   // -- Offset 0x180
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent3                // -- x0 will be used for the exception description
@@ -91,7 +91,7 @@ ent3:
 // -- Synchronous EL1h Exception Handler Entry Point
 //    ----------------------------------------------
 .align      7
-vectorSyncEL1h:
+vectorSyncEL1h:                     // -- Offset 0x200
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
@@ -105,12 +105,12 @@ ent4:
 // -- Synchronous IRQ EL1h Exception Handler Entry Point
 //    --------------------------------------------------
 .align      7
-vectorIrqEL1h:
+vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent5                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
+    adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
 ent5:
     .quad   _ent5
@@ -119,7 +119,7 @@ ent5:
 // -- Synchronous FIQ EL1h Exception Handler Entry Point
 //    --------------------------------------------------
 .align      7
-vectorFiqEL1h:
+vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent6                // -- x0 will be used for the exception description
@@ -133,7 +133,7 @@ ent6:
 // -- Synchronous SError EL1h Exception Handler Entry Point
 //    -----------------------------------------------------
 .align      7
-vectorSErrorEL1h:
+vectorSErrorEL1h:                   // -- Offset 0x380
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent7                // -- x0 will be used for the exception description
@@ -147,7 +147,7 @@ ent7:
 // -- Synchronous EL0 Exception Handler Entry Point
 //    ---------------------------------------------
 .align      7
-vectorSyncEL0:
+vectorSyncEL0:                      // -- Offset 0x400
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent8                // -- x0 will be used for the exception description
@@ -161,7 +161,7 @@ ent8:
 // -- Synchronous IRQ EL0 Exception Handler Entry Point
 //    -------------------------------------------------
 .align      7
-vectorIrqEL0:
+vectorIrqEL0:                       // -- Offset 0x480
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent9                // -- x0 will be used for the exception description
@@ -175,7 +175,7 @@ ent9:
 // -- Synchronous FIQ EL0 Exception Handler Entry Point
 //    -------------------------------------------------
 .align      7
-vectorFiqEL0:
+vectorFiqEL0:                       // -- Offset 0x500
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entA                // -- x0 will be used for the exception description
@@ -189,7 +189,7 @@ entA:
 // -- Synchronous SError EL0 Exception Handler Entry Point
 //    ----------------------------------------------------
 .align      7
-vectorSErrorEL0:
+vectorSErrorEL0:                    // -- Offset 0x580
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entB                // -- x0 will be used for the exception description
@@ -203,7 +203,7 @@ entB:
 // -- Synchronous EL0 Exception Handler Entry Point (AArch32)
 //    -------------------------------------------------------
 .align      7
-vectorSyncEL0_32:
+vectorSyncEL0_32:                   // -- Offset 0x600
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entC                // -- x0 will be used for the exception description
@@ -217,7 +217,7 @@ entC:
 // -- Synchronous IRQ EL0 Exception Handler Entry Point (AArch32)
 //    -----------------------------------------------------------
 .align      7
-vectorIrqEL0_32:
+vectorIrqEL0_32:                    // -- Offset 0x680
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entD                // -- x0 will be used for the exception description
@@ -231,7 +231,7 @@ entD:
 // -- Synchronous FIQ EL0 Exception Handler Entry Point (AArch32)
 //    -----------------------------------------------------------
 .align      7
-vectorFiqEL0_32:
+vectorFiqEL0_32:                    // -- Offset 0x700
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entE                // -- x0 will be used for the exception description
@@ -245,7 +245,7 @@ entE:
 // -- Synchronous SError EL0 Exception Handler Entry Point (AArch32)
 //    --------------------------------------------------------------
 .align      7
-vectorSErrorEL0_32:
+vectorSErrorEL0_32:                 // -- Offset 0x780
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
     adr     x0, entF                // -- x0 will be used for the exception description

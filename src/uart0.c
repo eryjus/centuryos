@@ -42,22 +42,22 @@ static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
 void UartInit(int raspi)
 {
     // Disable UART0.
-    MmioWrite(UART0_CR, 0x00000000);
+    MmioWrite32(UART0_CR, 0x00000000);
     // Setup the GPIO pin 14 && 15.
 
     // Disable pull up/down for all GPIO pins & delay for 150 cycles.
-    MmioWrite(GPPUD, 0x00000000);
+    MmioWrite32(GPPUD, 0x00000000);
     Delay(150);
 
     // Disable pull up/down for pin 14,15 & delay for 150 cycles.
-    MmioWrite(GPPUDCLK0, (1 << 14) | (1 << 15));
+    MmioWrite32(GPPUDCLK0, (1 << 14) | (1 << 15));
     Delay(150);
 
     // Write 0 to GPPUDCLK0 to make it take effect.
-    MmioWrite(GPPUDCLK0, 0x00000000);
+    MmioWrite32(GPPUDCLK0, 0x00000000);
 
     // Clear pending interrupts.
-    MmioWrite(UART0_ICR, 0x7Ff);
+    MmioWrite32(UART0_ICR, 0x7Ff);
 
     // Set integer & fractional part of baud rate.
     // Divider = UART_CLOCK/(16 * Baud)
@@ -72,34 +72,34 @@ void UartInit(int raspi)
         // UART_CLOCK = 40000000;
         unsigned int r = (unsigned int)((((addr64_t)(&mbox)) & ~0xf) | 8);
         // wait until we can talk to the VC
-        while (MmioRead(MBOX_STATUS) & 0x80000000)
+        while (MmioRead32(MBOX_STATUS) & 0x80000000)
         {
         }
         // send our message to property channel and wait for the response
-        MmioWrite(MBOX_WRITE, r);
-//        while ((MmioRead(MBOX_STATUS) & 0x40000000) || MmioRead(MBOX_READ) != r)
+        MmioWrite32(MBOX_WRITE, r);
+//        while ((MmioRead32(MBOX_STATUS) & 0x40000000) || MmioRead32(MBOX_READ) != r)
         {
         }
     }
 
     // Divider = 4000000 / (16 * 115200) = 2.170 = 2.
-    MmioWrite(UART0_IBRD, 2);
+    MmioWrite32(UART0_IBRD, 2);
     // Fractional part register = (.170 * 64) + 0.5 = 11.38 = 0xb.
-    MmioWrite(UART0_FBRD, 0xb);
+    MmioWrite32(UART0_FBRD, 0xb);
 
     // Enable FIFO & 8 bit data transmission (1 stop bit, no parity).
-    MmioWrite(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
+    MmioWrite32(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
 
     // Mask all interrupts.
-    MmioWrite(UART0_IMSC, (1 << 1) | (1 << 4) | (1 << 5) | (1 << 6) |
+    MmioWrite32(UART0_IMSC, (1 << 1) | (1 << 4) | (1 << 5) | (1 << 6) |
                               (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10));
 
     // Set the GPIO Pins to be used for alternate function 0
-    MmioWrite(GPIO_GPFSEL1, (0b100<<15) | (0b100<<12));
+    MmioWrite32(GPIO_GPFSEL1, (0b100<<15) | (0b100<<12));
 
 
     // Enable UART0, receive & transfer part of UART.
-    MmioWrite(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
+    MmioWrite32(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
 }
 
 
@@ -110,12 +110,12 @@ void UartInit(int raspi)
 void UartPutC_NoLock(unsigned char c)
 {
     // Wait for UART to become ready to transmit.
-    while (MmioRead(UART0_FR) & (1 << 5)) { }
-    MmioWrite(UART0_DR, c);
+    while (MmioRead32(UART0_FR) & (1 << 5)) { }
+    MmioWrite32(UART0_DR, c);
 
     // -- 598: when the enter key is pressed, we need a new line.
     if (c == '\r')
-        MmioWrite(UART0_DR, '\n');
+        MmioWrite32(UART0_DR, '\n');
 }
 
 
@@ -138,8 +138,8 @@ void UartPutC(unsigned char c)
 unsigned char UartGetC(void)
 {
     // Wait for UART to have received something.
-    while (MmioRead(UART0_FR) & (1 << 4)) { }
-    unsigned char rv = MmioRead(UART0_DR);
+    while (MmioRead32(UART0_FR) & (1 << 4)) { }
+    unsigned char rv = MmioRead32(UART0_DR);
     return rv;
 }
 
