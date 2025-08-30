@@ -548,7 +548,10 @@ bssEndVirt:
 mmio:
     .quad   0xffffffe000000000
 mmioEnd:
+    .quad   0xffffffe000240000
+timer:
     .quad   0xffffffe001000000
+
 
 
 EarlyKernelMmuInit:
@@ -688,6 +691,13 @@ EarlyKernelMmuInit:
 
 
 .map.out:
+    adr     x0, timer                   // get the address of the timer location
+    ldr     x0, [x0]                    // ... and get the value
+
+    mov     x1, 0x40000000              // get the address of the frame
+
+    bl      EarlyMapPage                // map the page
+
 
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
@@ -699,7 +709,7 @@ dataPage:
 codePage:
     .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 mmioPage:
-    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b010 << 2) | 3)
+    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3)
 
 
 
