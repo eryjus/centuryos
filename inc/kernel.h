@@ -324,3 +324,4 @@ void SpinlockUnlock(struct spinlock_t *l);
 
 #include "regs.h"
 #include "pic.h"
+#include "cpu.h"

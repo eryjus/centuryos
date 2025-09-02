@@ -23,10 +23,16 @@
 //    -------------------------------------------------------------------------------
 void IrqHandler(const char */*err*/, struct exception_t */*reg*/)
 {
-    kprintf("*(%x) ", ReadMPIDR_EL1() & 0x03);
+    int core = (ReadMPIDR_EL1() & 0x03);
+    cpu[core].timerTicks ++;
+    cpu[core].irqDepth ++;
+
+    kprintf("%d", core);
 
     WriteCntpTval_EL0(1000000);
     WriteCntpCtl_EL0(1);
+
+    cpu[core].irqDepth --;
 }
 
 

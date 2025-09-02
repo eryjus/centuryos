@@ -46,6 +46,9 @@ inline uint64_t ReadMPIDR_EL1(void) {
 inline uint64_t ReadSPSR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadTPIDR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, TPIDR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
 
 
 //
@@ -80,6 +83,8 @@ inline void WriteCntpTval_EL0(uint32_t t) {
 inline void WriteCntpCtl_EL0(uint32_t v) {
     __asm__ volatile("msr CNTP_CTL_EL0, %0" :: "r"(v));
 }
-
+inline void WriteTPIDR_EL1(uint64_t v) {
+    __asm__ volatile("msr TPIDR_EL1, %0" :: "r"(v));
+}
 
 

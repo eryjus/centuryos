@@ -20,7 +20,6 @@
 
 
 
-volatile uint32_t started[4] = { 0 };
 volatile addr64_t *startLoc = (volatile addr64_t *)0xffffff80000001d8;
 
 extern void Core1(void);
@@ -44,12 +43,13 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 
 
     kprintf("After the exception\n");
-    started[0] = 1;
+    cpu[0].online = true;
 
     //---------------------------------------------------------------------------------------------------------------
     // Complete the 1-time initialization for the system.
     //---------------------------------------------------------------------------------------------------------------
 
+    WriteTPIDR_EL1(&cpu[0]);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     TimerInit();
@@ -63,20 +63,20 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
 
-    while (!started[1]) {}
+    while (!cpu[1].online) {}
 
 
     kprintf("Attempting to start core 2\n");
     startLoc[2] = (addr64_t)Core2;
     __asm__ volatile("sev" ::: "memory");
 
-    while (!started[2]) {}
+    while (!cpu[2].online) {}
 
     kprintf("Attempting to start core 3\n");
     startLoc[3] = (addr64_t)Core3;
     __asm__ volatile("sev" ::: "memory");
 
-    while (!started[3]) {}
+    while (!cpu[3].online) {}
 
 
     kprintf("All cores started\n");
@@ -93,8 +93,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 void Core1Main(void)
 {
     kprintf("Core 1 started\n");
+    WriteTPIDR_EL1(&cpu[1]);
 
-    started[1] = 1;
+    cpu[1].online = true;
     ArmPicPerCoreInit(1);
     TimerInit();
     EnableIrq();
@@ -110,8 +111,9 @@ void Core1Main(void)
 void Core2Main(void)
 {
     kprintf("Core 2 started\n");
+    WriteTPIDR_EL1(&cpu[2]);
 
-    started[2] = 1;
+    cpu[2].online = true;
     ArmPicPerCoreInit(2);
     TimerInit();
     EnableIrq();
@@ -127,8 +129,9 @@ void Core2Main(void)
 void Core3Main(void)
 {
     kprintf("Core 3 started\n");
+    WriteTPIDR_EL1(&cpu[3]);
 
-    started[3] = 1;
+    cpu[3].online = true;
     ArmPicPerCoreInit(3);
     TimerInit();
     EnableIrq();
