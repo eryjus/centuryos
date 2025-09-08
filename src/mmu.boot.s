@@ -691,12 +691,37 @@ EarlyKernelMmuInit:
 
 
 .map.out:
+    // -- the timer needs to be mapped as a single page
     adr     x0, timer                   // get the address of the timer location
     ldr     x0, [x0]                    // ... and get the value
 
     mov     x1, 0x40000000              // get the address of the frame
 
     bl      EarlyMapPage                // map the page
+
+
+    //
+    // -- All of the physical memory needs to be mapped into a single 1GB block at the L1 table.
+    //    This will all happen at address `0xffff_ffe8_0000_0000`, which related to the L1 table
+    //    entry at location `EarlyL1Table(0xffff_ffe8_0000_0000) + EarlyL1Offset(0xffff_ffe8_0000_0000)`.
+    //    That said, this can be statically calculated:
+    //
+    //    0xffff_ffff_ffff_f000 + ((0xffff_ffe8_0000_0000 >> 27) & (511 << 3))
+    //
+    //    = 0xffff_ffff_ffff_f000 + ((0xffff_ffe8_0000_0000 >> 27) & 0xff8)
+    //    = 0xffff_ffff_ffff_f000 + (0x0000_001f_ffff_fd00 & 0xff8)
+    //    = 0xffff_ffff_ffff_f000 + 0xd00
+    //    = 0xffff_ffff_ffff_fd00
+    //    -----------------------------------------------------------------------------------------------------------
+
+    adr     x0, l1Block                 // get the address of the block location
+    ldr     x0, [x0]                    // ... and get the value
+
+    adr     x1, l1Entry                 // get the entry of the mapping in the MMU
+    ldr     x1, [x1]                    // ... and get the value
+
+    str     x1, [x0]                    // complete the mapping
+
 
 
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
@@ -710,6 +735,10 @@ codePage:
     .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 mmioPage:
     .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3)
+l1Block:
+    .quad       0xfffffffffffffd00
+l1Entry:
+    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 1)
 
 
 
@@ -766,3 +795,5 @@ EarlyMapStack:
 
 stackBase:
     .quad   0xffffff9000000000          // the base address of the stacks
+
+

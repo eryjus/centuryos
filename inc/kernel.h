@@ -322,6 +322,16 @@ void SpinlockLock(struct spinlock_t *l);
 void SpinlockUnlock(struct spinlock_t *l);
 
 
+
+//
+// -- physical memory mapping inline functions (caller assumes validity of input addresses)
+//    -------------------------------------------------------------------------------------
+#define BASE_LINEAR_VIRT_ADDR 0xffffffe800000000
+inline void *VirtualToPhysical(void *a) { return (a - BASE_LINEAR_VIRT_ADDR); }
+inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
+
+
+
 #include "regs.h"
 #include "pic.h"
 #include "cpu.h"
