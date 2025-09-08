@@ -41,6 +41,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 
     kprintf("Printing binary: %b\n", 0x12345);
 
+    kprintf("Checking the data at NULL: %x\n", *(addr64_t *)PhysicalToVirtual(0));
 
     kprintf("After the exception\n");
     cpu[0].online = true;
@@ -49,7 +50,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     // Complete the 1-time initialization for the system.
     //---------------------------------------------------------------------------------------------------------------
 
-    WriteTPIDR_EL1(&cpu[0]);
+    WriteTPIDR_EL1((addr64_t)&cpu[0]);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     TimerInit();
@@ -93,7 +94,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 void Core1Main(void)
 {
     kprintf("Core 1 started\n");
-    WriteTPIDR_EL1(&cpu[1]);
+    WriteTPIDR_EL1((addr64_t)&cpu[1]);
 
     cpu[1].online = true;
     ArmPicPerCoreInit(1);
@@ -111,7 +112,7 @@ void Core1Main(void)
 void Core2Main(void)
 {
     kprintf("Core 2 started\n");
-    WriteTPIDR_EL1(&cpu[2]);
+    WriteTPIDR_EL1((addr64_t)&cpu[2]);
 
     cpu[2].online = true;
     ArmPicPerCoreInit(2);
@@ -129,7 +130,7 @@ void Core2Main(void)
 void Core3Main(void)
 {
     kprintf("Core 3 started\n");
-    WriteTPIDR_EL1(&cpu[3]);
+    WriteTPIDR_EL1((addr64_t)&cpu[3]);
 
     cpu[3].online = true;
     ArmPicPerCoreInit(3);
