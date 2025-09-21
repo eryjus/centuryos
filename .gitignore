@@ -4,7 +4,8 @@ REDMINE.md
 
 tuprules.inc
 Tuprules.tup
-qemu.log
+
+*.log
 
 bin/*.img
 bin/*.elf

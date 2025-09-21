@@ -335,3 +335,5 @@ inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
 #include "regs.h"
 #include "pic.h"
 #include "cpu.h"
+#include "pmm.h"
+#include "mmu.h"

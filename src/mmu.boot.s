@@ -24,7 +24,7 @@
 //  * 0xffff_ffc0_0000_0000 -- kernel heap/slab memory
 //  * 0xffff_ffe0_0000_0000 -- MMIO Mapping
 //  * 0xffff_ffe8_0000_0000 -- low memory linear mapping (I see the benefit, but have not used this yet)
-//  * 0xffff_ffff_0000_0000 -- MMU Metadata (not sure what this is yet)
+//  * 0xffff_ffff_0000_0000 -- PMM Metadata & possibly more
 //  * 0xffff_ffff_c000_0000 -- MMU Tables recursive mapping
 //
 // -----------------------------------------------------------------------------------------------------------------
@@ -41,6 +41,9 @@
     .globl      EarlyKernelMmuInit
     .globl      EarlyMapStack
     .globl      ttbr1Value
+    .globl      EarlyMapPage
+    .globl      EarlyPmmAlloc
+    .globl      earlyPmmLoc
 
     .equ        FRAME, 0x1000
 
@@ -714,6 +717,7 @@ EarlyKernelMmuInit:
     //    = 0xffff_ffff_ffff_fd00
     //    -----------------------------------------------------------------------------------------------------------
 
+
     adr     x0, l1Block                 // get the address of the block location
     ldr     x0, [x0]                    // ... and get the value
 
@@ -722,8 +726,7 @@ EarlyKernelMmuInit:
 
     str     x1, [x0]                    // complete the mapping
 
-
-
+.exit:
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret                                 // Return to caller
