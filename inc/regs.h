@@ -17,8 +17,11 @@
 //
 // -- Memory Barrier instructions
 //    ---------------------------
+inline void DSB_ISH(void) { __asm__ volatile("dsb ish" ::: "memory"); }
+inline void DSB_ISHST(void) { __asm__ volatile("dsb ishst" ::: "memory"); }
 inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
-inline void ISB(void)    { __asm__ volatile("isb" ::: "memory"); }
+inline void ISB(void) { __asm__ volatile("isb" ::: "memory"); }
+inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vae1is, %0" :: "r"(a) : "memory"); }
 
 
 
@@ -62,18 +65,18 @@ inline uint64_t ReadX29(void) {
 }
 inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
 inline void EnableIrq(void) { __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
-
-
-
-//
-// -- Functions to write to system registers
-//    --------------------------------------
 inline void UnmaskIrq(void) {
     uint64_t spsr;
     __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(spsr) :: "memory");
     spsr &= (~(1<<7));
     __asm__ volatile("msr SPSR_EL1, %0" :: "r"(spsr) : "memory");
 }
+
+
+
+//
+// -- Functions to write to system registers
+//    --------------------------------------
 inline void WriteCntpCval_EL0(uint32_t t) {
     __asm__ volatile("msr CNTP_CVAL_EL0, %0" :: "r"(t));
 }

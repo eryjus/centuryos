@@ -133,6 +133,7 @@ class PageWalk(gdb.Command):
                 return "0x%016lx [%s]" % (PhyAddr, flags)
 
     def print_table(self, pt_pa, granule_bits, region_sz, pt_va_base=0, upper_region=False):
+        sizes = ["1G", "2M", "4K"]
         # assuming that the PA range is 47:0 (48-bits)
         stride = granule_bits - 3
         entries_per_table = 2**(stride)
@@ -184,7 +185,7 @@ class PageWalk(gdb.Command):
                         if last_level:
                             if self.print_each_level:
                                 print("%016lx: %s" % (new_va, self.format_entry(entry, False)))
-                            mappings += [[new_va, self.format_entry(entry, False)]]
+                            mappings += [[new_va, self.format_entry(entry, False), sizes[level]]]
                         else:
                             if self.print_each_level:
                                 print("%016lx: %016lx" % (new_va, entry))
@@ -193,14 +194,14 @@ class PageWalk(gdb.Command):
                     elif (entry & 0b11) == 1:
                         if self.print_each_level:
                             print("%016lx: %s" % (new_va, self.format_entry(entry, False)))
-                        mappings += [[new_va, self.format_entry(entry, False)]]
+                        mappings += [[new_va, self.format_entry(entry, False), sizes[level]]]
 
             tables = next_tables
             next_tables = []
 
         if len(mappings):
             for m in mappings:
-                print("%016lx: %s" % (m[0], m[1]))
+                print("%016lx: %s %s" % (m[0], m[1], m[2]))
         else:
             print("No virtual mappings found")
 

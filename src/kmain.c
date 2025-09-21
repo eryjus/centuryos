@@ -41,7 +41,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 
     kprintf("Printing binary: %b\n", 0x12345);
 
-    kprintf("Checking the data at NULL: %x\n", *(addr64_t *)PhysicalToVirtual(0));
+    kprintf("Checking the data at NULL: %x\n", *(addr64_t *)PhysicalToVirtual((void *)0x80000));
 
     kprintf("After the exception\n");
     cpu[0].online = true;
@@ -54,6 +54,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     TimerInit();
+    PmmInit();
     EnableIrq();
 
 

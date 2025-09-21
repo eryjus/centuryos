@@ -166,7 +166,6 @@ noLongerHeld:
     bl      MakeL3Table                 // Go make both Level 3 Tables for the MMU
     bl      EnableMMU                   // enable the MMU
 
-
     bl      EarlyKernelMmuInit          // complete the upper memory setup for the kernel
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -889,6 +888,118 @@ MakeL3Table:
     // -- store this entry in the correct location
     mov     x2, #0x20000                // The address of this entry in the tables
     add     x2, x2, #0x50               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0058, Output Address 0x000b0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xb0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x58               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0060, Output Address 0x000c0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xc0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x60               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0068, Output Address 0x000d0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xd0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x68               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0070, Output Address 0x000e0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xe0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x70               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0078, Output Address 0x000f0000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0xf0000                // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x78               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0080, Output Address 0x00100000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x100000               // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x80               //   ... needs to instructions to build
+    str     x1, [x2]                    // set the entry to the table
+
+
+
+    // -- build the entry for Table 0x20000, Offset 0x0088, Output Address 0x00110000
+    mov     x1, xzr                     // clear the register first
+    mov     x2, #0x110000               // The output address for that page
+    orr     x1, x1, x2
+    orr     x1, x1, #(1 << 10)          // set the AF flag so the entry can be cached
+    mov     x2, #(0b000 << 2)           // This is the NORMAL memory
+    orr     x1, x1, x2
+    orr     x1, x1, #(3 << 0)           // set the proper entry type
+
+    // -- store this entry in the correct location
+    mov     x2, #0x20000                // The address of this entry in the tables
+    add     x2, x2, #0x88               //   ... needs to instructions to build
     str     x1, [x2]                    // set the entry to the table
 
 

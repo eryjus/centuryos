@@ -69,7 +69,7 @@ static void DumpSPSR_EL1(void)
 //    ---------------------------------------------------------------
 void Panic(const char *err, struct exception_t *reg)
 {
-    kprintf(CLEAR_SCREEN ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
+    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
     kprintf("%s\n\n", err);
     kprintf("  Core %d\n\n", ReadMPIDR_EL1() & 0x03);
 
