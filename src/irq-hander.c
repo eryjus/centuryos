@@ -23,16 +23,46 @@
 //    -------------------------------------------------------------------------------
 void IrqHandler(const char */*err*/, struct exception_t */*reg*/)
 {
-    int core = (ReadMPIDR_EL1() & 0x03);
-    cpu[core].timerTicks ++;
-    cpu[core].irqDepth ++;
+    int core = GetCpuCore();
 
-    kprintf("%d", core);
+    uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
+    kprintf("%d(%x)", core, source);
 
-    WriteCntpTval_EL0(1000000);
-    WriteCntpCtl_EL0(1);
+    // handle a timer tick (broader than it needs to be)
+    if (source & (0xf)) {
+        cpu[core].timerTicks ++;
+        cpu[core].irqDepth ++;
+
+        WriteCntpTval_EL0(1000000);
+        WriteCntpCtl_EL0(1);
+    }
+
+    if (source & (1 << 4)) {
+        IpiHandle(core, 0);
+    }
+
+    if (source & (1 << 5)) {
+        IpiHandle(core, 1);
+    }
+
+    if (source & (1 << 6)) {
+        IpiHandle(core, 2);
+    }
+
+    if (source & (1 << 7)) {
+        IpiHandle(core, 3);
+    }
 
     cpu[core].irqDepth --;
 }
 
 
+
+//
+// -- This function will handle a Fast Interrupt Request (FIQ), which will come only from Panic()
+//    -------------------------------------------------------------------------------------------
+void FiqHandler(const char */*err*/, struct exception_t */*reg*/)
+{
+    IpiAck(GetCpuCore());
+    Halt();
+}

@@ -124,7 +124,7 @@ vectorFiqEL1h:                      // -- Offset 0x300
     stp     x2, xzr, [sp,#-16]!
     adr     x0, ent6                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
+    adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
 ent6:
     .quad   _ent6

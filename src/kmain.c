@@ -55,7 +55,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     ArmPicPerCoreInit(0);
     TimerInit();
     PmmInit();
+    IpiInit();
     EnableIrq();
+    EnableFiq();
 
 
     //---------------------------------------------------------------------------------------------------------------
@@ -83,8 +85,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 
     kprintf("All cores started\n");
 
-    while (1)
+    IpiSend(2, 0x12345678, 0, 0);
+
+    while (1) {
         UartPutC(UartGetC());
+    }
 }
 
 
@@ -100,7 +105,9 @@ void Core1Main(void)
     cpu[1].online = true;
     ArmPicPerCoreInit(1);
     TimerInit();
+    IpiInit();
     EnableIrq();
+    EnableFiq();
 
     while (1) {}
 }
@@ -118,7 +125,11 @@ void Core2Main(void)
     cpu[2].online = true;
     ArmPicPerCoreInit(2);
     TimerInit();
+    IpiInit();
     EnableIrq();
+    EnableFiq();
+
+    kprintf("%p", MmioRead32(0xdeadbeef));
 
     while (1) {}
 }
@@ -136,7 +147,9 @@ void Core3Main(void)
     cpu[3].online = true;
     ArmPicPerCoreInit(3);
     TimerInit();
+    IpiInit();
     EnableIrq();
+    EnableFiq();
 
     while (1) {}
 }
