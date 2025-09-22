@@ -69,6 +69,18 @@ static void DumpSPSR_EL1(void)
 //    ---------------------------------------------------------------
 void Panic(const char *err, struct exception_t *reg)
 {
+    DisableFiq();
+
+    if (GetCpuCore() != 0) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
+    if (GetCpuCore() != 1) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
+    if (GetCpuCore() != 2) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
+    if (GetCpuCore() != 3) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
+
+    while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) { }
+
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
     kprintf("%s\n\n", err);
     kprintf("  Core %d\n\n", ReadMPIDR_EL1() & 0x03);

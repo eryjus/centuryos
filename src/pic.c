@@ -57,9 +57,12 @@ void ArmPicGlobalInit(void)
 //    --------------------------------------
 void ArmPicPerCoreInit(int core)
 {
+    uint32_t intCtrl = (0xf & ~(1 << core)) | ((0xf & (1 << core)) << 4);
+
     MmioWrite32(ARM_CORE_TIMER_INT_CTL(core), 0x00000002);      // Select as IRQ for core
-    MmioWrite32(ARM_CORE_MBOX_INT_CTL(core), 0x0000000f);       // select IRQ handling for IPI
-    MmioWrite32(ARM_CORE_IRQ_SOURCE(core), 0x00000002);               // select IRQ Source for the timer
+    MmioWrite32(ARM_CORE_MBOX_INT_CTL(core), intCtrl);          // select IRQ handling for IPI
+    MmioWrite32(ARM_CORE_IRQ_SOURCE(core), 0x00000002);         // select IRQ Source for the timer
+    MmioWrite32(ARM_CORE_FIQ_SOURCE(core), 1 << (core + 4));    // FIQ for self-mailbox goes to FIQ
 
     kprintf("Core %d PIC initialized\n", core);
 }
@@ -77,4 +80,47 @@ void TimerInit(void)
     WriteCntpCtl_EL0(1);
 
     kprintf("Timer Initialized\n");
+}
+
+
+
+
+//
+// -- Acknowledge an IPI by clearing the mailbox
+//    ------------------------------------------
+void IpiAck(int sender)
+{
+    MmioWrite32(ARM_CORE_MBOX_RD_CLR(GetCpuCore(), sender), 0xffffffff);
+}
+
+
+
+
+//
+// -- Initialize IPI
+//    --------------
+void IpiInit(void)
+{
+
+}
+
+
+//
+// -- Send an IPI to another core
+//    ---------------------------
+int IpiSend(int targetCore, uint32_t cmd, void */* payload */, size_t /* size */)
+{
+    MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), cmd);
+    return 0;
+}
+
+
+
+//
+// -- Handler for any IPIs
+//    --------------------
+void IpiHandle(int core, int sender)
+{
+    kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+    IpiAck(sender);
 }

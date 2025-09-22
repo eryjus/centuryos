@@ -200,6 +200,8 @@ enum
 #define ARM_CORE1_MBOX_RD_CLR(n)        (ARM_CORE1_MBOX_RD_CLRn + ((n) * 4))
 #define ARM_CORE2_MBOX_RD_CLR(n)        (ARM_CORE2_MBOX_RD_CLRn + ((n) * 4))
 #define ARM_CORE3_MBOX_RD_CLR(n)        (ARM_CORE3_MBOX_RD_CLRn + ((n) * 4))
+#define ARM_CORE_MBOX_SET(c,n)          (ARM_CORE0_MBOX_SETn + ((c) * 16) + ((n) * 4))
+#define ARM_CORE_MBOX_RD_CLR(c,n)       (ARM_CORE0_MBOX_RD_CLRn + ((c) * 16) + ((n) * 4))
 
 
 // SYS_TIMER_CS bits to clear matches (write-1-to-clear)
@@ -302,9 +304,10 @@ void Panic(const char *err, struct exception_t *reg) __attribute__((noreturn));
 
 
 //
-// -- handle IRQs
-//    -----------
+// -- handle FIQ/IRQs
+//    ---------------
 void IrqHandler(const char *err, struct exception_t *reg);
+void FiqHandler(const char *err, struct exception_t *reg);
 
 
 //
@@ -332,8 +335,8 @@ inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
 
 
 
+#include "cpu.h"
 #include "regs.h"
 #include "pic.h"
-#include "cpu.h"
 #include "pmm.h"
 #include "mmu.h"

@@ -52,6 +52,7 @@ inline uint64_t ReadSPSR_EL1(void) {
 inline uint64_t ReadTPIDR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, TPIDR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline int GetCpuCore(void) { return ((struct PerCpuData_t *)ReadTPIDR_EL1())->coreId; }
 
 
 //
@@ -64,7 +65,9 @@ inline uint64_t ReadX29(void) {
     uint64_t rv; __asm__ volatile("mov %0, x29" : "=r"(rv) :: "memory"); return rv;
 }
 inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
+inline void DisableFiq(void) { __asm__ volatile ("msr daifset, #1" ::: "memory"); }
 inline void EnableIrq(void) { __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
+inline void EnableFiq(void) { __asm__ volatile ("msr daifclr, #1" ::: "memory"); }
 inline void UnmaskIrq(void) {
     uint64_t spsr;
     __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(spsr) :: "memory");
