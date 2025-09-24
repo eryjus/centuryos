@@ -303,6 +303,7 @@ pfn_t PmmAlloc(int order)
 
     SpinlockUnlock(&pmm.lock);
 
+    rv.pfn <<= 12;
     return rv;
 }
 
@@ -314,6 +315,8 @@ pfn_t PmmAlloc(int order)
 void PmmFree(pfn_t pfn, int order)
 {
     SpinlockLock(&pmm.lock);
+
+    pfn.pfn >>= 12;
 
     pfn_t cur_pfn = pfn;
     int cur_order = order;

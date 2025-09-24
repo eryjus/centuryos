@@ -29,21 +29,13 @@ extern void Core3(void);
 //
 // -- This is the main kernel entry point
 //    -----------------------------------
-void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /* x3 */)
+void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint64_t /* x3 */)
 {
 	// -- initialize UART for Raspi3
     UartInit(3);
-    kprintf("Hello, kernel World!\n");
-    kprintf(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED "Hello, kernel World!\n" ATTR_NORMAL);
+    kprintf(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED
+                "Welcome to Century-OS!\n" ATTR_NORMAL);
 
-    kprintf(ATTR_LIGHT "The current EL is " ATTR_NORMAL "%d\n", (int)x1);
-    kprintf(ATTR_STRIKE "Test Text\n" ATTR_NORMAL);
-
-    kprintf("Printing binary: %b\n", 0x12345);
-
-    kprintf("Checking the data at NULL: %x\n", *(addr64_t *)PhysicalToVirtual((void *)0x80000));
-
-    kprintf("After the exception\n");
     cpu[0].online = true;
 
     //---------------------------------------------------------------------------------------------------------------
@@ -63,32 +55,24 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
-    kprintf("Attempting to start core 1\n");
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
 
     while (!cpu[1].online) {}
 
 
-    kprintf("Attempting to start core 2\n");
     startLoc[2] = (addr64_t)Core2;
     __asm__ volatile("sev" ::: "memory");
 
     while (!cpu[2].online) {}
 
-    kprintf("Attempting to start core 3\n");
     startLoc[3] = (addr64_t)Core3;
     __asm__ volatile("sev" ::: "memory");
 
     while (!cpu[3].online) {}
 
-
-    kprintf("All cores started\n");
-
-    IpiSend(2, 0x12345678, 0, 0);
-
     while (1) {
-        UartPutC(UartGetC());
+//        UartPutC(UartGetC());
     }
 }
 
@@ -99,7 +83,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t x1, uint64_t /* x2 */, uint64_t /*
 //    -----------------
 void Core1Main(void)
 {
-    kprintf("Core 1 started\n");
     WriteTPIDR_EL1((addr64_t)&cpu[1]);
 
     cpu[1].online = true;
@@ -119,7 +102,6 @@ void Core1Main(void)
 //    -----------------
 void Core2Main(void)
 {
-    kprintf("Core 2 started\n");
     WriteTPIDR_EL1((addr64_t)&cpu[2]);
 
     cpu[2].online = true;
@@ -128,8 +110,6 @@ void Core2Main(void)
     IpiInit();
     EnableIrq();
     EnableFiq();
-
-    kprintf("%p", MmioRead32(0xdeadbeef));
 
     while (1) {}
 }
@@ -141,7 +121,6 @@ void Core2Main(void)
 //    -----------------
 void Core3Main(void)
 {
-    kprintf("Core 3 started\n");
     WriteTPIDR_EL1((addr64_t)&cpu[3]);
 
     cpu[3].online = true;
@@ -151,7 +130,7 @@ void Core3Main(void)
     EnableIrq();
     EnableFiq();
 
-    while (1) {}
+    Debugger();
 }
 
 

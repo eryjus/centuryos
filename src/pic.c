@@ -45,9 +45,6 @@ void ArmPicGlobalInit(void)
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(1), 0xffffffff);
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(2), 0xffffffff);
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(3), 0xffffffff);
-
-
-    kprintf("PIC initialized\n");
 }
 
 
@@ -63,8 +60,6 @@ void ArmPicPerCoreInit(int core)
     MmioWrite32(ARM_CORE_MBOX_INT_CTL(core), intCtrl);          // select IRQ handling for IPI
     MmioWrite32(ARM_CORE_IRQ_SOURCE(core), 0x00000002);         // select IRQ Source for the timer
     MmioWrite32(ARM_CORE_FIQ_SOURCE(core), 1 << (core + 4));    // FIQ for self-mailbox goes to FIQ
-
-    kprintf("Core %d PIC initialized\n", core);
 }
 
 
@@ -78,8 +73,6 @@ void TimerInit(void)
     WriteCntpCval_EL0(-1);
     WriteCntpTval_EL0(1000000);
     WriteCntpCtl_EL0(1);
-
-    kprintf("Timer Initialized\n");
 }
 
 
@@ -115,12 +108,41 @@ int IpiSend(int targetCore, uint32_t cmd, void */* payload */, size_t /* size */
 }
 
 
+//
+// -- Wait for the core to Ack the IPI
+//    --------------------------------
+void IpiWaitForAck(int targetCore)
+{
+    while (MmioRead32(ARM_CORE_MBOX_RD_CLR(targetCore, GetCpuCore())) != 0) {}
+}
+
+
 
 //
 // -- Handler for any IPIs
 //    --------------------
 void IpiHandle(int core, int sender)
 {
-    kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+    uint32_t msg = MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender));
+
+    switch (msg) {
+    case IPI_PING:
+        kprintf("Core %d: Ping from core %d\n", core, sender);
+        break;
+
+    case IPI_PAUSE:
+        while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
+
+        // -- no need to ack this one
+        return;
+
+    default:
+        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+        break;
+    }
+
     IpiAck(sender);
 }
+
+
+
