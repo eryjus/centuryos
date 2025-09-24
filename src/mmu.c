@@ -45,7 +45,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o3 = MmuL3Offset(addr);
 
     if ((t3[o3] & 0x1) == 0) {
-        t3[o3] = loc | flags;
+        t3[o3] = loc | flags;                   // when I comment this line out, the kernel does not crash
     }
 
     DSB_ISHST();
@@ -75,7 +75,6 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o2 = MmuL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        flags &= (~0x02);
         t2[o2] = loc | (flags & ~0x02);
     }
 

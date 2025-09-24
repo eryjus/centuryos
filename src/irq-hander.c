@@ -26,7 +26,7 @@ void IrqHandler(const char */*err*/, struct exception_t */*reg*/)
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
-    kprintf("%d(%x)", core, source);
+//    kprintf("%d(%x)", core, source);
 
     // handle a timer tick (broader than it needs to be)
     if (source & (0xf)) {

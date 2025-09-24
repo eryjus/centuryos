@@ -25,6 +25,7 @@
 //  * 0xffff_ffe0_0000_0000 -- MMIO Mapping
 //  * 0xffff_ffe8_0000_0000 -- low memory linear mapping (I see the benefit, but have not used this yet)
 //  * 0xffff_ffff_0000_0000 -- PMM Metadata & possibly more
+//  * 0xffff_ffff_0080_0000 -- Debugger Communication Section
 //  * 0xffff_ffff_c000_0000 -- MMU Tables recursive mapping
 //
 // -----------------------------------------------------------------------------------------------------------------

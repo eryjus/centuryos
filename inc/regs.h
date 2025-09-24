@@ -21,7 +21,8 @@ inline void DSB_ISH(void) { __asm__ volatile("dsb ish" ::: "memory"); }
 inline void DSB_ISHST(void) { __asm__ volatile("dsb ishst" ::: "memory"); }
 inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 inline void ISB(void) { __asm__ volatile("isb" ::: "memory"); }
-inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vae1is, %0" :: "r"(a) : "memory"); }
+inline void TLBI_ALLE1(void) { __asm__ volatile("tlbi alle1" ::: "memory"); }
+inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a) : "memory"); }
 
 
 

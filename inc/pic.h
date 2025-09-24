@@ -15,6 +15,13 @@
 
 
 
+typedef enum {
+    IPI_PING = 1,
+    IPI_PAUSE = 2,
+} IpiMessage_t;
+
+
+
 //
 // -- Initialize the ARM PIC
 //    ----------------------
@@ -35,4 +42,5 @@ void IpiInit(void);
 int IpiSend(int targetCore, uint32_t cmd, void *payload, size_t size);
 void IpiHandle(int core, int sender);
 void IpiAck(int senderCore);
+void IpiWaitForAck(int targetCode);
 

@@ -335,8 +335,18 @@ inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
 
 
 
+//
+// -- Common functions normally available in the C-library
+//    ----------------------------------------------------
+extern int strcmp(const char *s1, const char *s2);
+
+
+
 #include "cpu.h"
 #include "regs.h"
 #include "pic.h"
 #include "pmm.h"
 #include "mmu.h"
+
+#include "debugger.h"
+
