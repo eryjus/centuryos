@@ -549,10 +549,6 @@ dataStartVirt:
     .quad   __data_start_virt
 bssEndVirt:
     .quad   __bss_end_virt
-mmio:
-    .quad   0xffffffe000000000
-mmioEnd:
-    .quad   0xffffffe000240000
 timer:
     .quad   0xffffffe001000000
 
@@ -662,36 +658,13 @@ EarlyKernelMmuInit:
 
 .loop4:
     cmp     x3, x0                      // have we reached the end of this section?
-    b.eq    .mmio                       // if so, move on to mapping the mmio pages
-
-    bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
-
-    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
-    add     x1, x1, #FRAME              // move to the next frame
-    b       .loop4                      // iterate
-
-
-.mmio:
-    adr     x0, mmio                    // load the target MMIO addresses
-    ldr     x0, [x0]                    // ... and get the value
-
-    adr     x3, mmioEnd                 // get the end of the MMIO address space
-    ldr     x3, [x3]                    // ... and load the value
-
-    adr     x2, mmioPage                // get the page flags
-    ldr     x2, [x2]                    // ... and get the value
-
-    mov     x1, 0x3f000000              // the location of the MMIO memory map
-
-.loop5:
-    cmp     x3, x0                      // have we reached the end of this section?
     b.eq    .map.out                    // if so, move on to mapping the mmio pages
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
     add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
     add     x1, x1, #FRAME              // move to the next frame
-    b       .loop5                      // iterate
+    b       .loop4                      // iterate
 
 
 .map.out:
@@ -737,8 +710,6 @@ dataPage:
     .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
 codePage:
     .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
-mmioPage:
-    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3)
 l1Block:
     .quad       0xfffffffffffffd00
 l1Entry:
