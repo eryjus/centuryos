@@ -71,9 +71,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     while (!cpu[3].online) {}
 
-    __asm__ volatile ("brk #0" ::: "memory");
-    *(uint64_t *)0xdeadbeef = 0;
-
     while (1) {
 //        UartPutC(UartGetC());
     }
