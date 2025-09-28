@@ -61,6 +61,7 @@
 //  2025-Jul-04   #584     0.0.0   ADCL  Rename the kernel entry point
 //  2025-Jul-05   #595     0.0.0   ADCL  Rename Halt() and make it visible
 //  2025-Jul-10   #625     0.0.0   ADCL  Start the MMU identity mapped with 64K page size
+//  2025-Sep-28   #640     0.0.0   ADCL  Rename Halt() to be a special low-memory version
 //
 //===================================================================================================================
 
@@ -70,7 +71,6 @@
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
     .globl      _start
-    .globl      Halt
     .globl      Core1
     .globl      Core2
     .globl      Core3
@@ -186,16 +186,16 @@ noLongerHeld:
     mov     x3, xzr                     // clear x3
 
     b       kMain                       // jump to kMain (will never return)
-    b       Halt                        // for failsafe, halt this core
+    b       HaltBoot                    // for failsafe, halt this core
 
 
 
 //
 // -- Halt the core and enter into a loop
 //    -----------------------------------
-Halt:
+HaltBoot:
     wfe
-    b       Halt
+    b       HaltBoot
 
 
 
@@ -222,7 +222,7 @@ Core1:
     mov     sp, x0                      // and set the stack
 
     b       Core1Main                   // jmp to the main entry point for this core
-    b       Halt
+    b       HaltBoot
 
 
 
@@ -249,7 +249,7 @@ Core2:
     mov     sp, x0                      // and set the stack
 
     b       Core2Main                   // jmp to the main entry point for this core
-    b       Halt
+    b       HaltBoot
 
 
 
@@ -276,7 +276,7 @@ Core3:
     mov     sp, x0                      // and set the stack
 
     b       Core3Main                   // jmp to the main entry point for this core
-    b       Halt
+    b       HaltBoot
 
 
 //
@@ -379,7 +379,7 @@ AdjustEL:
     ubfx    x25, x25, #2, #2            // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
     cmp     x25, #0                     // EL0 should not happen and it cannot be handled here
-    beq     Halt
+    beq     HaltBoot
     cmp     x25, #2                     // Check for EL2
     beq     el2_entry                   // EL2, jump there
     blo     el1_entry                   // EL1, all good

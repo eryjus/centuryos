@@ -30,6 +30,10 @@
 // -- This is the vector table
 //    ------------------------
 .align      11                      // -- align to 2K
+
+
+
+
 vectorTable:
 //
 // -- Synchronous EL1t Exception Handler Entry Point
