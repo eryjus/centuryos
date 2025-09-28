@@ -89,3 +89,10 @@ struct PerCpuData_t cpu[4] = {
 };
 
 
+//
+// -- Halt the cpu
+//    ------------
+void Halt(void) { while (true) {} }
+
+
+
