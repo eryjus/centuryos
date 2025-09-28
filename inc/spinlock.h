@@ -17,18 +17,18 @@
 //
 // -- This is a spinlock
 //    ------------------
-struct spinlock_t {
+typedef struct Spinlock_t {
     uint32_t lock;
-};
+} Spinlock_t;
 
 
 
 //
 // -- spinlocks and spinlock functions
 //    --------------------------------
-extern struct spinlock_t *spinlockUart0;
+extern Spinlock_t *spinlockUart0;
 
-void SpinlockLock(struct spinlock_t *l);
-void SpinlockUnlock(struct spinlock_t *l);
+void SpinlockLock(Spinlock_t *l);
+void SpinlockUnlock(Spinlock_t *l);
 
 

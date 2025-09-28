@@ -20,7 +20,7 @@
 //
 // -- Spinlock used to prevent race conditions in Panic()
 //    ---------------------------------------------------
-struct spinlock_t panicLock;
+Spinlock_t panicLock;
 
 
 

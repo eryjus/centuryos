@@ -29,14 +29,14 @@ enum {
 //
 // -- This table is made for iterating when required
 //    ----------------------------------------------
-static struct spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
+static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
 
 
 
 //
 // -- the individual locks known to the system
 //    ----------------------------------------
-struct spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
+Spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 
 
 #if 0
