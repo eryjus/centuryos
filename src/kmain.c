@@ -71,6 +71,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     while (!cpu[3].online) {}
 
+    __asm__ volatile ("brk #0" ::: "memory");
+    *(uint64_t *)0xdeadbeef = 0;
+
     while (1) {
 //        UartPutC(UartGetC());
     }
@@ -85,12 +88,14 @@ void Core1Main(void)
 {
     WriteTPIDR_EL1((addr64_t)&cpu[1]);
 
-    cpu[1].online = true;
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
     EnableIrq();
     EnableFiq();
+
+    // only online when we can respond to IPI and Panic()s
+    cpu[1].online = true;
 
     while (1) {}
 }
@@ -104,12 +109,14 @@ void Core2Main(void)
 {
     WriteTPIDR_EL1((addr64_t)&cpu[2]);
 
-    cpu[2].online = true;
     ArmPicPerCoreInit(2);
     TimerInit();
     IpiInit();
     EnableIrq();
     EnableFiq();
+
+    // only online when we can respond to IPI and Panic()s
+    cpu[2].online = true;
 
     while (1) {}
 }
@@ -123,12 +130,14 @@ void Core3Main(void)
 {
     WriteTPIDR_EL1((addr64_t)&cpu[3]);
 
-    cpu[3].online = true;
     ArmPicPerCoreInit(3);
     TimerInit();
     IpiInit();
     EnableIrq();
     EnableFiq();
+
+    // only online when we can respond to IPI and Panic()s
+    cpu[3].online = true;
 
     Debugger();
 }
