@@ -21,7 +21,7 @@
 //
 // -- This function will determine which IRQ has happened and dispatch to its handler
 //    -------------------------------------------------------------------------------
-void IrqHandler(const char */*err*/, struct exception_t */*reg*/)
+void IrqHandler(const char */*err*/, Exception_t */*reg*/)
 {
     int core = GetCpuCore();
 
@@ -61,7 +61,7 @@ void IrqHandler(const char */*err*/, struct exception_t */*reg*/)
 //
 // -- This function will handle a Fast Interrupt Request (FIQ), which will come only from Panic()
 //    -------------------------------------------------------------------------------------------
-void FiqHandler(const char */*err*/, struct exception_t */*reg*/)
+void FiqHandler(const char */*err*/, Exception_t */*reg*/)
 {
     IpiAck(GetCpuCore());
     Halt();

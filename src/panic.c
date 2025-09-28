@@ -835,7 +835,7 @@ static void DumpESR_EL1(uint64_t esr)
 //
 // -- This function will panic stop the kernel, halting all the cores
 //    ---------------------------------------------------------------
-void Panic(const char *err, struct exception_t *reg)
+void Panic(const char *err, Exception_t *reg)
 {
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
