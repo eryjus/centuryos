@@ -24,6 +24,7 @@
 
 
 #include "types.h"
+#include "driver.h"
 #include "cpu.h"
 #include "regs.h"
 #include "pic.h"
@@ -34,6 +35,7 @@
 #include "uart.h"
 #include "ansi.h"
 #include "debugger.h"
+#include "error.h"
 
 
 

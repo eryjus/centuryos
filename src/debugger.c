@@ -54,7 +54,8 @@ static void DebugPrompt(void)
 void DebugReadInputLine(void)
 {
     while (true) {
-        char ch = UartGetC();
+        uint8_t ch;
+        uart0Driver.Read(&uart0Driver, &ch, 1);
 
         // -- if an enter is pressed, return so it can be parsed
         if (ch == '\n' || ch == '\r') {
@@ -83,7 +84,7 @@ void DebugReadInputLine(void)
         if (writePos >= MAX_DEBUG_INPUT) writePos -= MAX_DEBUG_INPUT;
 
         debugInput[writePos] = 0;
-        UartPutC(ch);
+        uart0Driver.Write(&uart0Driver, &ch, 1);
 
         // -- and check if we are approaching the end of the buffer
 

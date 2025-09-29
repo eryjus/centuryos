@@ -13,14 +13,19 @@
 //===================================================================================================================
 
 
+
+
+//
+// -- This is the proper mini uart driver
+//    -----------------------------------
+extern CharDriver_t uart0Driver;
+
+
+
 //
 // -- Prototypes for the UART0
 //    ------------------------
-void UartInit(int raspi);
-void UartPutC(unsigned char c);
 void UartPutC_NoLock(unsigned char c);
-unsigned char UartGetC(void);
-void UartPutS(const char* str);
 
 
 //

@@ -18,6 +18,17 @@
 
 
 //
+// -- This is the uart-specific config data
+//    -------------------------------------
+typedef struct UartConfig_t {
+    uint32_t baud;
+    uint32_t dataBits;
+    uint32_t stopBits;
+} UartConfig_t;
+
+
+
+//
 // -- Loop <delay> times in a way that the compiler won't optimize away
 //    -----------------------------------------------------------------
 static void Delay(int32_t count)
@@ -39,8 +50,12 @@ static volatile unsigned int __attribute__((aligned(16))) mbox[9] = {
 //
 // -- Initialize UART0
 //    ----------------
-void UartInit(int raspi)
+void Uart0Init(CharDriver_t *dev, void *config)
 {
+    if (config != NULL) dev->specificConfig = config;
+
+    UartConfig_t *cfg = (UartConfig_t *)dev->specificConfig;
+
     // Disable UART0.
     MmioWrite32(UART0_CR, 0x00000000);
     // Setup the GPIO pin 14 && 15.
@@ -67,25 +82,22 @@ void UartInit(int raspi)
     // For Raspi3 and 4 the UART_CLOCK is system-clock dependent by default.
     // Set it to 4Mhz so that we can consistently set the baud rate
     // Assumes arm_boost=1 in config.txt
-    if (raspi >= 3)
-    {
-        // UART_CLOCK = 40000000;
-        unsigned int r = (unsigned int)((((addr64_t)(&mbox)) & ~0xf) | 8);
-        // wait until we can talk to the VC
-        while (MmioRead32(MBOX_STATUS) & 0x80000000)
-        {
-        }
-        // send our message to property channel and wait for the response
-        MmioWrite32(MBOX_WRITE, r);
-//        while ((MmioRead32(MBOX_STATUS) & 0x40000000) || MmioRead32(MBOX_READ) != r)
-        {
-        }
-    }
+    // UART_CLOCK = 40000000;
+
+    unsigned int r = (unsigned int)((((addr64_t)(&mbox)) & ~0xf) | 8);
+    // wait until we can talk to the VC
+    while (MmioRead32(MBOX_STATUS) & 0x80000000) { }
+
+    // send our message to property channel and wait for the response
+    MmioWrite32(MBOX_WRITE, r);
 
     // Divider = 4000000 / (16 * 115200) = 2.170 = 2.
-    MmioWrite32(UART0_IBRD, 2);
+    uint32_t d = 4000000 / (16 * cfg->baud);
+    MmioWrite32(UART0_IBRD, d);
+
     // Fractional part register = (.170 * 64) + 0.5 = 11.38 = 0xb.
-    MmioWrite32(UART0_FBRD, 0xb);
+    uint64_t f = (((((4000000ul * 1000) / (16 * cfg->baud)) - (d * 1000)) * 64) + 500) / 1000;
+    MmioWrite32(UART0_FBRD, f);
 
     // Enable FIFO & 8 bit data transmission (1 stop bit, no parity).
     MmioWrite32(UART0_LCRH, (1 << 4) | (1 << 5) | (1 << 6));
@@ -96,7 +108,6 @@ void UartInit(int raspi)
 
     // Set the GPIO Pins to be used for alternate function 0
     MmioWrite32(GPIO_GPFSEL1, (0b100<<15) | (0b100<<12));
-
 
     // Enable UART0, receive & transfer part of UART.
     MmioWrite32(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
@@ -155,5 +166,75 @@ void UartPutS(const char *str)
         UartPutC_NoLock((unsigned char)str[i]);
     SpinlockUnlock(spinlockUart0);
 }
+
+
+
+//
+// -- write a buffer of bytes to the port
+//    -----------------------------------
+static int Uart0Write(CharDriver_t */*driver*/, const uint8_t *data, uint32_t len)
+{
+    SpinlockLock(spinlockUart0);
+    for (uint32_t i = 0; i < len; i++)
+        UartPutC_NoLock((unsigned char)data[i]);
+    SpinlockUnlock(spinlockUart0);
+
+    return 0;
+}
+
+
+
+//
+// -- read to a buffer a number of bytes from the port
+//    ------------------------------------------------
+static int Uart0Read(CharDriver_t */*driver*/, uint8_t *data, uint32_t len)
+{
+    for (uint32_t i = 0; i < len; i++) {
+        data[i] = UartGetC();
+
+        if (data[i] == '\r' || data[i] == '\n') return i + 1;
+    }
+
+    return len;
+}
+
+
+
+//
+// -- Get the status of the UART
+//    --------------------------
+static uint8_t Uart0GetStatus(CharDriver_t *)
+{
+    return MmioRead32(UART0_FR) & 0xff;
+}
+
+
+
+//
+// -- This is the UART-specific configuration
+//    ---------------------------------------
+UartConfig_t uart0Cfg = {
+    .baud = 115200,
+    .dataBits = 8,
+    .stopBits = 1,
+};
+
+
+
+//
+// -- This is the basic definition of the uart 0 driver
+//    -------------------------------------------------
+CharDriver_t uart0Driver = {
+    .type = DEV_UART,
+    .hwBase = UART0_BASE,
+    .specificConfig = &uart0Cfg,
+    .buffer = NULL,
+    .bufferSize = 0,
+    .status = 0,
+    .Init = Uart0Init,
+    .Write = Uart0Write,
+    .Read = Uart0Read,
+    .GetStatus = Uart0GetStatus,
+};
 
 
