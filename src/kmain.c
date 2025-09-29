@@ -41,7 +41,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
 	// -- initialize UART for Raspi3
-    UartInit(3);
+    uart0Driver.Init(&uart0Driver, NULL);
+
     kprintf(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED
                 "Welcome to Century-OS!\n" ATTR_NORMAL);
 
