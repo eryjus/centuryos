@@ -52,6 +52,261 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // Complete the 1-time initialization for the system.
     //---------------------------------------------------------------------------------------------------------------
 
+
+    char buffer[1024];
+    int cnt;
+
+    // -- decimals group 1
+    cnt = snprintf(buffer, 1024, "%d", 12345678);
+    kprintf("%%d Output: |%s|, %d chars; expect: <12345678>, 8 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%d", -12345678);
+    kprintf("%%d Output: |%s|, %d chars; expect: <-12345678>, 9 chars\n", buffer, cnt);
+
+    // -- decimals group 2
+    cnt = snprintf(buffer, 1024, "%11d", 12345678);
+    kprintf("%%11d Output: |%s|, %d chars; expect: <   12345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11d", -12345678);
+    kprintf("%%11d Output: |%s|, %d chars; expect: <  -12345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11d", 12345678);
+    kprintf("%%-11d Output: |%s|, %d chars; expect: <12345678   >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11d", -12345678);
+    kprintf("%%-11d Output: |%s|, %d chars; expect: <-12345678  >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11d", 12345678);
+    kprintf("%%.11d Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11d", -12345678);
+    kprintf("%%.11d Output: |%s|, %d chars; expect: <-00012345678>, 12 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11d", 12345678);
+    kprintf("%%-.11d Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11d", -12345678);
+    kprintf("%%-.11d Output: |%s|, %d chars; expect: <-00012345678>, 12 chars\n", buffer, cnt);
+
+    // -- decimals group 3
+    cnt = snprintf(buffer, 1024, "%11.9d", 12345678);
+    kprintf("%%11.9d Output: |%s|, %d chars; expect: <  012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11.9d", -12345678);
+    kprintf("%%11.9d Output: |%s|, %d chars; expect: < -012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9d", 12345678);
+    kprintf("%%-11.9d Output: |%s|, %d chars; expect: <012345678  >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9d", -12345678);
+    kprintf("%%-11.9d Output: |%s|, %d chars; expect: <-012345678 >, 11 chars\n", buffer, cnt);
+
+    // decimals group 4
+    cnt = snprintf(buffer, 1024, "%9.11d", 12345678);
+    kprintf("%%9.11d Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%9.11d", -12345678);
+    kprintf("%%9.11d Output: |%s|, %d chars; expect: <-00012345678>, 12 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11d", 12345678);
+    kprintf("%%-9.11d Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11d", -12345678);
+    kprintf("%%-9.11d Output: |%s|, %d chars; expect: <-00012345678>, 12 chars\n", buffer, cnt);
+
+
+
+    // -- octals group 1
+    cnt = snprintf(buffer, 1024, "%o", 12345678);
+    kprintf("%%o Output: |%s|, %d chars; expect: <57060516>, 8 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%o", -12345678);
+    kprintf("%%o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    // -- octals group 2
+    cnt = snprintf(buffer, 1024, "%11o", 12345678);
+    kprintf("%%11o Output: |%s|, %d chars; expect: <   57060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11o", -12345678);
+    kprintf("%%11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11o", 12345678);
+    kprintf("%%-11o Output: |%s|, %d chars; expect: <57060516   >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11o", -12345678);
+    kprintf("%%-11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11o", 12345678);
+    kprintf("%%.11o Output: |%s|, %d chars; expect: <00057060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11o", -12345678);
+    kprintf("%%.11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11o", 12345678);
+    kprintf("%%-.11o Output: |%s|, %d chars; expect: <00057060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11o", -12345678);
+    kprintf("%%-.11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    // -- octals group 3
+    cnt = snprintf(buffer, 1024, "%11.9o", 12345678);
+    kprintf("%%11.9o Output: |%s|, %d chars; expect: <  057060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11.9o", -12345678);
+    kprintf("%%11.9o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9o", 12345678);
+    kprintf("%%-11.9o Output: |%s|, %d chars; expect: <057060516  >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9o", -12345678);
+    kprintf("%%-11.9o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    // octals group 4
+    cnt = snprintf(buffer, 1024, "%9.11o", 12345678);
+    kprintf("%%9.11o Output: |%s|, %d chars; expect: <00057060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%9.11o", -12345678);
+    kprintf("%%9.11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11o", 12345678);
+    kprintf("%%-9.11o Output: |%s|, %d chars; expect: <00057060516>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11o", -12345678);
+    kprintf("%%-9.11o Output: |%s|, %d chars; expect: <37720717262>, 11 chars\n", buffer, cnt);
+
+
+
+    // -- unsigned group 1
+    cnt = snprintf(buffer, 1024, "%u", 12345678);
+    kprintf("%%u Output: |%s|, %d chars; expect: <12345678>, 8 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%u", -12345678);
+    kprintf("%%u Output: |%s|, %d chars; expect: <4282621618>, 10 chars\n", buffer, cnt);
+
+    // -- unsigned group 2
+    cnt = snprintf(buffer, 1024, "%11u", 12345678);
+    kprintf("%%11u Output: |%s|, %d chars; expect: <   12345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11u", -12345678);
+    kprintf("%%11u Output: |%s|, %d chars; expect: < 4282621618>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11u", 12345678);
+    kprintf("%%-11u Output: |%s|, %d chars; expect: <12345678   >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11u", -12345678);
+    kprintf("%%-11u Output: |%s|, %d chars; expect: <4282621618 >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11u", 12345678);
+    kprintf("%%.11u Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11u", -12345678);
+    kprintf("%%.11u Output: |%s|, %d chars; expect: <04282621618>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11u", 12345678);
+    kprintf("%%-.11u Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11u", -12345678);
+    kprintf("%%-.11u Output: |%s|, %d chars; expect: <04282621618>, 11 chars\n", buffer, cnt);
+
+    // -- unsigned group 3
+    cnt = snprintf(buffer, 1024, "%11.9u", 12345678);
+    kprintf("%%11.9u Output: |%s|, %d chars; expect: <  012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11.9u", -12345678);
+    kprintf("%%11.9u Output: |%s|, %d chars; expect: < 4282621618>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9u", 12345678);
+    kprintf("%%-11.9u Output: |%s|, %d chars; expect: <012345678  >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9u", -12345678);
+    kprintf("%%-11.9u Output: |%s|, %d chars; expect: <4282621618 >, 11 chars\n", buffer, cnt);
+
+    // -- unsigned group 4
+    cnt = snprintf(buffer, 1024, "%9.11u", 12345678);
+    kprintf("%%9.11u Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%9.11u", -12345678);
+    kprintf("%%9.11u Output: |%s|, %d chars; expect: <04282621618>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11u", 12345678);
+    kprintf("%%-9.11u Output: |%s|, %d chars; expect: <00012345678>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11u", -12345678);
+    kprintf("%%-9.11u Output: |%s|, %d chars; expect: <04282621618>, 11 chars\n", buffer, cnt);
+
+
+
+    // -- hex group 1
+    cnt = snprintf(buffer, 1024, "%x", 12345678);
+    kprintf("%%x Output: |%s|, %d chars; expect: <bc614e>, 6 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%x", -12345678);
+    kprintf("%%x Output: |%s|, %d chars; expect: <ff439eb2>, 8 chars\n", buffer, cnt);
+
+    // -- hex group 2
+    cnt = snprintf(buffer, 1024, "%11x", 12345678);
+    kprintf("%%11x Output: |%s|, %d chars; expect: <     bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11x", -12345678);
+    kprintf("%%11x Output: |%s|, %d chars; expect: <   ff439eb2>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11x", 12345678);
+    kprintf("%%-11x Output: |%s|, %d chars; expect: <bc614e     >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11x", -12345678);
+    kprintf("%%-11x Output: |%s|, %d chars; expect: <ff439eb2   >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11x", 12345678);
+    kprintf("%%.11x Output: |%s|, %d chars; expect: <00000bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%.11x", -12345678);
+    kprintf("%%.11x Output: |%s|, %d chars; expect: <000ff439eb2>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11x", 12345678);
+    kprintf("%%-.11x Output: |%s|, %d chars; expect: <00000bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-.11x", -12345678);
+    kprintf("%%-.11x Output: |%s|, %d chars; expect: <000ff439eb2>, 11 chars\n", buffer, cnt);
+
+    // -- hex group 3
+    cnt = snprintf(buffer, 1024, "%11.9x", 12345678);
+    kprintf("%%11.9x Output: |%s|, %d chars; expect: <  000bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%11.9x", -12345678);
+    kprintf("%%11.9x Output: |%s|, %d chars; expect: <  0ff439eb2>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9x", 12345678);
+    kprintf("%%-11.9x Output: |%s|, %d chars; expect: <000bc614e  >, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-11.9x", -12345678);
+    kprintf("%%-11.9x Output: |%s|, %d chars; expect: <0ff439eb2  >, 11 chars\n", buffer, cnt);
+
+    // -- hex group 4
+    cnt = snprintf(buffer, 1024, "%9.11x", 12345678);
+    kprintf("%%9.11x Output: |%s|, %d chars; expect: <00000bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%9.11x", -12345678);
+    kprintf("%%9.11x Output: |%s|, %d chars; expect: <000ff439eb2>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11x", 12345678);
+    kprintf("%%-9.11x Output: |%s|, %d chars; expect: <00000bc614e>, 11 chars\n", buffer, cnt);
+
+    cnt = snprintf(buffer, 1024, "%-9.11x", -12345678);
+    kprintf("%%-9.11x Output: |%s|, %d chars; expect: <000ff439eb2>, 11 chars\n", buffer, cnt);
+
+
+
+    cnt = snprintf(buffer, 1024, "%p", 0xdeadbeef);
+    kprintf("%%p Output: |%s|, %d chars; expect: <0x00000000deadbeef>, 18 chars\n", buffer, cnt);
+
+
+
+
+
+
+while (true) {}
+
+
     WriteTPIDR_EL1((addr64_t)&cpu[0]);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
