@@ -49,6 +49,49 @@ static void DebugPrompt(void)
 
 
 //
+// -- Get a number from the input
+//    ---------------------------
+static uint64_t DebugGetNumber(void)
+{
+    uint64_t rv = 0;
+    int base = 10;
+    char *ch = debugToken;
+
+    if (*ch == '0' && *(ch + 1) == 'x') {
+        base = 16;
+        ch += 2;
+    } else if (*ch == '0') {
+        base = 8;
+        ch ++;
+    }
+
+    while (*ch) {
+        if ((*ch >= '0' && *ch <= '9') || (*ch >= 'a' && *ch <= 'f')) {
+            int dig;
+
+            if (*ch >= '0' && *ch <= '9') dig = *ch - '0';
+            else dig = *ch - 'a' + 10;
+
+            if (dig >= base) {
+                kprintf("Invalid Input: %s\n", debugToken);
+                break;
+            }
+
+            rv = (rv * base) + dig;
+        } else {
+            kprintf("Invalid Input: %s\n", debugToken);
+            break;
+        }
+
+        ch ++;
+    }
+
+    return rv;
+}
+
+
+
+//
 // -- Get input from the user, until white space
 //    ------------------------------------------
 void DebugReadInputLine(void)
@@ -248,37 +291,7 @@ void DebugPage(void)
             continue;
         }
 
-        int base = 10;
-        char *ch = debugToken;
-
-        if (*ch == '0' && *(ch + 1) == 'x') {
-            base = 16;
-            ch += 2;
-        } else if (*ch == '0') {
-            base = 8;
-            ch ++;
-        }
-
-        while (*ch) {
-            if ((*ch >= '0' && *ch <= '9') || (*ch >= 'a' && *ch <= 'f')) {
-                int dig;
-
-                if (*ch >= '0' && *ch <= '9') dig = *ch - '0';
-                else dig = *ch - 'a' + 10;
-
-                if (dig >= base) {
-                    kprintf("Invalid Input: %s\n", debugToken);
-                    break;
-                }
-
-                addr = (addr * base) + dig;
-            } else {
-                kprintf("Invalid Input: %s\n", debugToken);
-                break;
-            }
-
-            ch ++;
-        }
+        addr = DebugGetNumber();
 
         uint64_t entry;
 
@@ -360,6 +373,101 @@ void DebugPage(void)
 
 
 
+
+//
+// -- Dump memory to the console
+//    --------------------------
+#define PRINTABLE(x) (x < 32 || x > 0x7e ? '.' : x)
+void DebugDumpMem(void)
+{
+    context = "dump";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Dump the contents of memory: 'phys' or 'virt'\n");
+            kprintf("    The entire page or frame of the memory will be dumped\n");
+
+            continue;
+        }
+
+        if (MATCH("virt")) {
+            kprintf("This feature is not yet implemented\n");
+
+            continue;
+        }
+
+        if (MATCH("phys")) {
+            context = "dump-phys";
+
+            while (true) {
+                DebugGetToken();
+
+                if (MATCH("x")) break;
+
+                if (MATCH("help")) {
+                    kprintf("Enter the physical memory address to dump (0x40000000 max)\n");
+
+                    continue;
+                }
+
+                uint64_t addr = DebugGetNumber();
+
+                if (addr > 0x40000000) {
+                    kprintf("Invalid Physical address\n");
+
+                    continue;
+                }
+
+                // -- start of 4K physical page frame
+                addr &= ~0xfff;
+
+                // -- offset to linear mapping
+                uint8_t *b = (uint8_t *)PhysicalToVirtual((void *)addr);
+
+
+                kprintf("Physical Memory Dump:\n");
+                kprintf(ATTR_BOLD "      00 01 02 03 04 05 06 07   08 09 0a 0b 0c 0d 0e 0f   |   01234567 89abcdef\n" ATTR_NORMAL);
+                kprintf("\n");
+
+                for (int i = 0; i < 0x1000; i += 16) {
+                    kprintf("%.3x:  ", i);
+                    kprintf("%.2x %.2x %.2x %.2x %.2x %.2x %.2x %.2x   ",
+                            b[i +  0], b[i +  1], b[i +  2], b[i +  3], b[i +  4], b[i +  5], b[i +  6], b[i +  7]);
+                    kprintf("%.2x %.2x %.2x %.2x %.2x %.2x %.2x %.2x   |   ",
+                            b[i +  8], b[i +  9], b[i + 10], b[i + 11], b[i + 12], b[i + 13], b[i + 14], b[i + 15]);
+
+
+                    kprintf("%c", PRINTABLE(b[i +  0]));
+                    kprintf("%c", PRINTABLE(b[i +  1]));
+                    kprintf("%c", PRINTABLE(b[i +  2]));
+                    kprintf("%c", PRINTABLE(b[i +  3]));
+                    kprintf("%c", PRINTABLE(b[i +  4]));
+                    kprintf("%c", PRINTABLE(b[i +  5]));
+                    kprintf("%c", PRINTABLE(b[i +  6]));
+                    kprintf("%c", PRINTABLE(b[i +  7]));
+                    kprintf(" %c", PRINTABLE(b[i +  8]));
+                    kprintf("%c", PRINTABLE(b[i +  9]));
+                    kprintf("%c", PRINTABLE(b[i + 10]));
+                    kprintf("%c", PRINTABLE(b[i + 11]));
+                    kprintf("%c", PRINTABLE(b[i + 12]));
+                    kprintf("%c", PRINTABLE(b[i + 13]));
+                    kprintf("%c", PRINTABLE(b[i + 14]));
+                    kprintf("%c\n", PRINTABLE(b[i + 15]));
+                }
+
+                return;
+            }
+        }
+    }
+}
+#undef PRINTABLE
+
+
+
 //
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
@@ -382,6 +490,7 @@ void Debugger(void)
         else if (MATCH("ping"))         DebugPing();
         else if (MATCH("page"))         DebugPage();
         else if (MATCH("core"))         DebugSetCore();
+        else if (MATCH("dump"))         DebugDumpMem();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }
