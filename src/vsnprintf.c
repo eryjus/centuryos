@@ -47,6 +47,7 @@ static void Skip(char *, char)
 
 //
 // -- with a variable argument list managed externally, construct the formatted string and output it to the buffer
+//    ------------------------------------------------------------------------------------------------------------
 int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist)
 {
     size_t rv = 0;
