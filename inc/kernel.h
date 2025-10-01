@@ -51,3 +51,7 @@ void Halt(void) __attribute__((noreturn));
 //    ----------------------------------------------------
 int strcmp(const char *s1, const char *s2);
 void *memcpy(void *dest_str, const void * src_str, size_t n);
+
+int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist);
+int snprintf(char *buf, size_t n, const char *fmt, ...);
+
