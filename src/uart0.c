@@ -118,7 +118,7 @@ void Uart0Init(CharDriver_t *dev, void *config)
 //
 // -- Put a character to the serial port without obtaining a lock first
 //    -----------------------------------------------------------------
-void UartPutC_NoLock(unsigned char c)
+static void UartPutC_NoLock(unsigned char c)
 {
     // Wait for UART to become ready to transmit.
     while (MmioRead32(UART0_FR) & (1 << 5)) { }

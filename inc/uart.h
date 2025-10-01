@@ -23,12 +23,6 @@ extern CharDriver_t uart0Driver;
 
 
 //
-// -- Prototypes for the UART0
-//    ------------------------
-void UartPutC_NoLock(unsigned char c);
-
-
-//
 // -- kprintf() for use with outputting formatted strings to the UART
 //    ---------------------------------------------------------------
 int kprintf(const char *fmt, ...);
