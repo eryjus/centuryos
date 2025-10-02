@@ -196,6 +196,7 @@ void DebugHelp(void)
     kprintf("page            -- output the page tables for a given address\n");
     kprintf("core            -- set the core number for peeking\n");
     kprintf("dump            -- dump 4k of memory (physical or virtual)\n");
+    kprintf("pmm             -- query the PMM\n");
 }
 
 
@@ -470,6 +471,33 @@ void DebugDumpMem(void)
 
 
 //
+// -- query the status of the PMM
+//    ---------------------------
+void DebugQueryPmm(void)
+{
+    context = "pmm";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the status of the PMM\n");
+
+            continue;
+        }
+
+        if (MATCH("stat")) {
+            PmmPrintStat();
+            return;
+        }
+    }
+}
+
+
+
+//
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
 void Debugger(void)
@@ -492,6 +520,7 @@ void Debugger(void)
         else if (MATCH("page"))         DebugPage();
         else if (MATCH("core"))         DebugSetCore();
         else if (MATCH("dump"))         DebugDumpMem();
+        else if (MATCH("pmm"))          DebugQueryPmm();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

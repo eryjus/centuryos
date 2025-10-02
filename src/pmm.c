@@ -95,31 +95,6 @@ PMM_t pmm = {0};
 
 
 //
-// -- For Debugging, output the pmm structure and pointers
-//    ----------------------------------------------------
-void PmmDebug(bool detail)
-{
-    kprintf("PMM Data Structure:\n");
-    kprintf("-------------------\n");
-    kprintf(" SpinLock: %s\n", pmm.lock.lock ? "locked" : "unlocked");
-    kprintf(" Initialized: %s\n", pmm.initialized ? "true" : "false");
-    kprintf("\n");
-    kprintf(" Ord\tBuddy   \tDirty\n");
-
-    for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
-        kprintf(" %d\t%x\t%x\n", i, pmm.buddies[i], pmm.dirties[i]);
-    }
-
-    if (!detail) return;
-
-    for (uint32_t i = 0; i < PMM_MAX_FRAMES; i ++) {
-        kprintf("Pfn %x: Status: %x\n", i, pmm.pageFrames[i].flags);
-    }
-}
-
-
-
-//
 // -- Some helper functions for Page Frame Numbers
 //    --------------------------------------------
 inline bool IsNullPfn(pfn_t pfn) { return pfn.pfn == UINT32_MAX; }
@@ -316,7 +291,7 @@ void PmmFree(pfn_t pfn, int order)
 {
     SpinlockLock(&pmm.lock);
 
-    pfn.pfn >>= 12;
+//    pfn.pfn >>= 12;
 
     pfn_t cur_pfn = pfn;
     int cur_order = order;
@@ -409,4 +384,65 @@ void PmmInit(void)
     pmm.initialized = true;
 }
 
+
+
+//
+// -- For debugging purposes, print the status of the PMM
+//    ---------------------------------------------------
+void PmmPrintStat(void)
+{
+    kprintf("PMM Status:\n");
+
+    kprintf("The spinlock is currently %s\n", pmm.lock.lock ? "locked" : "unlocked");
+    kprintf("The PMM %s initialized\n", pmm.initialized ? "is" : "is not");
+    kprintf("\n");
+
+    int cleanCount[PMM_MAX_ORDER + 1];
+    int dirtyCount[PMM_MAX_ORDER + 1];
+    uint32_t memAvail = 0;
+
+    SpinlockLock(&pmm.lock);
+
+    for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
+        cleanCount[i] = dirtyCount[i] = 0;
+
+        pfn_t nextClean = pmm.buddies[i];
+        pfn_t nextDirty = pmm.dirties[i];
+
+        while (!IsNullPfn(nextClean) || !IsNullPfn(nextDirty)) {
+            if (!IsNullPfn(nextClean)) {
+                cleanCount[i] ++;
+                nextClean = PfnToPageFrame(nextClean)->next;
+                memAvail += (4096 << i);
+            }
+
+            if (!IsNullPfn(nextDirty)) {
+                dirtyCount[i] ++;
+                nextDirty = PfnToPageFrame(nextDirty)->next;
+                memAvail += (4096 << i);
+            }
+        }
+    }
+
+    // -- at this point, we have all the data.  We just need to output the results
+    SpinlockUnlock(&pmm.lock);
+
+    memAvail >>= 20;        // convert to MB
+    int pct = (memAvail * 100) / (0x40000000 >> 20);
+
+    kprintf("Free memory: %u MB (%d%%)\n", memAvail, pct);
+    kprintf("\n");
+    kprintf("   Order  | Clean | Dirty\n");
+    kprintf("-------------------------\n");
+    kprintf(" 0   (4K) | %3d   | %3d\n", cleanCount[0], dirtyCount[0]);
+    kprintf(" 1   (8K) | %3d   | %3d\n", cleanCount[1], dirtyCount[1]);
+    kprintf(" 2  (16K) | %3d   | %3d\n", cleanCount[2], dirtyCount[2]);
+    kprintf(" 3  (32K) | %3d   | %3d\n", cleanCount[3], dirtyCount[3]);
+    kprintf(" 4  (64K) | %3d   | %3d\n", cleanCount[4], dirtyCount[4]);
+    kprintf(" 5 (128K) | %3d   | %3d\n", cleanCount[5], dirtyCount[5]);
+    kprintf(" 6 (256K) | %3d   | %3d\n", cleanCount[6], dirtyCount[6]);
+    kprintf(" 7 (512K) | %3d   | %3d\n", cleanCount[7], dirtyCount[7]);
+    kprintf(" 8   (1M) | %3d   | %3d\n", cleanCount[8], dirtyCount[8]);
+    kprintf(" 9   (2M) | %3d   | %3d\n", cleanCount[9], dirtyCount[9]);
+}
 
