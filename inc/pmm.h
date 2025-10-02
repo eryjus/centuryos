@@ -29,6 +29,7 @@ typedef struct pfn_t {                      // this makes the type stronger to h
 void PmmInit(void);
 pfn_t PmmAlloc(int order);
 void PmmFree(pfn_t pfn, int order);
+void PmmPrintStat(void);
 
 
 
