@@ -9,6 +9,7 @@
 //     Date      Tracker  Version  Pgmr  Description
 //  -----------  -------  -------  ----  ---------------------------------------------------------------------------
 //  2025-Sep-10   #615     0.0.0   ADCL  Initial version
+//  2025-Sep-30   #345     0.0.0   ADCL  Add a function to clean up loader low memory
 //
 //===================================================================================================================
 
@@ -19,6 +20,7 @@
 //    ------------------------
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags);
+void MmuBootCleanup(void);
 
 
 

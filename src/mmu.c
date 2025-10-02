@@ -84,3 +84,27 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     ISB();
 }
 
+
+//
+// -- perform cleanup of the MMU from the boot loader
+//    -----------------------------------------------
+void MmuBootCleanup(void)
+{
+    // -- disable TTBR0
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000010100101;
+    WriteTCR_EL1(tcr);
+
+    // -- clear the Starting address
+    WriteTTBR0_EL1(0);
+
+
+    // -- The 64K block at address 0x00000 to 0x30000 can now be freed
+    pfn_t pfn;
+
+    pfn.pfn = 0x00000;
+    PmmFree(pfn, 6);
+}
+
+
