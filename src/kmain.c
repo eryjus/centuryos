@@ -83,6 +83,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     while (!cpu[3].online) {}
 
+    // -- complete the late initialization
+    MmuBootCleanup();
+
     while (1) {
 //        UartPutC(UartGetC());
     }
@@ -102,6 +105,16 @@ void Core1Main(void)
     IpiInit();
     EnableIrq();
     EnableFiq();
+
+    // -- disable TTBR0
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000010100101;
+    WriteTCR_EL1(tcr);
+
+    // -- clear the Starting address
+    WriteTTBR0_EL1(0);
+
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
@@ -124,6 +137,16 @@ void Core2Main(void)
     EnableIrq();
     EnableFiq();
 
+    // -- disable TTBR0
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000010100101;
+    WriteTCR_EL1(tcr);
+
+    // -- clear the Starting address
+    WriteTTBR0_EL1(0);
+
+
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
 
@@ -144,6 +167,16 @@ void Core3Main(void)
     IpiInit();
     EnableIrq();
     EnableFiq();
+
+    // -- disable TTBR0
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000010100101;
+    WriteTCR_EL1(tcr);
+
+    // -- clear the Starting address
+    WriteTTBR0_EL1(0);
+
 
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;

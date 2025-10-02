@@ -195,6 +195,7 @@ void DebugHelp(void)
     kprintf("ping            -- ping a CPU to make sure it is responding\n");
     kprintf("page            -- output the page tables for a given address\n");
     kprintf("core            -- set the core number for peeking\n");
+    kprintf("dump            -- dump 4k of memory (physical or virtual)\n");
     kprintf("pmm             -- query the PMM\n");
 }
 
