@@ -42,3 +42,12 @@ inline uint64_t MmuL3Offset(addr64_t addr) { return (addr >> (12)) & 511; }
 #define BASE_LINEAR_VIRT_ADDR 0xffffffe800000000
 inline void *VirtualToPhysical(void *a) { return (a - BASE_LINEAR_VIRT_ADDR); }
 inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
+
+
+
+//
+// -- helper functions for debugging
+//    ------------------------------
+void MmuPrintKernelMapping(addr64_t addr);
+
+
