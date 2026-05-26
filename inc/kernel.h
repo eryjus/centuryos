@@ -55,3 +55,10 @@ void *memcpy(void *dest_str, const void * src_str, size_t n);
 int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist);
 int snprintf(char *buf, size_t n, const char *fmt, ...);
 
+
+
+
+#define DEBUGGER_MEM_0      0xffffffff00800000
+#define DEBUGGER_MEM_1      0xffffffff00802000
+#define DEBUGGER_MEM_2      0xffffffff00804000
+#define DEBUGGER_MEM_3      0xffffffff00806000

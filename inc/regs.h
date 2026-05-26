@@ -60,6 +60,10 @@ inline uint64_t ReadTPIDR_EL1(void) {
 inline uint64_t ReadTTBR0_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, TTBR0_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadVBAR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, VBAR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
+
 inline int GetCpuCore(void) { return ((struct PerCpuData_t *)ReadTPIDR_EL1())->coreId; }
 
 

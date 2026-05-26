@@ -30,11 +30,6 @@ int core = 0;
 #define MATCH(s) (strcmp(debugToken, (s)) == 0)
 
 
-#define DEBUGGER_MEM_0      0xffffffff00800000
-#define DEBUGGER_MEM_1      0xffffffff00802000
-#define DEBUGGER_MEM_2      0xffffffff00804000
-#define DEBUGGER_MEM_3      0xffffffff00806000
-
 
 
 //
@@ -442,10 +437,23 @@ void Debugger(void)
 {
     kprintf("Century-OS Integeated Debugger\n");
 
-    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+
+//    PmmPrintStat();
+
+//
+// -- The following cause core 1 to lock up for some reason
+//    -----------------------------------------------------
+//    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+//    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+//    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+//    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+
+//PmmPrintStat();
+
+//MmuPrintKernelMapping(DEBUGGER_MEM_0);
+//MmuPrintKernelMapping(DEBUGGER_MEM_1);
+//MmuPrintKernelMapping(DEBUGGER_MEM_2);
+//MmuPrintKernelMapping(DEBUGGER_MEM_3);
 
     while (true) {
         context = NULL;

@@ -60,6 +60,12 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     TimerInit();
     PmmInit();
     IpiInit();
+
+    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+
     EnableIrq();
     EnableFiq();
 
@@ -86,8 +92,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- complete the late initialization
     MmuBootCleanup();
 
-    while (1) {
-//        UartPutC(UartGetC());
+    while (true) {
+//        DSB_ISHST();
+//        TLBI_ALLE1();
+//        DSB_ISH();
+//        ISB();
     }
 }
 
@@ -119,7 +128,12 @@ void Core1Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
 
-    while (1) {}
+    while (true) {
+//        DSB_ISHST();
+//        TLBI_ALLE1();
+//        DSB_ISH();
+//        ISB();
+    }
 }
 
 
@@ -150,7 +164,12 @@ void Core2Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
 
-    while (1) {}
+    while (true) {
+//        DSB_ISHST();
+//        TLBI_ALLE1();
+//        DSB_ISH();
+//        ISB();
+    }
 }
 
 
@@ -182,6 +201,12 @@ void Core3Main(void)
     cpu[3].online = true;
 
     Debugger();
+    while (true) {
+//        DSB_ISHST();
+//        TLBI_ALLE1();
+//        DSB_ISH();
+//        ISB();
+    }
 }
 
 
