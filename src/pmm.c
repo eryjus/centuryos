@@ -102,7 +102,7 @@ inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.pfn = pa >> 12; return rv
 inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.pfn) << 12; }
 inline PageFrame_t *PfnToPageFrame(pfn_t pfn) {
     if (pfn.pfn >= PMM_MAX_FRAMES && pfn.pfn != UINT32_MAX) {
-        kprintf("ERROR: trying to find buddy %x\n", pfn.pfn);
+        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.pfn, PMM_MAX_FRAMES);
         Halt();
     }
     return &pmm.pageFrames[pfn.pfn];
@@ -244,7 +244,7 @@ static pfn_t PmmAllocFrom(pfn_t *array, int order)
 //    8 = 1M
 //    9 = 2M
 //    ----------------------------------------------------------------------------
-pfn_t PmmAlloc(int order)
+pfn_t PmmAlloc(PmmOrder_t order)
 {
     // -- earlyPmmLoc is an address in physical memory
     extern uint64_t earlyPmmLoc;
@@ -287,11 +287,9 @@ pfn_t PmmAlloc(int order)
 //
 // -- API Function to free a contiguous block of physical memory
 //    ----------------------------------------------------------------------------
-void PmmFree(pfn_t pfn, int order)
+void PmmFree(pfn_t pfn, PmmOrder_t order)
 {
     SpinlockLock(&pmm.lock);
-
-//    pfn.pfn >>= 12;
 
     pfn_t cur_pfn = pfn;
     int cur_order = order;

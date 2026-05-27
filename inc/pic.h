@@ -61,7 +61,15 @@ typedef struct Exception_t {
 typedef enum {
     IPI_PING = 1,
     IPI_PAUSE = 2,
+    IPI_SHOOTDOWN = 3,
 } IpiMessage_t;
+
+
+
+//
+// -- For IPI enabled for all cores -- enabled when startup is complete and then never disabled
+//    -----------------------------------------------------------------------------------------
+extern bool ipiEnabled;
 
 
 
@@ -88,6 +96,7 @@ int IpiSend(int targetCore, uint32_t cmd, void *payload, size_t size);
 void IpiHandle(int core, int sender);
 void IpiAck(int senderCore);
 void IpiWaitForAck(int targetCode);
+void IpiTlbShootdown(int address);
 
 
 

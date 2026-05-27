@@ -18,6 +18,13 @@
 
 
 //
+// -- Flag whether global IPI is enabled (never disabled again)
+//    ---------------------------------------------------------
+bool ipiEnabled = false;
+
+
+
+//
 // -- Initialize the ARM PIC and disable all IRQs
 //    -------------------------------------------
 void ArmPicGlobalInit(void)
@@ -88,23 +95,27 @@ void IpiAck(int sender)
 
 
 
-
 //
 // -- Initialize IPI
 //    --------------
 void IpiInit(void)
 {
-
+    ipiEnabled = true;
 }
+
 
 
 //
 // -- Send an IPI to another core
 //    ---------------------------
-int IpiSend(int targetCore, uint32_t cmd, void */* payload */, size_t /* size */)
+int IpiSend(int targetCore, uint32_t cmd, void *payload, size_t size)
 {
+    if (!ipiEnabled) return -1;
+//    if (payload) memcpy((void *)(DEBUGGER_MEM_0 + (0x2000 * targetCore)), payload, size);
     MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), cmd);
     return 0;
+    payload = payload;
+    size = size;
 }
 
 
@@ -113,6 +124,7 @@ int IpiSend(int targetCore, uint32_t cmd, void */* payload */, size_t /* size */
 //    --------------------------------
 void IpiWaitForAck(int targetCore)
 {
+    if (!ipiEnabled) return;
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(targetCore, GetCpuCore())) != 0) {}
 }
 
@@ -135,6 +147,13 @@ void IpiHandle(int core, int sender)
 
         // -- no need to ack this one
         return;
+
+
+    case IPI_SHOOTDOWN: {
+        addr64_t addr = *(addr64_t *)(DEBUGGER_MEM_0 + (0x2000 * core));
+        kprintf("TLB Shootdown for address %p\n", addr);
+        break;
+    }
 
     default:
         kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));

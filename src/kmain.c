@@ -39,6 +39,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000a00000, 0x3fa00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
@@ -60,14 +64,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     TimerInit();
     PmmInit();
     IpiInit();
-
-    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-
     EnableIrq();
     EnableFiq();
+
 
 
     //---------------------------------------------------------------------------------------------------------------
@@ -93,10 +92,13 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuBootCleanup();
 
     while (true) {
-//        DSB_ISHST();
-//        TLBI_ALLE1();
-//        DSB_ISH();
-//        ISB();
+#if 0
+        const int CNT = 10;
+        int i;
+        pfn_t alloc[CNT];
+        for (i = 0; i < CNT; i ++) alloc[i] = PmmAlloc(ORD_4K);
+        for (i = 0; i < CNT; i ++) PmmFree(alloc[i], ORD_4K);
+#endif
     }
 }
 
@@ -128,12 +130,7 @@ void Core1Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
 
-    while (true) {
-//        DSB_ISHST();
-//        TLBI_ALLE1();
-//        DSB_ISH();
-//        ISB();
-    }
+    while (true) {}
 }
 
 
@@ -164,12 +161,7 @@ void Core2Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
 
-    while (true) {
-//        DSB_ISHST();
-//        TLBI_ALLE1();
-//        DSB_ISH();
-//        ISB();
-    }
+    while (true) {}
 }
 
 
@@ -201,12 +193,7 @@ void Core3Main(void)
     cpu[3].online = true;
 
     Debugger();
-    while (true) {
-//        DSB_ISHST();
-//        TLBI_ALLE1();
-//        DSB_ISH();
-//        ISB();
-    }
+    while (true) {}
 }
 
 

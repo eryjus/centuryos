@@ -437,24 +437,6 @@ void Debugger(void)
 {
     kprintf("Century-OS Integeated Debugger\n");
 
-
-//    PmmPrintStat();
-
-//
-// -- The following cause core 1 to lock up for some reason
-//    -----------------------------------------------------
-//    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-//    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-//    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-//    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-
-//PmmPrintStat();
-
-//MmuPrintKernelMapping(DEBUGGER_MEM_0);
-//MmuPrintKernelMapping(DEBUGGER_MEM_1);
-//MmuPrintKernelMapping(DEBUGGER_MEM_2);
-//MmuPrintKernelMapping(DEBUGGER_MEM_3);
-
     while (true) {
         context = NULL;
         DebugGetToken();
