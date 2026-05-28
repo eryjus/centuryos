@@ -39,10 +39,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000a00000, 0x3fa00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage(DEBUGGER_MEM_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(0).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);

@@ -59,10 +59,47 @@ typedef struct Exception_t {
 // -- These will be the message types that can be sent from other kernels
 //    -------------------------------------------------------------------
 typedef enum {
-    IPI_PING = 1,
+    IPI_DEBUG = 1,
     IPI_PAUSE = 2,
     IPI_SHOOTDOWN = 3,
-} IpiMessage_t;
+    IPI_SCHEDULE = 4,
+} IpiSignal_t;
+
+
+
+//
+// -- This structure (4096 bytes) will be used for basic IPI communication
+//    --------------------------------------------------------------------
+typedef struct {
+    uint64_t command;
+    uint64_t subCmd;
+
+    union {
+        struct {    // -- used to align the structure
+            uint8_t buffer[4096 - 2 * sizeof(uint64_t)];
+        };
+        struct {    // -- Used for Debug data exchange
+
+        };
+        struct {    // -- used for Pause data exchange
+
+        };
+        struct {    // -- used for TLB Shootdown data exchange
+
+        };
+    };
+} IpiComm_t;
+
+
+
+
+//
+//-- These memory locations are for extra IPI communication data
+//   -----------------------------------------------------------
+#define IPI_MEM_TO_0        (IpiComm_t *)0xffffffff00800000
+#define IPI_MEM_TO_1        (IpiComm_t *)0xffffffff00802000
+#define IPI_MEM_TO_2        (IpiComm_t *)0xffffffff00804000
+#define IPI_MEM_TO_3        (IpiComm_t *)0xffffffff00806000
 
 
 

@@ -7,6 +7,7 @@ These are Bugs and TODOs which are being captured in the absense of my Redmine S
 
 
 ### Current
+[ ] Rewrite IPI interrupt code and handling
 
 
 ### Put off for later

@@ -138,11 +138,11 @@ void IpiHandle(int core, int sender)
     uint32_t msg = MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender));
 
     switch (msg) {
-    case IPI_PING:
+    case IPI_DEBUG:
         kprintf("Core %d: Ping from core %d\n", core, sender);
         break;
 
-    case IPI_PAUSE:
+        case IPI_PAUSE:
         while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
 
         // -- no need to ack this one
@@ -150,7 +150,7 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
-        addr64_t addr = *(addr64_t *)(DEBUGGER_MEM_0 + (0x2000 * core));
+        addr64_t addr = *(addr64_t *)(IPI_MEM_TO_0 + (0x2000 * core));
         kprintf("TLB Shootdown for address %p\n", addr);
         break;
     }
