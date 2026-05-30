@@ -20,6 +20,7 @@
 typedef struct Spinlock_t {
     uint32_t lock;
     int core;
+    uint64_t daif;
 } Spinlock_t;
 
 

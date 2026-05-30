@@ -76,6 +76,9 @@ inline uint64_t ReadSP(void) {
 inline uint64_t ReadX29(void) {
     uint64_t rv; __asm__ volatile("mov %0, x29" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadDaif(void) {
+    uint64_t rv; __asm__ volatile("msr daif, %0" : "=r"(rv) :: "memory"); return rv;
+}
 inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
 inline void DisableFiq(void) { __asm__ volatile ("msr daifset, #1" ::: "memory"); }
 inline void EnableIrq(void) { __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
