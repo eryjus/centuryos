@@ -29,7 +29,7 @@ enum {
 //
 // -- This table is made for iterating when required
 //    ----------------------------------------------
-static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
+static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { {0, -1} };
 
 
 
@@ -39,25 +39,29 @@ static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
 Spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 
 
-#if 0
+
 //
 // -- Lock a Spinlock
 //    ---------------
-void SpinlockLock(struct spinlock_t *lock) {
+void SpinlockLock(struct Spinlock_t *lock)
+{
     int exp, des;
+
     do {
         exp = 0;
         des = 1;
     } while (!__atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST));
+
+    lock->core = GetCpuCore();
 }
 
 
 //
 // -- Unlock a spinlock
 //    -----------------
-void SpinlockUnlock(struct spinlock_t *lock)
+void SpinlockUnlock(struct Spinlock_t *lock)
 {
+    lock->core = 0;
     lock->lock = 0;
 }
 
-#endif

@@ -252,7 +252,7 @@ void DebugPing(void)
                 return;
             }
 
-            IpiSend(target, IPI_DEBUG, 0, 0);
+            IpiSend(target, IPI_DEBUG, 0, 0,0);
             IpiWaitForAck(target);
 
             return;

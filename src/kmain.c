@@ -93,13 +93,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuBootCleanup();
 
     while (true) {
-#if 0
-        const int CNT = 10;
-        int i;
-        pfn_t alloc[CNT];
-        for (i = 0; i < CNT; i ++) alloc[i] = PmmAlloc(ORD_4K);
-        for (i = 0; i < CNT; i ++) PmmFree(alloc[i], ORD_4K);
-#endif
+        IpiSend(1, IPI_DEBUG, 0, 0, 0);
+        IpiSend(2, IPI_DEBUG, 0, 0, 0);
+        IpiSend(3, IPI_DEBUG, 0, 0, 0);
+
+        for (int i = 0; i < 100000000; i ++) {}
     }
 }
 

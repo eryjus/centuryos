@@ -25,6 +25,18 @@ bool ipiEnabled = false;
 
 
 //
+// -- IPI Communication Table
+//    -----------------------
+IpiComm_t *ipiToCore[4] = {
+    IPI_MEM_TO_0,
+    IPI_MEM_TO_1,
+    IPI_MEM_TO_2,
+    IPI_MEM_TO_3,
+};
+
+
+
+//
 // -- Initialize the ARM PIC and disable all IRQs
 //    -------------------------------------------
 void ArmPicGlobalInit(void)
@@ -100,6 +112,11 @@ void IpiAck(int sender)
 //    --------------
 void IpiInit(void)
 {
+    IpiAck(0);
+    IpiAck(1);
+    IpiAck(2);
+    IpiAck(3);
+
     ipiEnabled = true;
 }
 
@@ -108,14 +125,17 @@ void IpiInit(void)
 //
 // -- Send an IPI to another core
 //    ---------------------------
-int IpiSend(int targetCore, uint32_t cmd, void *payload, size_t size)
+int IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
 {
     if (!ipiEnabled) return -1;
-//    if (payload) memcpy((void *)(DEBUGGER_MEM_0 + (0x2000 * targetCore)), payload, size);
-    MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), cmd);
+
+    IpiComm_t *tgt = ipiToCore[targetCore];
+    tgt->command = cmd;
+    tgt->subCmd = sub;
+    if (payload) memcpy(tgt->buffer, payload->buffer, sizeof(tgt->buffer));
+    MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), msg);
+
     return 0;
-    payload = payload;
-    size = size;
 }
 
 
@@ -132,35 +152,44 @@ void IpiWaitForAck(int targetCore)
 
 //
 // -- Handler for any IPIs
+
 //    --------------------
 void IpiHandle(int core, int sender)
 {
+    //
+    // -- NOTE!!: Be very cautious of the use of anything that requires a lock
+    //    I'm particularly speaking of kprintf()
+    //    --------------------------------------------------------------------
+    cpu[GetCpuCore()].context = CPU_INTERRUPT;
+
     uint32_t msg = MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender));
 
     switch (msg) {
     case IPI_DEBUG:
-        kprintf("Core %d: Ping from core %d\n", core, sender);
+//        kprintf("Core %d: Ping from core %d\n", core, sender);
         break;
 
         case IPI_PAUSE:
         while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
 
         // -- no need to ack this one
+        cpu[GetCpuCore()].context = CPU_NORMAL;
         return;
 
 
     case IPI_SHOOTDOWN: {
-        addr64_t addr = *(addr64_t *)(IPI_MEM_TO_0 + (0x2000 * core));
-        kprintf("TLB Shootdown for address %p\n", addr);
+//        addr64_t addr = ipiToCore[GetCpuCore()]->command;
+//        kprintf("TLB Shootdown for address %p\n", addr);
         break;
     }
 
     default:
-        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+//        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
         break;
     }
 
     IpiAck(sender);
+    cpu[GetCpuCore()].context = CPU_NORMAL;
 }
 
 

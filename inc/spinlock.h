@@ -19,6 +19,7 @@
 //    ------------------
 typedef struct Spinlock_t {
     uint32_t lock;
+    int core;
 } Spinlock_t;
 
 

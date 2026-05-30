@@ -100,6 +100,7 @@ typedef struct {
 #define IPI_MEM_TO_1        (IpiComm_t *)0xffffffff00802000
 #define IPI_MEM_TO_2        (IpiComm_t *)0xffffffff00804000
 #define IPI_MEM_TO_3        (IpiComm_t *)0xffffffff00806000
+extern IpiComm_t *ipiToCore[4];
 
 
 
@@ -129,11 +130,10 @@ void TimerInit(void);
 // -- Handle Inter-Processor Interrupts (IPI)
 //    ---------------------------------------
 void IpiInit(void);
-int IpiSend(int targetCore, uint32_t cmd, void *payload, size_t size);
+int IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload);
 void IpiHandle(int core, int sender);
 void IpiAck(int senderCore);
 void IpiWaitForAck(int targetCode);
-void IpiTlbShootdown(int address);
 
 
 

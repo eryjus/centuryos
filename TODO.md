@@ -7,7 +7,8 @@ These are Bugs and TODOs which are being captured in the absense of my Redmine S
 
 
 ### Current
-[ ] Rewrite IPI interrupt code and handling
+[ ] If a lock is held by the current CPU and the context is an interrupt, no need to obtain another lock
+[ ] Update the UART to have an output buffer and dedicate a core to sending data from the buffer to the UART
 
 
 ### Put off for later
@@ -19,5 +20,11 @@ These are Bugs and TODOs which are being captured in the absense of my Redmine S
 [X] VBAR_EL1 is in the lower memory, not the upper memory.
 [X] Debugger is blocking core 1
 [X] ping is not working (core 1)
+[X] Rewrite IPI interrupt code and handling
+
+
+---
+
+
 
 

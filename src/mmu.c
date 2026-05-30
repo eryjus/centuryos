@@ -55,10 +55,10 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 
     int core = cpu->coreId;
 
-    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
+    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
 }
 
 
@@ -92,11 +92,12 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 
     int core = cpu->coreId;
 
-    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
-    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, &addr, sizeof(addr64_t));
+    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
 }
+
 
 
 //
