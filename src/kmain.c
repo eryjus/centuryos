@@ -65,6 +65,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     TimerInit();
     PmmInit();
     IpiInit();
+    HeapInit();
     EnableIrq();
     EnableFiq();
 

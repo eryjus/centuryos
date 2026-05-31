@@ -36,6 +36,35 @@
 #include "ansi.h"
 #include "debugger.h"
 #include "error.h"
+#include "heap.h"
+
+
+
+//
+// -- Some compiler hints
+//    -------------------
+#define likely(x)       __builtin_expect((x),1)
+#define unlikely(x)     __builtin_expect((x),0)
+
+
+
+//
+// -- assertions to help with trapping errors
+//    ---------------------------------------
+bool AssertFailure(const char *expr, const char *msg, const char *file, int line);
+
+
+#ifdef assert
+#   undef assert
+#endif
+
+#if RELEASE == 1
+#   define assert(e) true
+#   define assert_msg(e,m) true
+#else
+#   define assert(e) (likely((e)) ? true : AssertFailure(#e, NULL, __FILE__, __LINE__))
+#   define assert_msg(e,m) (likely((e)) ? true : AssertFailure(#e, (m), __FILE__, __LINE__))
+#endif
 
 
 
@@ -44,6 +73,17 @@
 //    -------------------
 #define INT_FRQ         1000
 #define INT_DIVISOR     (62500000 / INT_FRQ)
+
+
+
+//
+// -- Some configuration constants
+//    ----------------------------
+#define MMU_HEAP_START      0xffffffc000000000
+#define FRAME_BUFFER_VADDR  0xffffffc000010000
+
+#define BYTE_ALIGNMENT      4
+#define PAGE_SIZE           4096
 
 
 
