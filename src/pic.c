@@ -90,10 +90,23 @@ void TimerInit(void)
 {
     WriteCntpCtl_EL0(0);
     WriteCntpCval_EL0(-1);
-    WriteCntpTval_EL0(1000000);
+    WriteCntpTval_EL0(INT_DIVISOR);
     WriteCntpCtl_EL0(1);
+
+    if (GetCpuCore() == 0) kprintf("Interrupt clock frequency %ld\n", ReadCntFreq_EL0() / INT_DIVISOR);
 }
 
+
+
+//
+// -- Delay for some milliseconds
+//    ---------------------------
+void DelayMs(int ms)
+{
+    uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
+
+    while (ReadCntpCt_EL0() < target) {}
+}
 
 
 
@@ -169,7 +182,7 @@ void IpiHandle(int core, int sender)
 //        kprintf("Core %d: Ping from core %d\n", core, sender);
         break;
 
-        case IPI_PAUSE:
+    case IPI_PAUSE:
         while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
 
         // -- no need to ack this one
@@ -178,13 +191,13 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
-//        addr64_t addr = ipiToCore[GetCpuCore()]->command;
-//        kprintf("TLB Shootdown for address %p\n", addr);
+        addr64_t addr = ipiToCore[GetCpuCore()]->command;
+        kprintf("TLB Shootdown for address %p\n", addr);
         break;
     }
 
     default:
-//        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
         break;
     }
 

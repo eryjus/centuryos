@@ -40,6 +40,14 @@
 
 
 //
+// -- Interrupt Frequency
+//    -------------------
+#define INT_FRQ         1000
+#define INT_DIVISOR     (62500000 / INT_FRQ)
+
+
+
+//
 // -- Halt the cpu
 //    ------------
 void Halt(void) __attribute__((noreturn));

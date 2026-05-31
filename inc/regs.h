@@ -33,6 +33,12 @@ inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a
 inline uint32_t ReadCntFreq_EL0(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CNTFRQ_EL0" : "=r"(rv) :: "memory"); return (uint32_t)rv;
 }
+inline uint64_t ReadCntpCtl_EL0(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, CNTP_CTL_EL0" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadCntpCt_EL0(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, CNTPCT_EL0" : "=r"(rv) :: "memory"); return rv;
+}
 inline uint64_t ReadCurrentEL(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CurrentEL" : "=r"(rv) :: "memory"); return rv;
 }

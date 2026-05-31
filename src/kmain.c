@@ -93,11 +93,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuBootCleanup();
 
     while (true) {
-        IpiSend(1, IPI_DEBUG, 0, 0, 0);
-        IpiSend(2, IPI_DEBUG, 0, 0, 0);
-        IpiSend(3, IPI_DEBUG, 0, 0, 0);
+        kprintf("The current counter is %ld\n", ReadCntpCt_EL0() / INT_DIVISOR);
 
-        for (int i = 0; i < 100000000; i ++) {}
+        DelayMs(1000);
     }
 }
 

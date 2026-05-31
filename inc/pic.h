@@ -123,6 +123,7 @@ void ArmPicPerCoreInit(int core);
 // -- Initialize the Timer to get per-core interrupts
 //    -----------------------------------------------
 void TimerInit(void);
+void DelayMs(int ms);
 
 
 
