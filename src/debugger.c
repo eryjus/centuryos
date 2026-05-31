@@ -252,8 +252,18 @@ void DebugPing(void)
                 return;
             }
 
-            IpiSend(target, IPI_DEBUG, 0, 0,0);
-            IpiWaitForAck(target);
+            IpiSend(target, IPI_DEBUG, DBG_PING, 0, 0);
+
+            for (int i = 0; i < 10; i ++) {
+                if (!IpiWaitForAck(target, 100)) {
+                    kprintf("Response from core %d received within %d ms\n", target, i * 100);
+                    return;
+                } else {
+                    kprintf("%d ms: No response from core %d\n", i * 100, target);
+                }
+            }
+
+            kprintf("No Response from core %d\n", target);
 
             return;
         } else {

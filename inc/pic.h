@@ -131,10 +131,10 @@ void DelayMs(int ms);
 // -- Handle Inter-Processor Interrupts (IPI)
 //    ---------------------------------------
 void IpiInit(void);
-int IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload);
+IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload);
 void IpiHandle(int core, int sender);
 void IpiAck(int senderCore);
-void IpiWaitForAck(int targetCode);
+int IpiWaitForAck(int targetCore, int timeout);
 
 
 

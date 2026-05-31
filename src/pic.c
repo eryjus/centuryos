@@ -138,9 +138,9 @@ void IpiInit(void)
 //
 // -- Send an IPI to another core
 //    ---------------------------
-int IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
+IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
 {
-    if (!ipiEnabled) return -1;
+    if (!ipiEnabled) return (IpiComm_t *)(-1);
 
     IpiComm_t *tgt = ipiToCore[targetCore];
     tgt->command = cmd;
@@ -148,17 +148,27 @@ int IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t 
     if (payload) memcpy(tgt->buffer, payload->buffer, sizeof(tgt->buffer));
     MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), msg);
 
-    return 0;
+    return tgt;
 }
+
 
 
 //
 // -- Wait for the core to Ack the IPI
 //    --------------------------------
-void IpiWaitForAck(int targetCore)
+int IpiWaitForAck(int targetCore, int timeout)
 {
-    if (!ipiEnabled) return;
-    while (MmioRead32(ARM_CORE_MBOX_RD_CLR(targetCore, GetCpuCore())) != 0) {}
+    if (!ipiEnabled) return -1;
+
+    uint64_t target = (timeout * INT_DIVISOR) + ReadCntpCt_EL0();
+
+    while (ReadCntpCt_EL0() < target) {
+        if (MmioRead32(ARM_CORE_MBOX_RD_CLR(targetCore, GetCpuCore())) == 0) {
+            return 0;
+        }
+    }
+
+    return -1;
 }
 
 
