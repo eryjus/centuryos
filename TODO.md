@@ -8,6 +8,7 @@ These are Bugs and TODOs which are being captured in the absense of my Redmine S
 
 ### Current
 [ ] Update the UART to have an output buffer and dedicate a core to sending data from the buffer to the UART
+[X] CRITICAL: Change the AP startup not to use `EarlyPmmAlloc()`.
 
 
 
@@ -29,7 +30,6 @@ These are Bugs and TODOs which are being captured in the absense of my Redmine S
 
 
 ---
-
 
 
 

@@ -22,6 +22,8 @@
 #include <stdbool.h>
 
 
+#define DEBUG_HEAP 1
+
 
 #include "types.h"
 #include "driver.h"

@@ -201,8 +201,15 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
+        kprintf("TLB Shootdown\n");
         addr64_t addr = ipiToCore[GetCpuCore()]->command;
         kprintf("TLB Shootdown for address %p\n", addr);
+
+        DSB_ISHST();
+        TLBI_VAELIS(addr);
+        DSB_ISH();
+        ISB();
+
         break;
     }
 

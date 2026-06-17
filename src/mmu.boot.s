@@ -45,6 +45,9 @@
     .globl      EarlyMapPage
     .globl      EarlyPmmAlloc
     .globl      earlyPmmLoc
+    .globl      stack1
+    .globl      stack2
+    .globl      stack3
 
     .equ        FRAME, 0x1000
 
@@ -213,6 +216,18 @@ earlyPmmLoc:
 // -- This variable keeps track of the TTBR1 tables
 //    ---------------------------------------------
 ttbr1Value:
+    .quad       0
+
+
+
+//
+// -- The variables to keep track of individual core stacks
+//    -----------------------------------------------------
+stack1:
+    .quad       0
+stack2:
+    .quad       0
+stack3:
     .quad       0
 
 
@@ -721,7 +736,7 @@ l1Entry:
 //
 // -- Each stack is going to be 16K in size.  Each stack will have a guard page before and after
 //    the stack. Therefore, the actual working size of the stack will be 8K.  This aligns with the
-//    Linux kernel stack size (from what I am told from Google, to take that with a grain of salt).
+//    Linux kernel stack size (from what I am told from Google, so take that with a grain of salt).
 //
 //    Stacks are located at 0xffff_ff90_0000_0000 and are 0x4000 long each.  There can be 67108864
 //    kernel stacks.  Excessive, I know.
@@ -745,7 +760,6 @@ EarlyMapStack:
 
     bl      EarlyPmmAlloc               // get another new frame
     mov     x3, x0                      // save this for later
-
     lsl     x0, x0, #14                 // convert to 16K stack address
     adr     x2, stackBase               // get the address of the stack base
     ldr     x2, [x2]                    // .. and load the value

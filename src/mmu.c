@@ -108,7 +108,7 @@ void MmuBootCleanup(void)
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
     tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
+    tcr |= 0b0000000000100000;
     WriteTCR_EL1(tcr);
 
     // -- clear the Starting address

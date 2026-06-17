@@ -51,6 +51,9 @@ inline uint64_t ReadESR_EL1(void) {
 inline uint64_t ReadFAR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, FAR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadMAIR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, MAIR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
 inline uint64_t ReadMPIDR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, MPIDR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
@@ -65,6 +68,9 @@ inline uint64_t ReadTPIDR_EL1(void) {
 }
 inline uint64_t ReadTTBR0_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, TTBR0_EL1" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadTTBR1_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, TTBR1_EL1" : "=r"(rv) :: "memory"); return rv;
 }
 inline uint64_t ReadVBAR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, VBAR_EL1" : "=r"(rv) :: "memory"); return rv;
@@ -118,6 +124,9 @@ inline void WriteTPIDR_EL1(uint64_t v) {
 }
 inline void WriteTTBR0_EL1(uint64_t v) {
     __asm__ volatile("msr TTBR0_EL1, %0" :: "r"(v));
+}
+inline void WriteTTBR1_EL1(uint64_t v) {
+    __asm__ volatile("msr TTBR1_EL1, %0" :: "r"(v));
 }
 
 

@@ -192,6 +192,8 @@ void DebugHelp(void)
     kprintf("core            -- set the core number for peeking\n");
     kprintf("dump            -- dump 4k of memory (physical or virtual)\n");
     kprintf("pmm             -- query the PMM\n");
+    kprintf("heap            -- query the heap\n");
+    kprintf("mmu             -- query mmu registers\n");
 }
 
 
@@ -309,6 +311,11 @@ void DebugPage(void)
             kprintf("The address %p is before the kernel start of %p\n", addr, kernelStart);
             return;
         }
+
+        __asm__ volatile("dsb ishst\n"
+                         "tlbi vmalle1is\n"
+                         "dsb ish\n"
+                         "isb"                  ::: "memory");
 
         MmuPrintKernelMapping(addr);
 
@@ -441,6 +448,98 @@ void DebugQueryPmm(void)
 
 
 //
+// -- query the status of the kernel heap
+//    -----------------------------------
+void DebugHeap(void)
+{
+    context = "heap";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the status of the kernel heap\n");
+            kprintf("   stat\n");
+
+            continue;
+        }
+
+        if (MATCH("stat")) {
+            kprintf("Check the health of the Heap (no response is clean)\n");
+            HeapCheckHealth();
+            return;
+        }
+    }
+}
+
+
+
+
+//
+// -- query the status of the mmu registers
+//    -------------------------------------
+void DebugMmu(void)
+{
+    context = "mmu";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the status of the mmy registers\n");
+            kprintf("   TTBRL0_EL1\n");
+            kprintf("   TTBRL1_EL1\n");
+            kprintf("   TCR_EL1\n");
+            kprintf("   MAIR_EL1\n");
+
+            continue;
+        }
+
+        if (MATCH("ttbr0_el1")) {
+            kprintf("TTBR0_el1: %p\n", ReadTTBR0_EL1());
+            continue;
+        }
+
+        if (MATCH("ttbr1_el1")) {
+            kprintf("TTBR1_el1: %p\n", ReadTTBR1_EL1());
+            continue;
+        }
+
+        if (MATCH("tcr_el1")) {
+            uint64_t tcr = ReadTCR_EL1();
+            kprintf("TCR_EL1: %p\n", tcr);
+            kprintf("  IPS (2:0): 0x%x\n", (tcr >> 32) & 0b111);
+            kprintf("  TG1 (1:0): 0x%x\n", (tcr >> 30) & 0b11);
+            kprintf("  SH1 (1:0): 0x%x\n", (tcr >> 28) & 0b11);
+            kprintf("  ORGN1 (1:0): 0x%x\n", (tcr >> 26) & 0b11);
+            kprintf("  IRGN1 (1:0): 0x%x\n", (tcr >> 24) & 0b11);
+            kprintf("  EPD1 (0): 0x%x\n", (tcr >> 23) & 0b1);
+            kprintf("  A1 (0): 0x%x\n", (tcr >> 22) & 0b1);
+            kprintf("  T1SZ (5:0): 0x%x\n", (tcr >> 16) & 0b111111);
+            kprintf("  TG0 (1:0): 0x%x\n", (tcr >> 14) & 0b11);
+            kprintf("  SH0 (1:0): 0x%x\n", (tcr >> 12) & 0b11);
+            kprintf("  ORGN0 (1:0): 0x%x\n", (tcr >> 10) & 0b11);
+            kprintf("  IRGN0 (1:0): 0x%x\n", (tcr >> 8) & 0b11);
+            kprintf("  EPD0 (1:0): 0x%x\n", (tcr >> 7) & 0b1);
+            kprintf("  T0SZ (5:0): 0x%x\n", (tcr >> 0) & 0b111111);
+            continue;
+        }
+
+        if (MATCH("mair_el1")) {
+            kprintf("MAIR_EL1: %p\n", ReadMAIR_EL1());
+            continue;
+        }
+    }
+}
+
+
+
+
+//
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
 void Debugger(void)
@@ -459,6 +558,8 @@ void Debugger(void)
         else if (MATCH("core"))         DebugSetCore();
         else if (MATCH("dump"))         DebugDumpMem();
         else if (MATCH("pmm"))          DebugQueryPmm();
+        else if (MATCH("heap"))         DebugHeap();
+        else if (MATCH("mmu"))          DebugMmu();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

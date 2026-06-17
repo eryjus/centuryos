@@ -172,12 +172,26 @@ noLongerHeld:
 // re-read the current EL for debugging in kernel_main
 //-------------------------------------------------------------------------------------------------------------------
 
-
     mov     x0, xzr                     // this is stack 0
     bl      EarlyMapStack               // get a stack and have it mapped
     mov     sp, x0
 
-    mrs     x1, CurrentEL               // Read CurrentEL into x0
+    mov     x0, #1                      // this is stack 1, for core 1
+    bl      EarlyMapStack               // get a mapped stack
+    adr     x1, stack1                  // get the location to store the core 1 stack
+    str     x0, [x1]                    // save the stack for core 1
+
+    mov     x0, #2                      // this is stack 2, for core 2
+    bl      EarlyMapStack               // get a mapped stack
+    adr     x1, stack2                  // get the location to store the core 2 stack
+    str     x0, [x1]                    // save the stack for core 2
+
+    mov     x0, #3                      // this is stack 3, for core 3
+    bl      EarlyMapStack               // get a mapped stack
+    adr     x1, stack3                  // get the location to store the core 3 stack
+    str     x0, [x1]                    // save the stack for core 3
+
+    mrs     x1, CurrentEL               // Read CurrentEL into x1
     ubfx    x1, x1, #2, #2              // Extract bits [3:2] to get EL (0, 1, 2, or 3)
 
     // -- jump to C code, should not return
@@ -217,8 +231,8 @@ Core1:
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    mov     x0, x24                     // use the core number for the stack number
-    bl      EarlyMapStack               // allocate the stack
+    adr     x1, stack1                  // get the stack for core 1
+    ldr     x0, [x1]                    // use the core number for the stack number
     mov     sp, x0                      // and set the stack
 
     b       Core1Main                   // jmp to the main entry point for this core
@@ -244,8 +258,8 @@ Core2:
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    mov     x0, x24                     // use the core number for the stack number
-    bl      EarlyMapStack               // allocate the stack
+    adr     x1, stack2                  // get the stack for core 2
+    ldr     x0, [x1]                    // use the core number for the stack number
     mov     sp, x0                      // and set the stack
 
     b       Core2Main                   // jmp to the main entry point for this core
@@ -271,8 +285,8 @@ Core3:
     bl      EnableMMU                   // Enable the MMU here
     bl      ConfigMMU1                  // configure MMU TTBR1
 
-    mov     x0, x24                     // use the core number for the stack number
-    bl      EarlyMapStack               // allocate the stack
+    adr     x1, stack3                  // get the stack for core 3
+    ldr     x0, [x1]                    // use the core number for the stack number
     mov     sp, x0                      // and set the stack
 
     b       Core3Main                   // jmp to the main entry point for this core
@@ -561,7 +575,7 @@ ConfigMMU:
     orr     x1, x1, x2
 
 
-    mov     x2, #(32 << 0)              // T0SZ: 32: 1GB address space
+    mov     x2, #(32 << 0)              // T0SZ: (64-32) 32: 1GB address space
     orr     x1, x1, x2
 
     mov     x2, #(0 << 7)               // EPD0: Enable TTBR0_EL1

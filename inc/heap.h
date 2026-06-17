@@ -55,25 +55,6 @@
 #pragma once
 
 
-#define DEBUG_HEAP 1
-
-//
-// -- Set DEBUG_HEAP to 1 to enable debugging
-//    ---------------------------------------
-#if RELEASE == 1
-#   if defined(DEBUG_HEAP)
-#       undef DEBUG_HEAP
-#   endif
-#endif
-
-#if !defined(DEBUG_HEAP)
-#   define DEBUG_HEAP 0
-#else
-#   if DEBUG_HEAP != 0
-#       undef DEBUG_HEAP
-#       define DEBUG_HEAP 1
-#   endif
-#endif
 
 
 //
@@ -84,7 +65,7 @@
 #define HEAP_CHECK(x)           (((x) & 0xfffffffe) == HEAP_MAGIC)
 #define MIN_HOLE_SIZE           (sizeof(KHeapHeader_t) + sizeof(KHeapHeader_t) + HEAP_SMALLEST)
 
-#define HEAP_MIN_SIZE           0x00010000
+#define HEAP_MIN_SIZE           0x00001000
 #define HEAP_SIZE_INCR          HEAP_MIN_SIZE
 #define ORDERED_LIST_STATIC     (1024)
 

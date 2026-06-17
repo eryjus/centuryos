@@ -22,7 +22,7 @@
 // -- This is how much of the heap we will allocate at compile time.  This will really be frames that will be moved
 //    during initialization.  This is 64K.
 //    -------------------------------------------------------------------------------------------------------------
-#define INITIAL_HEAP        (4096*16)
+#define INITIAL_HEAP        (4096)
 
 
 
@@ -636,6 +636,9 @@ void HeapInit(void)
     addr64_t vAddr = heapStart;
     addr64_t vLimit = vAddr + INITIAL_HEAP;
 
+    kprintf("Heap Start Address: %p\n", vAddr);
+    kprintf("Heap End Address  : %p\n", vLimit);
+
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
         MmuMapPage(vAddr, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     }
@@ -676,6 +679,9 @@ void HeapInit(void)
     kprintf("  Heap Start Location: %p\n", kHeap->strAddr);
     kprintf("  Current Heap Size..: %p\n", fixedList[0].size);
     kprintf("  Heap End Location..: %p\n", kHeap->endAddr);
+    kprintf("  Heap Max Size......: %p\n", kHeap->maxAddr - kHeap->strAddr);
+
+    HeapCheckHealth();
 #endif
 }
 
