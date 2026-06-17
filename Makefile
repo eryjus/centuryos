@@ -60,7 +60,7 @@ rpi3b: init
 ##    -----------------------------------------
 .PHONY: run
 run: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.img
 
 
 
@@ -69,6 +69,16 @@ run: rpi3b
 ##    -----------------------------------------------
 .PHONY: log
 log: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,guest_errors,strace,nochain,cpu,int,exec -kernel bin/kernel8.elf
+	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec,page -kernel bin/kernel8.img
+
+
+
+
+##
+## -- Set up QEMU for a GDB session
+##    -----------------------------
+.PHONY: debug
+debug: rpi3b
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s -S
 
 

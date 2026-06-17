@@ -1,0 +1,226 @@
+//===================================================================================================================
+//
+//  pic.c -- This file handles the functions for BCM283x Programmer Interrupt Controller (PIC)
+//
+//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//
+// -----------------------------------------------------------------------------------------------------------------
+//
+//     Date      Tracker  Version  Pgmr  Description
+//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
+//  2025-Aug-16    R10     0.0.0   ADCL  Initial version
+//
+//===================================================================================================================
+
+
+#include "kernel.h"
+
+
+
+//
+// -- Flag whether global IPI is enabled (never disabled again)
+//    ---------------------------------------------------------
+bool ipiEnabled = false;
+
+
+
+//
+// -- IPI Communication Table
+//    -----------------------
+IpiComm_t *ipiToCore[4] = {
+    IPI_MEM_TO_0,
+    IPI_MEM_TO_1,
+    IPI_MEM_TO_2,
+    IPI_MEM_TO_3,
+};
+
+
+
+//
+// -- Initialize the ARM PIC and disable all IRQs
+//    -------------------------------------------
+void ArmPicGlobalInit(void)
+{
+    MmioWrite32(IRQ_FIQ_CONTROL, 0);            // Disable FIQ
+    MmioWrite32(ARM_LOCAL_TIMER_CTL_STS, 0);    // disable local timer
+
+    MmioWrite32(IRQ_DISABLE1, 0xffffffff);      // disable all interrupts
+    MmioWrite32(IRQ_DISABLE2, 0xffffffff);
+    MmioWrite32(IRQ_DISABLE_BASIC, 0xffffffff);
+
+    MmioWrite32(ARM_CORE0_MBOX_RD_CLR(0), 0xffffffff);
+    MmioWrite32(ARM_CORE0_MBOX_RD_CLR(1), 0xffffffff);
+    MmioWrite32(ARM_CORE0_MBOX_RD_CLR(2), 0xffffffff);
+    MmioWrite32(ARM_CORE0_MBOX_RD_CLR(3), 0xffffffff);
+    MmioWrite32(ARM_CORE1_MBOX_RD_CLR(0), 0xffffffff);
+    MmioWrite32(ARM_CORE1_MBOX_RD_CLR(1), 0xffffffff);
+    MmioWrite32(ARM_CORE1_MBOX_RD_CLR(2), 0xffffffff);
+    MmioWrite32(ARM_CORE1_MBOX_RD_CLR(3), 0xffffffff);
+    MmioWrite32(ARM_CORE2_MBOX_RD_CLR(0), 0xffffffff);
+    MmioWrite32(ARM_CORE2_MBOX_RD_CLR(1), 0xffffffff);
+    MmioWrite32(ARM_CORE2_MBOX_RD_CLR(2), 0xffffffff);
+    MmioWrite32(ARM_CORE2_MBOX_RD_CLR(3), 0xffffffff);
+    MmioWrite32(ARM_CORE3_MBOX_RD_CLR(0), 0xffffffff);
+    MmioWrite32(ARM_CORE3_MBOX_RD_CLR(1), 0xffffffff);
+    MmioWrite32(ARM_CORE3_MBOX_RD_CLR(2), 0xffffffff);
+    MmioWrite32(ARM_CORE3_MBOX_RD_CLR(3), 0xffffffff);
+}
+
+
+
+//
+// -- Initialize the per-core ARM PIC values
+//    --------------------------------------
+void ArmPicPerCoreInit(int core)
+{
+    uint32_t intCtrl = (0xf & ~(1 << core)) | ((0xf & (1 << core)) << 4);
+
+    MmioWrite32(ARM_CORE_TIMER_INT_CTL(core), 0x00000002);      // Select as IRQ for core
+    MmioWrite32(ARM_CORE_MBOX_INT_CTL(core), intCtrl);          // select IRQ handling for IPI
+    MmioWrite32(ARM_CORE_IRQ_SOURCE(core), 0x00000002);         // select IRQ Source for the timer
+    MmioWrite32(ARM_CORE_FIQ_SOURCE(core), 1 << (core + 4));    // FIQ for self-mailbox goes to FIQ
+}
+
+
+
+//
+// -- Initialize the Timer
+//    --------------------
+void TimerInit(void)
+{
+    WriteCntpCtl_EL0(0);
+    WriteCntpCval_EL0(-1);
+    WriteCntpTval_EL0(INT_DIVISOR);
+    WriteCntpCtl_EL0(1);
+
+    if (GetCpuCore() == 0) kprintf("Interrupt clock frequency %ld\n", ReadCntFreq_EL0() / INT_DIVISOR);
+}
+
+
+
+//
+// -- Delay for some milliseconds
+//    ---------------------------
+void DelayMs(int ms)
+{
+    uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
+
+    while (ReadCntpCt_EL0() < target) {}
+}
+
+
+
+//
+// -- Acknowledge an IPI by clearing the mailbox
+//    ------------------------------------------
+void IpiAck(int sender)
+{
+    MmioWrite32(ARM_CORE_MBOX_RD_CLR(GetCpuCore(), sender), 0xffffffff);
+}
+
+
+
+//
+// -- Initialize IPI
+//    --------------
+void IpiInit(void)
+{
+    IpiAck(0);
+    IpiAck(1);
+    IpiAck(2);
+    IpiAck(3);
+
+    ipiEnabled = true;
+}
+
+
+
+//
+// -- Send an IPI to another core
+//    ---------------------------
+IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
+{
+    if (!ipiEnabled) return (IpiComm_t *)(-1);
+
+    IpiComm_t *tgt = ipiToCore[targetCore];
+    tgt->command = cmd;
+    tgt->subCmd = sub;
+    if (payload) memcpy(tgt->buffer, payload->buffer, sizeof(tgt->buffer));
+    MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), msg);
+
+    return tgt;
+}
+
+
+
+//
+// -- Wait for the core to Ack the IPI
+//    --------------------------------
+int IpiWaitForAck(int targetCore, int timeout)
+{
+    if (!ipiEnabled) return -1;
+
+    uint64_t target = (timeout * INT_DIVISOR) + ReadCntpCt_EL0();
+
+    while (ReadCntpCt_EL0() < target) {
+        if (MmioRead32(ARM_CORE_MBOX_RD_CLR(targetCore, GetCpuCore())) == 0) {
+            return 0;
+        }
+    }
+
+    return -1;
+}
+
+
+
+//
+// -- Handler for any IPIs
+
+//    --------------------
+void IpiHandle(int core, int sender)
+{
+    //
+    // -- NOTE!!: Be very cautious of the use of anything that requires a lock
+    //    I'm particularly speaking of kprintf()
+    //    --------------------------------------------------------------------
+    cpu[GetCpuCore()].context = CPU_INTERRUPT;
+
+    uint32_t msg = MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender));
+
+    switch (msg) {
+    case IPI_DEBUG:
+//        kprintf("Core %d: Ping from core %d\n", core, sender);
+        break;
+
+    case IPI_PAUSE:
+        while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
+
+        // -- no need to ack this one
+        cpu[GetCpuCore()].context = CPU_NORMAL;
+        return;
+
+
+    case IPI_SHOOTDOWN: {
+        kprintf("TLB Shootdown\n");
+        addr64_t addr = ipiToCore[GetCpuCore()]->command;
+        kprintf("TLB Shootdown for address %p\n", addr);
+
+        DSB_ISHST();
+        TLBI_VAELIS(addr);
+        DSB_ISH();
+        ISB();
+
+        break;
+    }
+
+    default:
+        kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
+        break;
+    }
+
+    IpiAck(sender);
+    cpu[GetCpuCore()].context = CPU_NORMAL;
+}
+
+
+
