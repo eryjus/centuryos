@@ -29,7 +29,7 @@ enum {
 //
 // -- This table is made for iterating when required
 //    ----------------------------------------------
-static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
+static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { {0, -1, 0} };
 
 
 
@@ -39,25 +39,44 @@ static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { 0 };
 Spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 
 
-#if 0
+
 //
 // -- Lock a Spinlock
 //    ---------------
-void SpinlockLock(struct spinlock_t *lock) {
-    int exp, des;
-    do {
+void SpinlockLock(struct Spinlock_t *lock)
+{
+    int exp, des, res;
+    uint64_t daif = ReadDaif();
+
+    exp = 0;
+    des = 1;
+    DisableIrq();
+    res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+
+    while (!res) {
+        if (daif & 2) EnableIrq();
         exp = 0;
         des = 1;
-    } while (!__atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST));
+        DisableIrq();
+        res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    }
+
+    lock->core = GetCpuCore();
+    lock->daif = daif;
 }
 
 
 //
 // -- Unlock a spinlock
 //    -----------------
-void SpinlockUnlock(struct spinlock_t *lock)
+void SpinlockUnlock(struct Spinlock_t *lock)
 {
+    int daif = lock->daif;
+
+    lock->core = 0;
     lock->lock = 0;
+    lock->daif = 0;
+
+    if (daif & 2) EnableIrq();
 }
 
-#endif

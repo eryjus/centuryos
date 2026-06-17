@@ -45,13 +45,20 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o3 = MmuL3Offset(addr);
 
     if ((t3[o3] & 0x1) == 0) {
-        t3[o3] = loc | flags;                   // when I comment this line out, the kernel does not crash
+        t3[o3] = loc | flags;
     }
 
     DSB_ISHST();
     TLBI_VAELIS(addr);
     DSB_ISH();
     ISB();
+
+    int core = cpu->coreId;
+
+    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
 }
 
 
@@ -82,7 +89,15 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     TLBI_VAELIS(addr);
     DSB_ISH();
     ISB();
+
+    int core = cpu->coreId;
+
+    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
+    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
 }
+
 
 
 //
@@ -93,7 +108,7 @@ void MmuBootCleanup(void)
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
     tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
+    tcr |= 0b0000000000100000;
     WriteTCR_EL1(tcr);
 
     // -- clear the Starting address

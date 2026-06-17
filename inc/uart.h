@@ -26,5 +26,5 @@ extern CharDriver_t uart0Driver;
 // -- kprintf() for use with outputting formatted strings to the UART
 //    ---------------------------------------------------------------
 int kprintf(const char *fmt, ...);
-
+int sprintf(char *buf, const char *fmt, ...);
 

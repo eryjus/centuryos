@@ -15,6 +15,15 @@
 
 
 //
+// -- Here are the debugging messages
+//    -------------------------------
+typedef enum {
+    DBG_PING,
+} DebuggingActions_t;
+
+
+
+//
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
 void Debugger(void);

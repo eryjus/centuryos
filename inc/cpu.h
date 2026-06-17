@@ -19,6 +19,17 @@ struct CpuContext_t;
 struct IrqStats_t;
 
 
+
+//
+// -- The context of the CPU (from an OS perspective)
+//    -----------------------------------------------
+typedef enum {
+    CPU_NORMAL = 0,
+    CPU_INTERRUPT = 1,
+} CPU_CONTEXT;
+
+
+
 //
 // -- Per-CPU data structure, aligned to cache line size (64 bytes for Cortex-A53)
 //    ----------------------------------------------------------------------------
@@ -48,6 +59,7 @@ struct PerCpuData_t {
     uint64_t irqPending;            // Bitmask for pending PPIs (e.g., timer)
 //    struct IrqStats_t irqStats;     // Interrupt statistics
     uint64_t timerTicks;            // Local timer tick count
+    uint32_t context;               // current CPU context from an OS perspective
 
     // -- Hybrid Kernel Features
     void *tlsBase;                  // Thread-local storage base (TPIDR_EL0)

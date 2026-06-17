@@ -43,3 +43,29 @@ int kprintf(const char *fmt, ...)
 
     return rv;
 }
+
+
+
+//
+// -- This is a sprintf()-like function
+//    ---------------------------------
+int sprintf(char *buf, const char *fmt, ...)
+{
+    va_list va;
+    va_list args;
+
+    va_start(va, fmt);
+    va_copy(args, va);
+    int size = vsnprintf(NULL, 0, fmt, va) + 1;
+
+    char buffer[size];
+
+    int rv = vsnprintf(buffer, size, fmt, args);
+
+    va_end(va);
+    va_end(args);
+
+    memcpy(buf, buffer, size);
+
+    return rv;
+}

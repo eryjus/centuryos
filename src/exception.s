@@ -23,13 +23,14 @@
 
 
 
-.globl      vectorTable
+    .section    .text
+    .globl      vectorTable
 
 
 //
 // -- This is the vector table
 //    ------------------------
-.align      11                      // -- align to 2K
+    .align      11                      // -- align to 2K
 
 
 
@@ -38,7 +39,7 @@ vectorTable:
 //
 // -- Synchronous EL1t Exception Handler Entry Point
 //    ----------------------------------------------
-.align      7
+    .align      7
 vectorSyncEL1t:                     // -- Offset 0x000
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -52,7 +53,7 @@ ent0:
 //
 // -- Synchronous IRQ EL1t Exception Handler Entry Point
 //    --------------------------------------------------
-.align      7
+    .align      7
 vectorIrqEL1t:                      // -- Offset 0x080
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -66,7 +67,7 @@ ent1:
 //
 // -- Synchronous FIQ EL1t Exception Handler Entry Point
 //    --------------------------------------------------
-.align      7
+    .align      7
 vectorFiqEL1t:                      // -- Offset 0x100
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -80,7 +81,7 @@ ent2:
 //
 // -- Synchronous SError EL1t Exception Handler Entry Point
 //    -----------------------------------------------------
-.align      7
+    .align      7
 vectorSErrorEL1t:                   // -- Offset 0x180
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -94,7 +95,7 @@ ent3:
 //
 // -- Synchronous EL1h Exception Handler Entry Point
 //    ----------------------------------------------
-.align      7
+    .align      7
 vectorSyncEL1h:                     // -- Offset 0x200
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -108,7 +109,7 @@ ent4:
 //
 // -- Synchronous IRQ EL1h Exception Handler Entry Point
 //    --------------------------------------------------
-.align      7
+    .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -122,7 +123,7 @@ ent5:
 //
 // -- Synchronous FIQ EL1h Exception Handler Entry Point
 //    --------------------------------------------------
-.align      7
+    .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -136,7 +137,7 @@ ent6:
 //
 // -- Synchronous SError EL1h Exception Handler Entry Point
 //    -----------------------------------------------------
-.align      7
+    .align      7
 vectorSErrorEL1h:                   // -- Offset 0x380
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -150,7 +151,7 @@ ent7:
 //
 // -- Synchronous EL0 Exception Handler Entry Point
 //    ---------------------------------------------
-.align      7
+    .align      7
 vectorSyncEL0:                      // -- Offset 0x400
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -164,7 +165,7 @@ ent8:
 //
 // -- Synchronous IRQ EL0 Exception Handler Entry Point
 //    -------------------------------------------------
-.align      7
+    .align      7
 vectorIrqEL0:                       // -- Offset 0x480
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -178,7 +179,7 @@ ent9:
 //
 // -- Synchronous FIQ EL0 Exception Handler Entry Point
 //    -------------------------------------------------
-.align      7
+    .align      7
 vectorFiqEL0:                       // -- Offset 0x500
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -192,7 +193,7 @@ entA:
 //
 // -- Synchronous SError EL0 Exception Handler Entry Point
 //    ----------------------------------------------------
-.align      7
+    .align      7
 vectorSErrorEL0:                    // -- Offset 0x580
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -206,7 +207,7 @@ entB:
 //
 // -- Synchronous EL0 Exception Handler Entry Point (AArch32)
 //    -------------------------------------------------------
-.align      7
+    .align      7
 vectorSyncEL0_32:                   // -- Offset 0x600
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -220,7 +221,7 @@ entC:
 //
 // -- Synchronous IRQ EL0 Exception Handler Entry Point (AArch32)
 //    -----------------------------------------------------------
-.align      7
+    .align      7
 vectorIrqEL0_32:                    // -- Offset 0x680
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -234,7 +235,7 @@ entD:
 //
 // -- Synchronous FIQ EL0 Exception Handler Entry Point (AArch32)
 //    -----------------------------------------------------------
-.align      7
+    .align      7
 vectorFiqEL0_32:                    // -- Offset 0x700
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!
@@ -248,7 +249,7 @@ entE:
 //
 // -- Synchronous SError EL0 Exception Handler Entry Point (AArch32)
 //    --------------------------------------------------------------
-.align      7
+    .align      7
 vectorSErrorEL0_32:                 // -- Offset 0x780
     stp     x0, x1, [sp,#-16]!
     stp     x2, xzr, [sp,#-16]!

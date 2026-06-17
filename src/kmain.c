@@ -40,6 +40,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
 
@@ -60,6 +65,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     TimerInit();
     PmmInit();
     IpiInit();
+    HeapInit();
     EnableIrq();
     EnableFiq();
 
@@ -86,8 +92,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- complete the late initialization
     MmuBootCleanup();
 
-    while (1) {
-//        UartPutC(UartGetC());
+    while (true) {
+
+//        kprintf("The current counter is %ld\n", ReadCntpCt_EL0() / INT_DIVISOR);
+
+//        DelayMs(1000);
     }
 }
 
@@ -119,7 +128,7 @@ void Core1Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
 
-    while (1) {}
+    while (true) {}
 }
 
 
@@ -150,7 +159,7 @@ void Core2Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
 
-    while (1) {}
+    while (true) {}
 }
 
 
@@ -182,6 +191,7 @@ void Core3Main(void)
     cpu[3].online = true;
 
     Debugger();
+    while (true) {}
 }
 
 

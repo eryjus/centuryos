@@ -33,6 +33,12 @@ inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a
 inline uint32_t ReadCntFreq_EL0(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CNTFRQ_EL0" : "=r"(rv) :: "memory"); return (uint32_t)rv;
 }
+inline uint64_t ReadCntpCtl_EL0(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, CNTP_CTL_EL0" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadCntpCt_EL0(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, CNTPCT_EL0" : "=r"(rv) :: "memory"); return rv;
+}
 inline uint64_t ReadCurrentEL(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CurrentEL" : "=r"(rv) :: "memory"); return rv;
 }
@@ -44,6 +50,9 @@ inline uint64_t ReadESR_EL1(void) {
 }
 inline uint64_t ReadFAR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, FAR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadMAIR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, MAIR_EL1" : "=r"(rv) :: "memory"); return rv;
 }
 inline uint64_t ReadMPIDR_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, MPIDR_EL1" : "=r"(rv) :: "memory"); return rv;
@@ -60,6 +69,13 @@ inline uint64_t ReadTPIDR_EL1(void) {
 inline uint64_t ReadTTBR0_EL1(void) {
     uint64_t rv; __asm__ volatile("mrs %0, TTBR0_EL1" : "=r"(rv) :: "memory"); return rv;
 }
+inline uint64_t ReadTTBR1_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, TTBR1_EL1" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadVBAR_EL1(void) {
+    uint64_t rv; __asm__ volatile("mrs %0, VBAR_EL1" : "=r"(rv) :: "memory"); return rv;
+}
+
 inline int GetCpuCore(void) { return ((struct PerCpuData_t *)ReadTPIDR_EL1())->coreId; }
 
 
@@ -71,6 +87,9 @@ inline uint64_t ReadSP(void) {
 }
 inline uint64_t ReadX29(void) {
     uint64_t rv; __asm__ volatile("mov %0, x29" : "=r"(rv) :: "memory"); return rv;
+}
+inline uint64_t ReadDaif(void) {
+    uint64_t rv; __asm__ volatile("msr daif, %0" : "=r"(rv) :: "memory"); return rv;
 }
 inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
 inline void DisableFiq(void) { __asm__ volatile ("msr daifset, #1" ::: "memory"); }
@@ -105,6 +124,9 @@ inline void WriteTPIDR_EL1(uint64_t v) {
 }
 inline void WriteTTBR0_EL1(uint64_t v) {
     __asm__ volatile("msr TTBR0_EL1, %0" :: "r"(v));
+}
+inline void WriteTTBR1_EL1(uint64_t v) {
+    __asm__ volatile("msr TTBR1_EL1, %0" :: "r"(v));
 }
 
 

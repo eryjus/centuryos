@@ -15,4 +15,6 @@ bin/*.dis
 
 obj/*.o
 
+lib/*.a
+
 
