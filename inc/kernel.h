@@ -39,6 +39,7 @@
 #include "debugger.h"
 #include "error.h"
 #include "heap.h"
+#include "process.h"
 
 
 
@@ -101,6 +102,8 @@ void Halt(void) __attribute__((noreturn));
 //    ----------------------------------------------------
 int strcmp(const char *s1, const char *s2);
 void *memcpy(void *dest_str, const void * src_str, size_t n);
+char *strcpy(char *restrict dest, const char *restrict src);
+
 
 int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist);
 int snprintf(char *buf, size_t n, const char *fmt, ...);
