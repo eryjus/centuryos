@@ -53,6 +53,7 @@ void ProcessInit(void)
         if (processTable[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = processTable[i] = HeapAlloc(sizeof(ProcessControlBlock_t), true);
+        kprintf("The Heap issues an address at: %p\n", pcb);
 
         pcb->pid = i;
         pcb->state = PROCESS_STATE_RUNNING;
@@ -72,3 +73,20 @@ void ProcessInit(void)
     }
 }
 
+
+
+//
+// -- Dump the Process Table
+//    ----------------------
+void DumpProcTable(void)
+{
+    kprintf("PCB Table is located at: %p\n", processTable);
+
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        kprintf("  %d: %p\n", i, processTable[i]);
+
+        if (processTable[i]) {
+            kprintf("Process %d: %32.32s\n", i, processTable[i]->name);
+        }
+    }
+}

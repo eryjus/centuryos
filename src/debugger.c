@@ -194,6 +194,7 @@ void DebugHelp(void)
     kprintf("pmm             -- query the PMM\n");
     kprintf("heap            -- query the heap\n");
     kprintf("mmu             -- query mmu registers\n");
+    kprintf("proc            -- query known processes and their states\n");
 }
 
 
@@ -537,6 +538,32 @@ void DebugMmu(void)
 }
 
 
+//
+// -- query the status of known processes
+//    -----------------------------------
+void DebugProc(void)
+{
+    context = "proc";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the status of know processes\n");
+            kprintf("   stat\n");
+
+            continue;
+        }
+
+        if (MATCH("stat")) {
+            DumpProcTable();
+            continue;
+        }
+    }
+}
+
 
 
 //
@@ -560,6 +587,7 @@ void Debugger(void)
         else if (MATCH("pmm"))          DebugQueryPmm();
         else if (MATCH("heap"))         DebugHeap();
         else if (MATCH("mmu"))          DebugMmu();
+        else if (MATCH("proc"))         DebugProc();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }
