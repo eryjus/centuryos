@@ -20,3 +20,9 @@
 typedef uint64_t addr64_t;
 
 
+//
+// -- we are going to use a compiler-specific type to define a uint128_t size
+//    -----------------------------------------------------------------------
+typedef unsigned __int128 uint128_t;
+
+

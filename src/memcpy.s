@@ -41,3 +41,17 @@ memcpy:
     ret
 
     .size memcpy, .-memcpy
+
+
+    .global strcpy
+    .type strcpy, %function
+
+// char *strcpy(char *dest, const char *src);
+// Returns dest in x0
+strcpy:
+    mov     x2, x0          // Save original dest pointer for return value
+1:  ldrb    w3, [x1], #1    // Load byte from src and post-increment
+    strb    w3, [x0], #1    // Store byte to dest and post-increment
+    cbnz    w3, 1b          // Repeat until null terminator
+    mov     x0, x2          // Return original dest pointer
+    ret
