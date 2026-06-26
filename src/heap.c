@@ -20,9 +20,9 @@
 
 //
 // -- This is how much of the heap we will allocate at compile time.  This will really be frames that will be moved
-//    during initialization.  This is 64K.
+//    during initialization.  This is 16K.
 //    -------------------------------------------------------------------------------------------------------------
-#define INITIAL_HEAP        (4096)
+#define INITIAL_HEAP        (1024 * 16)
 
 
 
@@ -60,7 +60,7 @@ void HeapAddToList(OrderedList_t *entry)
     size_t size;
 
     if (!assert(entry != NULL)) HeapError("NULL entry in HeapAddToList()", "");
-    HeapValidateHdr(entry->block, "HeapAddToList()");
+    HeapValidateHdr(entry->block, "HeapAddToList() entry");
     // cannot validate heap ptrs as may be empty
 
     size = entry->size;
@@ -145,7 +145,7 @@ void HeapAddToList(OrderedList_t *entry)
     }
 
 out:
-    HeapValidatePtr("HeapAddToList()");
+    HeapValidatePtr("HeapAddToList() exit");
     HeapValidateHdr(entry->block, "HeapAddToList() at exit");
 }
 
@@ -186,10 +186,10 @@ out:
 //    --------------------------------
 OrderedList_t *HeapAlignToPage(OrderedList_t *entry)
 {
-    KHeapHeader_t *newHdr, *oldHdr;
-    KHeapFooter_t *newFtr, *oldFtr;
-    size_t leftSize, rightSize;
-    OrderedList_t *ret;
+    KHeapHeader_t *newHdr = NULL, *oldHdr = NULL;
+    KHeapFooter_t *newFtr = NULL, *oldFtr = NULL;
+    size_t leftSize = 0, rightSize = 0;
+    OrderedList_t *ret = NULL;
 
     if (!assert(entry != 0)) HeapError("NULL entry in HeapAlignToPage()", "");
     HeapValidateHdr(entry->block, "HeapAlignToPage()");
@@ -298,6 +298,7 @@ again:
 
         SpinlockUnlock(&heapLock);
 
+        kprintf("ERROR: Out of Kernel Heap memory!!\n");
         return 0;
     }
 
@@ -309,11 +310,13 @@ again:
         entry = HeapAlignToPage(entry);        // must reset entry
 
         if (!entry) {
+            entry = 0;
             HeapCheckHealth();
             if(HeapExpand()) goto again;
 
             SpinlockUnlock(&heapLock);
 
+            kprintf("ERROR: Out of Kernel Heap memory (aligned)!!\n");
             return 0;
         }
 
@@ -367,8 +370,8 @@ size_t HeapCalcPageAdjustment(OrderedList_t *entry)
     wrkPtr = (addr64_t)entry->block + sizeof(KHeapHeader_t);
 
     // if not a page aligned block, align it
-    if (wrkPtr & 0x00000fff) {
-        wrkPtr = (wrkPtr & 0xfffff000) + 0x1000; //! next page
+    if (wrkPtr & (PAGE_SIZE - 1)) {
+        wrkPtr = (wrkPtr & (~(PAGE_SIZE - 1))) + PAGE_SIZE; //! next page
     }
 
     return wrkPtr - sizeof(KHeapHeader_t);
@@ -407,9 +410,11 @@ void HeapCheckHealth(void)
         // count the number of blocks regardless of status
         numBlocks ++;
 
+
         // now determine if block is corrupt
         if ((block->_magicUnion.magicHole & 0xfffffffe) != HEAP_MAGIC ||
                 (ftr->_magicUnion.magicHole & 0xfffffffe) != HEAP_MAGIC) {
+            return;
             numCorrupt ++;
         } else if (block->_magicUnion.magicHole != ftr->_magicUnion.magicHole) {
             numCorrupt ++;
@@ -456,7 +461,6 @@ void HeapError(const char *from, const char *desc)
 {
     DisableIrq();
     kprintf("Heap Error!!! %s - %s\n", from, desc);
-//    CpuPanicPushRegs("");
     while (true) {}
 }
 
@@ -468,34 +472,32 @@ void HeapError(const char *from, const char *desc)
 //    --------------------------------------------
 size_t HeapExpand(void)
 {
-    // TODO: remove the following line
-    return 0;
-
-
     if (!assert_msg(kHeap->endAddr < kHeap->maxAddr, "All Heap memory allocated; unable to create more")) {
         return 0;
     }
 
-    kprintf("Expanding heap...\n");
-
     size_t rv = 0;
     uint8_t *newEnd = kHeap->endAddr + HEAP_SIZE_INCR;
+    KHeapHeader_t *hdr = (KHeapHeader_t *)kHeap->endAddr;
 
     if (newEnd > kHeap->maxAddr) newEnd = kHeap->maxAddr;
 
-    kprintf(".. new end will be %p (%d additional pages)\n", newEnd, (newEnd - kHeap->endAddr) >> 12);
-
     while (kHeap->endAddr < newEnd) {
-        kprintf(".. getting a frame...\n");
         pfn_t pfn = PmmAlloc(ORD_4K);
-        kprintf(".. mapping\n");
         MmuMapPage((addr64_t)kHeap->endAddr, pfn.pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-        kprintf(".. done\n");
         kHeap->endAddr += PAGE_SIZE;
         rv += PAGE_SIZE;
     }
 
-    kprintf("Heap expanded by %d bytes\n", rv);
+    KHeapFooter_t *ftr = (KHeapFooter_t *)((char *)kHeap->endAddr - sizeof(KHeapFooter_t));
+
+    hdr->size = rv;
+    ftr->_magicUnion.magicHole = hdr->_magicUnion.magicHole = HEAP_MAGIC;
+    ftr->_magicUnion.isHole = hdr->_magicUnion.isHole = true;
+    ftr->hdr = hdr;
+    hdr->entry = HeapNewListEntry(hdr, 1);
+
+    HeapMergeLeft(hdr);
 
     return rv;
 }
@@ -656,7 +658,7 @@ void HeapInit(void)
 
     _heap.strAddr = (uint8_t *)heapStart;
     _heap.endAddr = ((uint8_t *)_heap.strAddr) + fixedList[0].size;
-    _heap.maxAddr = (uint8_t *)FRAME_BUFFER_VADDR;
+    _heap.maxAddr = (uint8_t *)MMU_HEAP_END;
 
     _heap.heapMemory = _heap.heap512 = _heap.heap1K =
             _heap.heap4K = _heap.heap16K = &fixedList[0];
@@ -677,9 +679,12 @@ void HeapInit(void)
 #if DEBUG_HEAP == 1
     kprintf("Heap Created\n");
     kprintf("  Heap Start Location: %p\n", kHeap->strAddr);
-    kprintf("  Current Heap Size..: %p\n", fixedList[0].size);
+    kprintf("  Current Heap Size..: %p\n", kHeap->endAddr - kHeap->strAddr);
     kprintf("  Heap End Location..: %p\n", kHeap->endAddr);
     kprintf("  Heap Max Size......: %p\n", kHeap->maxAddr - kHeap->strAddr);
+    kprintf("  Hdr Address........: %p\n", fixedList[0].block);
+    kprintf("  Ftr Address........: %p\n", tmpFtr);
+    kprintf("  Block size.........: %x\n", fixedList[0].block->size);
 
     HeapCheckHealth();
 #endif
@@ -985,13 +990,17 @@ void HeapValidateHdr(KHeapHeader_t *hdr, const char *from)
         HeapError(from, "Unable to validate NULL header");
     }
 
+    if ((char *)hdr < (char *)kHeap->strAddr) {
+        HeapError(from, "Heap out of bounds");
+    }
+
     ftr = (KHeapFooter_t *)((char *)hdr + hdr->size - sizeof(KHeapFooter_t));
 
-    if ((hdr->_magicUnion.magicHole & 0xfffffffe) != HEAP_MAGIC) {
+    if ((hdr->_magicUnion.magicHole & 0xfffffffffffffffe) != HEAP_MAGIC) {
         HeapError(from, "Invalid Heap Header Magic Number");
     }
 
-    if ((ftr->_magicUnion.magicHole & 0xfffffffe) != HEAP_MAGIC) {
+    if ((ftr->_magicUnion.magicHole & 0xfffffffffffffffe) != HEAP_MAGIC) {
         HeapError(from, "Invalid Heap Footer Magic Number");
     }
 

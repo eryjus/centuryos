@@ -72,3 +72,21 @@ void ProcessInit(void)
     }
 }
 
+
+
+//
+// -- Dump the Process Table
+//    ----------------------
+void DumpProcTable(void)
+{
+    kprintf("PCB Table is located at: %p\n", processTable);
+    kprintf("\n");
+    kprintf("PID     Name\n");
+    kprintf("-----   --------------------------------\n");
+
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        if (processTable[i]) {
+            kprintf("%5d\t%-32.32s\n", i, processTable[i]->name);
+        }
+    }
+}

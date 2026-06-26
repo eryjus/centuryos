@@ -62,10 +62,10 @@
 //    -------------------------------------------------------
 #define HEAP_SMALLEST           32
 #define HEAP_MAGIC              ((uint32_t)0xBAB6BADC)
-#define HEAP_CHECK(x)           (((x) & 0xfffffffe) == HEAP_MAGIC)
+#define HEAP_CHECK(x)           (((x) & 0xfffffffffffffffe) == HEAP_MAGIC)
 #define MIN_HOLE_SIZE           (sizeof(KHeapHeader_t) + sizeof(KHeapHeader_t) + HEAP_SMALLEST)
 
-#define HEAP_MIN_SIZE           0x00001000
+#define HEAP_MIN_SIZE           0x0000000000004000
 #define HEAP_SIZE_INCR          HEAP_MIN_SIZE
 #define ORDERED_LIST_STATIC     (1024)
 
