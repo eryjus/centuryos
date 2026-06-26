@@ -61,7 +61,7 @@
 // -- Define some quick macros to help with managing the heap
 //    -------------------------------------------------------
 #define HEAP_SMALLEST           32
-#define HEAP_MAGIC              ((uint32_t)0xDEADBEEFBAB6BADC)
+#define HEAP_MAGIC              ((uint32_t)0xBAB6BADC)
 #define HEAP_CHECK(x)           (((x) & 0xfffffffffffffffe) == HEAP_MAGIC)
 #define MIN_HOLE_SIZE           (sizeof(KHeapHeader_t) + sizeof(KHeapHeader_t) + HEAP_SMALLEST)
 
