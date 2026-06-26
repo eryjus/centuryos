@@ -83,8 +83,6 @@ void DumpProcTable(void)
     kprintf("PCB Table is located at: %p\n", processTable);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        kprintf("  %d: %p\n", i, processTable[i]);
-
         if (processTable[i]) {
             kprintf("Process %d: %32.32s\n", i, processTable[i]->name);
         }

@@ -83,7 +83,7 @@ bool AssertFailure(const char *expr, const char *msg, const char *file, int line
 // -- Some configuration constants
 //    ----------------------------
 #define MMU_HEAP_START      0xffffffc000000000
-#define FRAME_BUFFER_VADDR  0xffffffc000010000
+#define MMU_HEAP_END        0xffffffc000040000
 
 #define BYTE_ALIGNMENT      4
 #define PAGE_SIZE           4096
