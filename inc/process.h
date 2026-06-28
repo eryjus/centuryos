@@ -63,14 +63,14 @@ typedef enum {
 // -- This structure holds the AArch64 state information
 //    --------------------------------------------------
 typedef struct AArch64Context_t {       // 808 bytes long
-    uint64_t x[31];                     // x0 to x31
-    uint64_t sp_el0;                    // user stack pointer
-    uint64_t sp_el1;                    // kernel stack pointer
-    uint64_t elr_el1;                   // exception link register for returns
-    uint64_t spsr_el1;                  // saved program status register
+    addr64_t x[31];                     // x0 to x30
+    addr64_t sp_el0;                    // user stack pointer
+    addr64_t sp_el1;                    // kernel stack pointer
+    addr64_t elr_el1;                   // exception link register for returns
+    addr64_t spsr_el1;                  // saved program status register
     uint128_t v[32];                    // NEON/SIMD registers
-    uint64_t fpcr;                      // floating point control register
-    uint64_t fpsr;                      // floating point status register
+    addr64_t fpcr;                      // floating point control register
+    addr64_t fpsr;                      // floating point status register
 } AArch64Context_t;
 
 
@@ -91,12 +91,12 @@ typedef struct WaitQueueNode_t {        // 24 bytes long
 // -- This is a process control block
 //    -------------------------------
 typedef struct ProcessControlBlock_t {  // 968 bytes long
+    AArch64Context_t context;           // CPU state for preemption
     uint32_t pid;                       // Process ID
     ProcessState_t state;               // Current state
     ProcessType_t type;                 // User or kernel process
     ProcessPty_t priority;              // Scheduling priority
     uint32_t core_affinity;             // Core ID or affinity bitmask
-    AArch64Context_t context;           // CPU state for preemption
     uint64_t kernel_stack_base;         // Base address of kernel stack
     uint64_t user_stack_base;           // Base address of user stack (0 for kernel processes)
     uint64_t time_slice;                // Remaining time slice (in ticks)
@@ -107,8 +107,8 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
     char name[32];                      // process name
     uint64_t reserved1;                 // Reserved for future use
     uint64_t reserved2;                 // Reserved for future use
-    uint8_t reserved_padding[48];       // Padding to maintain 1024-byte size
-} ProcessControlBlock_t __attribute__((aligned(64)));
+    uint8_t reserved_padding[64];       // Padding to maintain 1024-byte size
+} ProcessControlBlock_t;
 
 
 

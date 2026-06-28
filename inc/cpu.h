@@ -13,7 +13,7 @@
 //===================================================================================================================
 
 
-struct Thread_t;
+struct ProcessControlBlock_t;
 struct ListHead_t;
 struct CpuContext_t;
 struct IrqStats_t;
@@ -40,13 +40,13 @@ struct PerCpuData_t {
     uint8_t _1[3];                  // Pad to align next field (4-byte boundary)
 
     // -- Thread/Task Management
-    struct Thread_t *curThread;     // Currently executing thread
-    struct Thread_t *idleThread;    // Idle thread for this core
+    struct ProcessControlBlock_t *curThread;     // Currently executing thread
+    struct ProcessControlBlock_t *idleThread;    // Idle thread for this core
 //    struct ListHead_t runqueue;     // Per-core runqueue for ready tasks
 
     // -- Stack and Context
-    void *kernelStack;              // Base of per-core kernel stack
-    void *irqStack;                 // Base of per-core interrupt stack
+//    void *kernelStack;              // Base of per-core kernel stack
+//    void *irqStack;                 // Base of per-core interrupt stack
 //    struct CpuContext_t context;    // Saved register context
 
     // -- Synchronization and Scheduling
@@ -56,20 +56,20 @@ struct PerCpuData_t {
 
     // -- Interrupt and Timer State
     int32_t irqDepth;               // Interrupt nesting depth
-    uint64_t irqPending;            // Bitmask for pending PPIs (e.g., timer)
+//    uint64_t irqPending;            // Bitmask for pending PPIs (e.g., timer)
 //    struct IrqStats_t irqStats;     // Interrupt statistics
     uint64_t timerTicks;            // Local timer tick count
     uint32_t context;               // current CPU context from an OS perspective
 
     // -- Hybrid Kernel Features
-    void *tlsBase;                  // Thread-local storage base (TPIDR_EL0)
+//    void *tlsBase;                  // Thread-local storage base (TPIDR_EL0)
 //    struct ListHead_t msgQueue;     // Per-core message queue for IPC
 
     // -- Performance and Power
-    uint64_t features;              // CPU features from ID_AA64* registers
-    uint32_t contextSwitches;       // Count of context switches
-    bool cacheFlushNeeded;          // Flag for cache maintenance
-    uint8_t _3[3];                  // Pad to align to cache line
+//    uint64_t features;              // CPU features from ID_AA64* registers
+//    uint32_t contextSwitches;       // Count of context switches
+//    bool cacheFlushNeeded;          // Flag for cache maintenance
+//    uint8_t _3[3];                  // Pad to align to cache line
 } __attribute__((aligned(64)));     // Align to 64-byte cache line
 
 
