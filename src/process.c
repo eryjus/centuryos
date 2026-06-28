@@ -69,6 +69,9 @@ void ProcessInit(void)
         pcb->wait_timeout = 0;
         strcpy(pcb->name, "idlex");
         pcb->name[4] = i + '0';
+
+        cpu[i].curThread = pcb;
+        cpu[i].idleThread = pcb;
     }
 }
 
