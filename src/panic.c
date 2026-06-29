@@ -872,6 +872,11 @@ void Panic(const char *err, Exception_t *reg)
     DumpSPSR_EL1();
     kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
 
+    if (!reg) {
+        kprintf("(no register dump)\n");
+        goto halt;
+    }
+
     kprintf("General Purpose Registers\n");
     kprintf(" X0: %p\t", reg->x0);
     kprintf(" X1: %p\t", reg->x1);
@@ -926,6 +931,8 @@ void Panic(const char *err, Exception_t *reg)
     kprintf("BSS   : %p-%p\n\n", &__bss_start_virt, &__bss_end_virt);
 
     kprintf(ATTR_NORMAL);
+
+halt:
     Halt();
 }
 

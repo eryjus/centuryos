@@ -655,6 +655,7 @@ void Debugger(void)
         else if (MATCH("mmu"))          DebugMmu();
         else if (MATCH("proc"))         DebugProc();
         else if (MATCH("cpu"))          DebugCpu();
+        else if (MATCH("panic"))        Panic("Debugger Panic", NULL);
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }
