@@ -94,5 +94,3 @@ struct PerCpuData_t cpu[4] = {
 //    ------------
 void Halt(void) { while (true) {} }
 
-
-

@@ -76,3 +76,12 @@ struct PerCpuData_t {
 
 extern struct PerCpuData_t cpu[4];
 
+
+
+//
+// -- Debugging function to capture the CPU structue
+//    ----------------------------------------------
+void DumpCpuStruct(void);
+
+
+

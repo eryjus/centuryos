@@ -36,10 +36,11 @@
 #include "mmio.h"
 #include "uart.h"
 #include "ansi.h"
-#include "debugger.h"
 #include "error.h"
 #include "heap.h"
 #include "process.h"
+
+#include "debugger.h"
 
 
 
