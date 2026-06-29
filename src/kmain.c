@@ -159,7 +159,6 @@ void Core2Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
-
     while (true) {}
 }
 
