@@ -185,7 +185,7 @@ void DebugGetToken(void)
 void DebugHelp(void)
 {
     kprintf("Debugger Commands:\n");
-    kprintf("x               -- can exit back 1 level of prompt\n");
+    kprintf("x               -- exit back 1 level of prompt\n");
     kprintf("help            -- print this help\n");
     kprintf("ping            -- ping a CPU to make sure it is responding\n");
     kprintf("page            -- output the page tables for a given address\n");
@@ -195,6 +195,7 @@ void DebugHelp(void)
     kprintf("heap            -- query the heap\n");
     kprintf("mmu             -- query mmu registers\n");
     kprintf("proc            -- query known processes and their states\n");
+    kprintf("cpu             -- query the status of the cpu structure\n");
 }
 
 
@@ -567,6 +568,71 @@ void DebugProc(void)
 
 
 //
+// -- query the status of the CPU structure
+//    -------------------------------------
+void DebugCpu(void)
+{
+    context = "cpu";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the status of the selected cpu structure\n");
+            kprintf("   stat\n");
+
+            continue;
+        }
+
+        if (MATCH("stat")) {
+            int target = core;
+
+            if (GetCpuCore() == target) {
+                IpiComm_t *tgt = ipiToCore[GetCpuCore()];
+                memcpy(tgt->buffer, &cpu[GetCpuCore()], sizeof(struct PerCpuData_t));
+                goto exit;
+            }
+
+            IpiSend(target, IPI_DEBUG, DBG_CPU_STATE, 0, 0);
+
+            for (int i = 0; i < 10; i ++) {
+                if (!IpiWaitForAck(target, 100)) {
+                    goto exit;
+                } else {
+                    kprintf("%d ms: No response from core %d\n", i * 100, target);
+                }
+            }
+
+            kprintf("No Response from core %d\n", target);
+
+            continue;
+        }
+    }
+
+    //
+    // -- dump the contents of the CPU struct
+    //    -----------------------------------
+exit:
+    IpiComm_t *reply = ipiToCore[core];
+    kprintf("Per-CPU Data from core %d\n", core);
+    kprintf("========================\n");
+
+    struct PerCpuData_t *payload = (struct PerCpuData_t *)reply->buffer;
+    kprintf("Core ID............: %d\n", payload->coreId);
+    kprintf("Online.............: %s\n", payload->online ? "yes" : "no");
+    kprintf("Current Thread name: %-32.32s\n", payload->curThread->name);
+    kprintf("Idle Thread name...: %-32.32s\n", payload->idleThread->name);
+    kprintf("Preempt Count......: %d\n", payload->preemptCount);
+    kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
+    kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
+    kprintf("Current Context....: %d\n", payload->context);
+}
+
+
+
+//
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
 void Debugger(void)
@@ -588,6 +654,7 @@ void Debugger(void)
         else if (MATCH("heap"))         DebugHeap();
         else if (MATCH("mmu"))          DebugMmu();
         else if (MATCH("proc"))         DebugProc();
+        else if (MATCH("cpu"))          DebugCpu();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

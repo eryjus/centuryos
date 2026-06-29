@@ -174,8 +174,25 @@ int IpiWaitForAck(int targetCore, int timeout)
 
 
 //
-// -- Handler for any IPIs
+// -- Handle IPI for Debugger
+//    -----------------------
+void DebuggerIpi(void)
+{
+    IpiComm_t *tgt = ipiToCore[GetCpuCore()];
 
+    switch(tgt->command) {
+    case DBG_PING:  return;
+    case DBG_CPU_STATE: {
+        memcpy(tgt->buffer, &cpu[GetCpuCore()], sizeof(struct PerCpuData_t));
+    }
+    default:        break;
+    }
+}
+
+
+
+//
+// -- Handler for any IPIs
 //    --------------------
 void IpiHandle(int core, int sender)
 {
@@ -189,7 +206,7 @@ void IpiHandle(int core, int sender)
 
     switch (msg) {
     case IPI_DEBUG:
-//        kprintf("Core %d: Ping from core %d\n", core, sender);
+        DebuggerIpi();
         break;
 
     case IPI_PAUSE:
