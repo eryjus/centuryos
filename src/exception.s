@@ -112,11 +112,11 @@ ent4:
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
-    stp     x2, xzr, [sp,#-16]!
+    stp     x2, x3, [sp,#-16]!
     adr     x0, ent5                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    b       HandlerMorePcb             // -- get out of this table as quick as possible
 ent5:
     .quad   _ent5
 
@@ -126,11 +126,11 @@ ent5:
     .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
-    stp     x2, xzr, [sp,#-16]!
+    stp     x2, x3, [sp,#-16]!
     adr     x0, ent6                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    b       HandlerMorePcb          // -- get out of this table as quick as possible
 ent6:
     .quad   _ent6
 
@@ -302,6 +302,101 @@ HandlerMore:
     ldp     x3, x4, [sp], #16
     ldp     x2, xzr, [sp], #16
     ldp     x0, x1, [sp], #16
+
+    eret
+
+
+//
+// -- This is currently for FIQ and IRQ interrupts, which might cause a
+//    reschedule.  In these cases, the intent here is to limit the stack
+//    use and store everything in the Process PCB struct.
+//    x0 thru x3 are saved on the stack for now.
+//    x0 -- the description of the fault (can be overwritten)
+//    x1 -- the pointer to the registers on the stack (invalid for this target)
+//    x2 -- the address of the handler function
+//    x3 -- unused and can be overwritten
+//    -------------------------------------------------------------------------
+HandlerMorePcb:
+    mrs     x0, tpidr_el1                   // the address of the per-cpu structure
+    add     x0, x0, #8                      // offset to the current process
+    ldr     x1, [x0]                        // the address of the current process PCB
+    mov     x0, x1                          // save this address for later
+
+    add     x1, x1, #32                     // move past x0 thru x3 for the moment
+
+    stp     x4, x5, [x1,#16]                // store 2 registers
+    stp     x6, x7, [x1,#16]                // store 2 registers
+    stp     x8, x9, [x1,#16]                // store 2 registers
+    stp     x10, x11, [x1,#16]              // store 2 registers
+    stp     x12, x13, [x1,#16]              // store 2 registers
+    stp     x14, x15, [x1,#16]              // store 2 registers
+    stp     x16, x17, [x1,#16]              // store 2 registers
+    stp     x18, x19, [x1,#16]              // store 2 registers
+    stp     x20, x21, [x1,#16]              // store 2 registers
+    stp     x22, x23, [x1,#16]              // store 2 registers
+    stp     x24, x25, [x1,#16]              // store 2 registers
+    stp     x26, x27, [x1,#16]              // store 2 registers
+    stp     x28, x29, [x1,#16]              // store 2 registers
+    str     x30, [x1], #8                   // store 1 register
+
+    mrs     x3, sp_el0                      // get the EL0 sp
+    str     x3, [x1], #8                    // store 1 register
+
+    mrs     x3, sp_el1                      // get the EL1 sp
+    str     x3, [x1], #8                    // store 1 register
+
+    mrs     x3, elr_el1                     // get the ELR_EL1 reg
+    str     x3, [x1], #8                    // store 1 register
+
+    mrs     x3, spsr_el1                    // get the spsr_el1 reg
+    str     x3, [x1], #8                    // store 1 register
+
+    ldp     x7, x8, [sp], #16               // pop x2 & x3 from the stack
+    ldp     x5, x6, [sp], #16               // pop x0 & x1 from the stack
+
+    stp     x5, x6, [x0], #16               // store 2 registers
+    stp     x7, x8, [x0], #16               // store 2 registers
+
+    blr     x2                              // jump to the handler
+
+    mrs     x0, tpidr_el1                   // the address of the per-cpu structure
+    add     x0, x0, #8                      // offset to the current process
+    ldr     x1, [x0]                        // the address of the current process PCB
+    mov     x0, x1                          // save this address for later
+
+    ldp     x28, x29, [x1], #16             // this will place x0 & x1 in x28 & x29
+    stp     x28, x29, [sp,#-16]!            // and push them on the stack for later
+
+    ldp     x2, x3, [x1], #16               // restore 2 registers
+    ldp     x4, x5, [x1], #16               // restore 2 registers
+    ldp     x6, x7, [x1], #16               // restore 2 registers
+    ldp     x8, x9, [x1], #16               // restore 2 registers
+    ldp     x10, x11, [x1], #16             // restore 2 registers
+    ldp     x12, x13, [x1], #16             // restore 2 registers
+    ldp     x14, x15, [x1], #16             // restore 2 registers
+    ldp     x16, x17, [x1], #16             // restore 2 registers
+    ldp     x18, x19, [x1], #16             // restore 2 registers
+    ldp     x20, x21, [x1], #16             // restore 2 registers
+    ldp     x22, x23, [x1], #16             // restore 2 registers
+    ldp     x24, x25, [x1], #16             // restore 2 registers
+    ldp     x26, x27, [x1], #16             // restore 2 registers
+    ldp     x28, x29, [x1], #16             // restore 2 registers
+    ldr     x30, [x1], #8                   // restore 1 register
+
+    ldr     x0, [x1], #8                    // restore sp_el0
+    msr     sp_el0, x0
+
+    ldr     x0, [x1], #8                    // abandon sp_el1
+    msr     sp_el1, x0
+    isb
+
+    ldr     x0, [x1], #8                    // restore elr_el1
+    msr     elr_el1, x0
+
+    ldr     x0, [x1], #8                    // restore spsr_el1
+    msr     spsr_el1, x0
+
+    ldp     x0, x1, [sp], #16               // this will place x0 & x1 in x28 & x29
 
     eret
 
