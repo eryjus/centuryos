@@ -39,6 +39,7 @@
 #include "error.h"
 #include "heap.h"
 #include "process.h"
+#include "k-stack.h"
 
 #include "debugger.h"
 
