@@ -112,11 +112,13 @@ ent4:
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
-    stp     x2, x3, [sp,#-16]!
+    stp     x2, xzr, [sp,#-16]!
+//    stp     x2, x3, [sp,#-16]!
     adr     x0, ent5                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
-    b       HandlerMorePcb             // -- get out of this table as quick as possible
+    b       HandlerMore                // -- get out of this table as quick as possible
+//    b       HandlerMorePcb             // -- get out of this table as quick as possible
 ent5:
     .quad   _ent5
 
@@ -126,11 +128,13 @@ ent5:
     .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
-    stp     x2, x3, [sp,#-16]!
+    stp     x2, xzr, [sp,#-16]!
+//    stp     x2, x3, [sp,#-16]!
     adr     x0, ent6                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
-    b       HandlerMorePcb          // -- get out of this table as quick as possible
+    b       HandlerMore             // -- get out of this table as quick as possible
+//    b       HandlerMorePcb             // -- get out of this table as quick as possible
 ent6:
     .quad   _ent6
 
