@@ -13,6 +13,15 @@
 //===================================================================================================================
 
 
+#pragma once
+
+
+
+//
+// -- We will allocate 16 K for stacks but maintain the first page as a guard
+//    -----------------------------------------------------------------------
+#define STACK_SIZE (16 * 1024)
+
 
 //
 // -- Returns virtual address of the *top* of the usable stack (mapped and ready for SP)
@@ -25,14 +34,5 @@ void *AllocateKernelStack(void);
 // -- Frees a previously allocated stack (frees frames)
 //    -------------------------------------------------
 void FreeKernelStack(void* stackTop);
-
-
-
-//
-// -- query or debug helper
-//    ---------------------
-bool IsKernelStackAddress(addr64_t addr);
-
-
 
 
