@@ -1,7 +1,7 @@
 //===================================================================================================================
 //  kprintf.cc -- Write a formatted string to the serial port COM1 (like printf)
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  Write a formatted string to the serial port.  This function works similar to `printf()` from the C runtime
 //  library.  I used to have a version publicly available, but I think it better to have a purpose-built version.

@@ -2,7 +2,7 @@
 //
 //  cpu.c -- This file implements the CPU cores structures and related functions
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

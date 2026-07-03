@@ -2,7 +2,7 @@
 //
 //  mmu.boot.s -- This assembly file creates the normal MMU tables for the kernel at 4KL granule size.
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  Everything in this source file is called after the stack is set up.  All the normal ABI rules should apply.
 //

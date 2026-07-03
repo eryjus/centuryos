@@ -2,7 +2,7 @@
 //
 //  types.h -- This header contains the fundamental custom types used by the kernel
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

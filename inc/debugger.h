@@ -2,7 +2,7 @@
 //
 //  debugger.h -- This header contains all of the structures and prototypes for the internal debugger.
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

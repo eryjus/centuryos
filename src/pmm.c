@@ -2,7 +2,7 @@
 //
 //  pmm.c -- This file implements the CPU Physical Memory Manager (PMM)
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // Define some of the internals needed for the PMM itslef, abtracting it here so that the implementation can
 // change as needed as long as the interface remains the same.

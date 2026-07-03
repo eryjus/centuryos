@@ -2,7 +2,7 @@
 //
 //  process.h -- This header contains all of the process definitions
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  Many of the concept here are presented by Grok.
 //
@@ -63,7 +63,37 @@ typedef enum {
 // -- This structure holds the AArch64 state information
 //    --------------------------------------------------
 typedef struct AArch64Context_t {       // 808 bytes long
-    addr64_t x[31];                     // x0 to x30
+    addr64_t x0;                        // x0 to x30
+    addr64_t x1;                        // x0 to x30
+    addr64_t x2;                        // x0 to x30
+    addr64_t x3;                        // x0 to x30
+    addr64_t x4;                        // x0 to x30
+    addr64_t x5;                        // x0 to x30
+    addr64_t x6;                        // x0 to x30
+    addr64_t x7;                        // x0 to x30
+    addr64_t x8;                        // x0 to x30
+    addr64_t x9;                        // x0 to x30
+    addr64_t x10;                       // x0 to x30
+    addr64_t x11;                       // x0 to x30
+    addr64_t x12;                       // x0 to x30
+    addr64_t x13;                       // x0 to x30
+    addr64_t x14;                       // x0 to x30
+    addr64_t x15;                       // x0 to x30
+    addr64_t x16;                       // x0 to x30
+    addr64_t x17;                       // x0 to x30
+    addr64_t x18;                       // x0 to x30
+    addr64_t x19;                       // x0 to x30
+    addr64_t x20;                       // x0 to x30
+    addr64_t x21;                       // x0 to x30
+    addr64_t x22;                       // x0 to x30
+    addr64_t x23;                       // x0 to x30
+    addr64_t x24;                       // x0 to x30
+    addr64_t x25;                       // x0 to x30
+    addr64_t x26;                       // x0 to x30
+    addr64_t x27;                       // x0 to x30
+    addr64_t x28;                       // x0 to x30
+    addr64_t x29;                       // x0 to x30
+    addr64_t x30;                       // x0 to x30
     addr64_t sp_el0;                    // user stack pointer
     addr64_t sp_el1;                    // kernel stack pointer
     addr64_t elr_el1;                   // exception link register for returns

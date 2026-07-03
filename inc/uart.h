@@ -2,7 +2,7 @@
 //
 //  uart.h -- This header contains the definitions and prototypes for interacting with the UART
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

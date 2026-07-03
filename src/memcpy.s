@@ -2,7 +2,7 @@
 //
 //  memcpy.s -- A block memory copy function, provided by Grok
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  memcpy for AArch64 bare metal
 //  x0 = dest, x1 = src, x2 = n
