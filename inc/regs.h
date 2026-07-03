@@ -2,7 +2,7 @@
 //
 //  regs.h -- This header contains inline functions for accessing AArch64 system registers from C
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

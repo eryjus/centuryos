@@ -2,7 +2,7 @@
 //
 //  mmio.h -- This header contains all the definitions of MMIO memory address and the related function prototypes
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

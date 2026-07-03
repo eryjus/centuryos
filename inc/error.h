@@ -2,7 +2,7 @@
 //
 //  error.h -- Posix error codes, provided by Grok
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  This header defines standard POSIX error codes as specified in
 //  IEEE Std 1003.1-2017 (POSIX.1-2017). These are negative integer

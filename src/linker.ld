@@ -2,7 +2,7 @@
 /*                                                                                                                 */
 /*  linker.ld -- This is the linker script for the kernel                                                          */
 /*                                                                                                                 */
-/*        Copyright (c)  2025      -- Adam Clark; See LICENSE.md                                                   */
+/*        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md                                                   */
 /*                                                                                                                 */
 /*  This source originally from https://wiki.osdev.org/Raspberry_Pi_Bare_Bones, governed by this disclaimer:       */
 /*       https://wiki.osdev.org/OSDev_Wiki:General_disclaimer                                                      */

@@ -2,7 +2,7 @@
 //
 //  strcmp.s -- A String Compare function, provided by Grok
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // Function: strcmp
 // Compares two null-terminated strings

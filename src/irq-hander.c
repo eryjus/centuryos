@@ -2,7 +2,7 @@
 //
 //  irq-handler.c -- All IRQ not including the FIQ comes into this entry point
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

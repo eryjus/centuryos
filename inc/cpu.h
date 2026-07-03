@@ -2,7 +2,7 @@
 //
 //  cpu.h -- This file prototypes the functions for CPU cores
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

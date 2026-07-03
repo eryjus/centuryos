@@ -2,7 +2,7 @@
 //
 //  vsnprintf.c -- This file implements the `vsnprintf()` function compliant with standard C
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
