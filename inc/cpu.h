@@ -2,7 +2,7 @@
 //
 //  cpu.h -- This file prototypes the functions for CPU cores
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -34,22 +34,17 @@ typedef enum {
 // -- Per-CPU data structure, aligned to cache line size (64 bytes for Cortex-A53)
 //    ----------------------------------------------------------------------------
 struct PerCpuData_t {
-    // -- Core Identification
     uint32_t coreId;                // Core ID from MPIDR_EL1
     volatile bool online;           // Is this core initialized and active?
     uint8_t _1[3];                  // Pad to align next field (4-byte boundary)
-
-    // -- Thread/Task Management
     struct ProcessControlBlock_t *curThread;     // Currently executing thread
     struct ProcessControlBlock_t *idleThread;    // Idle thread for this core
+    void *kernelStack;              // Base of per-core kernel stack for service calls
+    void *irqStack;                 // Base of per-core interrupt stack
+    void *fiqStack;                 // Base of per-core fast interrupt stack
+
 //    struct ListHead_t runqueue;     // Per-core runqueue for ready tasks
 
-    // -- Stack and Context
-//    void *kernelStack;              // Base of per-core kernel stack
-//    void *irqStack;                 // Base of per-core interrupt stack
-//    struct CpuContext_t context;    // Saved register context
-
-    // -- Synchronization and Scheduling
     int32_t preemptCount;           // Preemption disable counter
     bool needResched;               // Flag to trigger scheduler
     uint8_t _2[3];                  // Pad to align next field

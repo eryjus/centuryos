@@ -2,7 +2,7 @@
 //
 //  exception.s -- This source contains the code for all exception targets
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 //  The table must be aligned to 2K and each of the 16 entries muse be aligned to 128 bytes.  Therefore, each entry
 //  can only support 32 instructions between the start of one exception handler to the start of the next.  So,

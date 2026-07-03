@@ -2,7 +2,7 @@
 //
 //  cpu.c -- This file implements the CPU cores structures and related functions
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -27,8 +27,9 @@ struct PerCpuData_t cpu[4] = {
         .online = true,
         .curThread = NULL,
         .idleThread = NULL,
-//        .kernelStack = (void *)(0x80000 - 0x10000),
-//        .irqStack = 0,
+        .kernelStack = 0,
+        .irqStack = 0,
+        .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
@@ -43,8 +44,9 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-//        .kernelStack = (void *)(0x80000 - 0x20000),
-//        .irqStack = 0,
+        .kernelStack = 0,
+        .irqStack = 0,
+        .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
@@ -59,8 +61,9 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-//        .kernelStack = (void *)(0x80000 - 0x30000),
-//        .irqStack = 0,
+        .kernelStack = 0,
+        .irqStack = 0,
+        .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
@@ -75,8 +78,9 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-//        .kernelStack = (void *)(0x80000 - 0x40000),
-//        .irqStack = 0,
+        .kernelStack = 0,
+        .irqStack = 0,
+        .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,

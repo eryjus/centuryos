@@ -2,7 +2,7 @@
 //
 //  pic.c -- This file handles the functions for BCM283x Programmer Interrupt Controller (PIC)
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -218,9 +218,7 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
-        kprintf("TLB Shootdown\n");
         addr64_t addr = ipiToCore[GetCpuCore()]->command;
-        kprintf("TLB Shootdown for address %p\n", addr);
 
         DSB_ISHST();
         TLBI_VAELIS(addr);

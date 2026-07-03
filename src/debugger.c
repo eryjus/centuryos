@@ -2,7 +2,7 @@
 //
 //  debugger.h -- The debugger implementation
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -624,6 +624,9 @@ exit:
     kprintf("Online.............: %s\n", payload->online ? "yes" : "no");
     kprintf("Current Thread name: %-32.32s\n", payload->curThread->name);
     kprintf("Idle Thread name...: %-32.32s\n", payload->idleThread->name);
+    kprintf("Kernel Svc Stack...: %p\n", payload->kernelStack);
+    kprintf("IRQ Stack..........: %p\n", payload->irqStack);
+    kprintf("FIQ Stack..........: %p\n", payload->fiqStack);
     kprintf("Preempt Count......: %d\n", payload->preemptCount);
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);

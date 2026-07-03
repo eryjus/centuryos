@@ -2,7 +2,7 @@
 //
 //  spinlock.h -- This header contains the types and function prototypes for managing spinlocks
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //

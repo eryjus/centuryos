@@ -2,7 +2,7 @@
 //
 //  kmain.c -- This file contains the main kernel entry point
 //
-//        Copyright (c)  2025      -- Adam Clark; See LICENSE.md
+//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
 // -----------------------------------------------------------------------------------------------------------------
 //
@@ -66,6 +66,12 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     PmmInit();
     IpiInit();
     HeapInit();
+
+    // -- allocate stacks for this core
+    cpu[0].kernelStack = AllocateKernelStack();
+    cpu[0].irqStack = AllocateKernelStack();
+    cpu[0].fiqStack = AllocateKernelStack();
+
     ProcessInit();
     EnableIrq();
     EnableFiq();
@@ -113,6 +119,12 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
+
+    // -- allocate stacks for this core
+    cpu[1].kernelStack = AllocateKernelStack();
+    cpu[1].irqStack = AllocateKernelStack();
+    cpu[1].fiqStack = AllocateKernelStack();
+
     EnableIrq();
     EnableFiq();
 
@@ -144,6 +156,12 @@ void Core2Main(void)
     ArmPicPerCoreInit(2);
     TimerInit();
     IpiInit();
+
+    // -- allocate stacks for this core
+    cpu[2].kernelStack = AllocateKernelStack();
+    cpu[2].irqStack = AllocateKernelStack();
+    cpu[2].fiqStack = AllocateKernelStack();
+
     EnableIrq();
     EnableFiq();
 
@@ -174,6 +192,12 @@ void Core3Main(void)
     ArmPicPerCoreInit(3);
     TimerInit();
     IpiInit();
+
+    // -- allocate stacks for this core
+    cpu[3].kernelStack = AllocateKernelStack();
+    cpu[3].irqStack = AllocateKernelStack();
+    cpu[3].fiqStack = AllocateKernelStack();
+
     EnableIrq();
     EnableFiq();
 
