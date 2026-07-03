@@ -53,7 +53,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     DSB_ISH();
     ISB();
 
-    int core = cpu->coreId;
+    int core = GetCpuCore();
 
     if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
     if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);

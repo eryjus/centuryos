@@ -59,8 +59,7 @@ void ProcessInit(void)
         pcb->type = PROCESS_TYPE_KERNEL;
         pcb->priority = PROCESS_PTY_LOW;
         pcb->core_affinity = i;
-//        pcb->kernel_stack_base = ReadSP();
-        pcb->kernel_stack_base = (uint64_t)AllocateKernelStack();
+        pcb->kernel_stack_base = ReadSP();
         pcb->user_stack_base = 0;
         pcb->time_slice = PROCESS_PTY_LOW;
         pcb->last_run_time = 0;
