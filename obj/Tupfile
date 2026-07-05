@@ -1,6 +1,6 @@
 include_rules
 
 
-: foreach $(WS)/src/*.s |> aarch64-elf-as -o %o %f |> %B.o
+: foreach $(WS)/src/*.s | ../asm/asm.inc |> aarch64-elf-as -I ../asm -o %o %f |> %B.o
 : foreach $(WS)/src/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I ../inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -c -o %o -O2 -Wall -Wextra %f |> %B.o
 

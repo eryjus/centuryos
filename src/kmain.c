@@ -58,13 +58,19 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
 
 
+    extern bool debug;
+    debug = true;
 
     WriteTPIDR_EL1((addr64_t)&cpu[0]);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
+    kprintf("Initializing Timer\n");
     TimerInit();
+    kprintf("Initializing PMM\n");
     PmmInit();
+    kprintf("Initializing IPI\n");
     IpiInit();
+    kprintf("Initializing Heap\n");
     HeapInit();
 
     // -- allocate stacks for this core

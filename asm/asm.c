@@ -77,6 +77,7 @@ void dummy(void) {
     asm volatile(".equ AARCH64_SPEL1, %0" :: "i" (offsetof(struct AArch64Context_t, sp_el1)));
     asm volatile(".equ AARCH64_ELREL1, %0" :: "i" (offsetof(struct AArch64Context_t, elr_el1)));
     asm volatile(".equ AARCH64_SPSREL1, %0" :: "i" (offsetof(struct AArch64Context_t, spsr_el1)));
+    asm volatile(".equ AARCH64_TTBR0EL1, %0" :: "i" (offsetof(struct AArch64Context_t, ttbr0_el1)));
 }
 
 

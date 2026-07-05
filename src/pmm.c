@@ -327,6 +327,7 @@ void PmmInit(void)
     uint64_t framesEnd = 0x3f000000;
 
     // -- make sure the buddies lists are both empty; spinlock already 0 (unlocked)
+    kprintf("PMM Init: Clear Buddy List\n");
     for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
         pmm.buddies[i] = NULL_PFN;
         pmm.dirties[i] = NULL_PFN;
@@ -336,6 +337,7 @@ void PmmInit(void)
 
 
     // -- map the whole of the Page Frames table in 2M increments
+    kprintf("PMM Init: Map Buddy Table\n");
     MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00000000, framesEnd - 0x00200000,
             ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
 
@@ -344,6 +346,7 @@ void PmmInit(void)
 
 
     // -- get the early PMM allocation location (64-bit address in physical memory)
+    kprintf("PMM Init: Init PMM structure\n");
     extern uint64_t earlyPmmLoc;
     addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
     framesEnd -= 0x400000;
@@ -351,6 +354,7 @@ void PmmInit(void)
 
 
     // -- Now for all the 2M blocks (which are the highest order), insert those into the table
+    kprintf("PMM Init: Free Buddies\n");
     for (volatile addr64_t buddy = firstBuddyAddr; buddy < framesEnd; buddy += (4096 << PMM_MAX_ORDER)) {
         if (framesEnd - buddy < (4096 << PMM_MAX_ORDER)) break;
 
@@ -366,6 +370,7 @@ void PmmInit(void)
 
 
     // -- finally for the lower memory, allocate all the used Page Frames and release anything left
+    kprintf("PMM Init: Allocate used low memory\n");
     for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a));
 

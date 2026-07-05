@@ -17,6 +17,8 @@
 #include "kernel.h"
 
 
+bool debug = false;
+
 
 //
 // -- Map a page to the frame provided
@@ -67,6 +69,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //    ----------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
+    if (debug) kprintf("Mapping 2M block (L1)\n");
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
@@ -78,6 +81,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
         t1[o1] = PmmAlloc(0).pfn | flags;
     }
 
+    if (debug) kprintf("Mapping 2M block (L2)\n");
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
     uint64_t o2 = MmuL2Offset(addr);
 
@@ -85,6 +89,8 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
         t2[o2] = loc | (flags & ~0x02);
     }
 
+
+    if (debug) kprintf("Synching caches\n");
     DSB_ISHST();
     TLBI_VAELIS(addr);
     DSB_ISH();
@@ -92,6 +98,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 
     int core = cpu->coreId;
 
+    if (debug) kprintf("IPI Notification\n");
     if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
     if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
     if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
