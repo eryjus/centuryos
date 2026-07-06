@@ -54,6 +54,8 @@ void ProcessInit(void)
 
         ProcessControlBlock_t *pcb = processTable[i] = HeapAlloc(sizeof(ProcessControlBlock_t), true);
 
+        kprintf("Process PCB for idle%d is at %p\n", i, pcb);
+
         pcb->pid = i;
         pcb->state = PROCESS_STATE_RUNNING;
         pcb->type = PROCESS_TYPE_KERNEL;
@@ -93,3 +95,11 @@ void DumpProcTable(void)
         }
     }
 }
+
+
+void Reschedule(void)
+{
+
+}
+
+

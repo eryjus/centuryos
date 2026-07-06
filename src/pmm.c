@@ -27,7 +27,6 @@
 //    ---------------------------------------------------------------------------------------------------------
 #define PMM_MAX_ORDER   9                           // 2M
 #define PMM_MAX_FRAMES  ((1 << 30) / 0x1000)     // 1 GiB / 4 KiB
-#define PMM_BUDDY_TABLE 0xffffffff00000000
 
 
 
@@ -249,7 +248,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
     // -- earlyPmmLoc is an address in physical memory
     extern uint64_t earlyPmmLoc;
 
-    if (!pmm.initialized) {
+    if (unlikely(!pmm.initialized)) {
         // -- if we get to this point, only core0 is running; no lock required
         pfn_t rv;
         rv.pfn = (uint32_t)(earlyPmmLoc & 0xffffffff);

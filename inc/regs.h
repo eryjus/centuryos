@@ -24,6 +24,7 @@ inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 inline void ISB(void) { __asm__ volatile("isb" ::: "memory"); }
 inline void TLBI_ALLE1(void) { __asm__ volatile("tlbi alle1" ::: "memory"); }
 inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a) : "memory"); }
+inline void TLBI_VMALLE1IS(void) { __asm__ volatile("tlbi    vmalle1is" ::: "memory"); }
 
 
 
@@ -129,4 +130,12 @@ inline void WriteTTBR1_EL1(uint64_t v) {
     __asm__ volatile("msr TTBR1_EL1, %0" :: "r"(v));
 }
 
+
+
+//
+// -- This is a structure of several register contents
+//    ------------------------------------------------
+typedef struct {
+    uint64_t tpidr_el1;
+} CpuReg_t;
 

@@ -17,6 +17,8 @@
 #include "kernel.h"
 
 
+bool debug = false;
+
 
 //
 // -- Map a page to the frame provided
@@ -31,14 +33,14 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(0).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
     uint64_t o2 = MmuL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = PmmAlloc(0).pfn | flags;
+        t2[o2] = PmmAlloc(ORD_4K).pfn | flags;
     }
 
     uint64_t *t3 = (uint64_t *)MmuL3Table(addr);
@@ -75,7 +77,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(0).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
@@ -84,6 +86,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     if ((t2[o2] & 0x1) == 0) {
         t2[o2] = loc | (flags & ~0x02);
     }
+
 
     DSB_ISHST();
     TLBI_VAELIS(addr);
@@ -130,6 +133,17 @@ void MmuPrintKernelMapping(addr64_t addr)
 {
     uint64_t entry;
 
+
+    //
+    // -- Shoot down all TLB caches to make sure all is properly represented
+    //    ------------------------------------------------------------------
+    DSB_ISHST();
+    TLBI_VMALLE1IS();
+    DSB_ISH();
+    ISB();
+
+
+    kprintf("\n");
     kprintf("Page Table Translation for Address: %p\n", addr);
     kprintf("\n");
     kprintf(" Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags\n");

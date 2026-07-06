@@ -101,6 +101,7 @@ typedef struct AArch64Context_t {       // 808 bytes long
     uint128_t v[32];                    // NEON/SIMD registers
     addr64_t fpcr;                      // floating point control register
     addr64_t fpsr;                      // floating point status register
+    addr64_t ttbr0_el1;                 // user space memory map
 } AArch64Context_t;
 
 
@@ -137,7 +138,7 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
     char name[32];                      // process name
     uint64_t reserved1;                 // Reserved for future use
     uint64_t reserved2;                 // Reserved for future use
-    uint8_t reserved_padding[64];       // Padding to maintain 1024-byte size
+    uint8_t reserved_padding[48];       // Padding to maintain 1024-byte size
 } ProcessControlBlock_t;
 
 
@@ -147,5 +148,5 @@ _Static_assert(sizeof(ProcessControlBlock_t) == 1024, "Process Control Block siz
 
 void ProcessInit(void);
 void DumpProcTable(void);
-
+void Reschedule(void);
 
