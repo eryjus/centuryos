@@ -61,22 +61,18 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
-    WriteTPIDR_EL1((addr64_t)&cpu[0]);
-    ArmPicGlobalInit();
-    ArmPicPerCoreInit(0);
-    kprintf("Initializing Timer\n");
-    TimerInit();
-    kprintf("Initializing PMM\n");
-    PmmInit();
-    kprintf("Initializing IPI\n");
-    IpiInit();
-    kprintf("Initializing Heap\n");
-    HeapInit();
-
     // -- allocate stacks for this core
     cpu[0].kernelStack = AllocateKernelStack();
     cpu[0].irqStack = AllocateKernelStack();
     cpu[0].fiqStack = AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)(&cpu[0]));
+
+    ArmPicGlobalInit();
+    ArmPicPerCoreInit(0);
+    TimerInit();
+    PmmInit();
+    IpiInit();
+    HeapInit();
 
     ProcessInit();
     EnableIrq();
@@ -120,16 +116,15 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 //    -----------------
 void Core1Main(void)
 {
-    WriteTPIDR_EL1((addr64_t)&cpu[1]);
-
-    ArmPicPerCoreInit(1);
-    TimerInit();
-    IpiInit();
-
     // -- allocate stacks for this core
     cpu[1].kernelStack = AllocateKernelStack();
     cpu[1].irqStack = AllocateKernelStack();
     cpu[1].fiqStack = AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)(&cpu[1]));
+
+    ArmPicPerCoreInit(1);
+    TimerInit();
+    IpiInit();
 
     EnableIrq();
     EnableFiq();
@@ -157,16 +152,15 @@ void Core1Main(void)
 //    -----------------
 void Core2Main(void)
 {
-    WriteTPIDR_EL1((addr64_t)&cpu[2]);
-
-    ArmPicPerCoreInit(2);
-    TimerInit();
-    IpiInit();
-
     // -- allocate stacks for this core
     cpu[2].kernelStack = AllocateKernelStack();
     cpu[2].irqStack = AllocateKernelStack();
     cpu[2].fiqStack = AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)(&cpu[2]));
+
+    ArmPicPerCoreInit(2);
+    TimerInit();
+    IpiInit();
 
     EnableIrq();
     EnableFiq();
@@ -193,16 +187,15 @@ void Core2Main(void)
 //    -----------------
 void Core3Main(void)
 {
-    WriteTPIDR_EL1((addr64_t)&cpu[3]);
-
-    ArmPicPerCoreInit(3);
-    TimerInit();
-    IpiInit();
-
     // -- allocate stacks for this core
     cpu[3].kernelStack = AllocateKernelStack();
     cpu[3].irqStack = AllocateKernelStack();
     cpu[3].fiqStack = AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)(&cpu[3]));
+
+    ArmPicPerCoreInit(3);
+    TimerInit();
+    IpiInit();
 
     EnableIrq();
     EnableFiq();

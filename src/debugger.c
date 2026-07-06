@@ -196,6 +196,7 @@ void DebugHelp(void)
     kprintf("mmu             -- query mmu registers\n");
     kprintf("proc            -- query known processes and their states\n");
     kprintf("cpu             -- query the status of the cpu structure\n");
+    kprintf("reg             -- query the contents of several registers\n");
 }
 
 
@@ -492,7 +493,7 @@ void DebugMmu(void)
         if (MATCH("x")) return;
 
         if (MATCH("help")) {
-            kprintf("Query the status of the mmy registers\n");
+            kprintf("Query the status of the mmu registers\n");
             kprintf("   TTBRL0_EL1\n");
             kprintf("   TTBRL1_EL1\n");
             kprintf("   TCR_EL1\n");
@@ -636,6 +637,66 @@ exit:
 
 
 //
+// -- query the status of the per-core registers
+//    ------------------------------------------
+void DebugReg(void)
+{
+    context = "reg";
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("Query the contents of several pre-core registers\n");
+            kprintf("   all\n");
+
+            continue;
+        }
+
+        if (MATCH("all")) {
+            int target = core;
+
+            if (GetCpuCore() == target) {
+                IpiComm_t *tgt = ipiToCore[GetCpuCore()];
+                CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
+                reg->tpidr_el1 = ReadTPIDR_EL1();
+                goto exit;
+            }
+
+            IpiSend(target, IPI_DEBUG, DBG_REG, 0, 0);
+
+            for (int i = 0; i < 10; i ++) {
+                if (!IpiWaitForAck(target, 100)) {
+                    goto exit;
+                } else {
+                    kprintf("%d ms: No response from core %d\n", i * 100, target);
+                }
+            }
+
+            kprintf("No Response from core %d\n", target);
+
+            continue;
+        }
+    }
+
+    //
+    // -- dump the contents of the CPU struct
+    //    -----------------------------------
+exit:
+    IpiComm_t *reply = ipiToCore[core];
+    kprintf("Per-CPU Register contents %d\n", core);
+    kprintf("===========================\n");
+
+    CpuReg_t *payload = (CpuReg_t *)reply->buffer;
+    kprintf("tpidr_el1.......: %p\n", payload->tpidr_el1);
+}
+
+
+
+
+//
 // -- This is the main entry point for the debugger
 //    ---------------------------------------------
 void Debugger(void)
@@ -658,6 +719,7 @@ void Debugger(void)
         else if (MATCH("mmu"))          DebugMmu();
         else if (MATCH("proc"))         DebugProc();
         else if (MATCH("cpu"))          DebugCpu();
+        else if (MATCH("reg"))          DebugReg();
         else if (MATCH("panic"))        Panic("Debugger Panic", NULL);
         else kprintf("Invalid input: %s\n", debugToken);
     }

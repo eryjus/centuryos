@@ -86,6 +86,7 @@ bool AssertFailure(const char *expr, const char *msg, const char *file, int line
 //    ----------------------------
 #define MMU_HEAP_START      0xffffffc000000000
 #define MMU_HEAP_END        0xffffffc000040000
+#define PMM_BUDDY_TABLE     0xffffffff00000000
 
 #define BYTE_ALIGNMENT      4
 #define PAGE_SIZE           4096

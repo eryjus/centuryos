@@ -184,6 +184,12 @@ void DebuggerIpi(void)
     case DBG_PING:  return;
     case DBG_CPU_STATE: {
         memcpy(tgt->buffer, &cpu[GetCpuCore()], sizeof(struct PerCpuData_t));
+        return;
+    }
+    case DBG_REG: {
+        CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
+        reg->tpidr_el1 = ReadTPIDR_EL1();
+        return;
     }
     default:        break;
     }
