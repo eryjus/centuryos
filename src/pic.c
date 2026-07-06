@@ -88,18 +88,12 @@ void ArmPicPerCoreInit(int core)
 //    --------------------
 void TimerInit(void)
 {
-    MmuPrintKernelMapping(0xfffffffffffff000);
     WriteCntpCtl_EL0(0);
-    MmuPrintKernelMapping(0xfffffffffffff000);
     WriteCntpCval_EL0(-1);
-    MmuPrintKernelMapping(0xfffffffffffff000);
     WriteCntpTval_EL0(INT_DIVISOR);
-    MmuPrintKernelMapping(0xfffffffffffff000);
     WriteCntpCtl_EL0(1);
-    MmuPrintKernelMapping(0xfffffffffffff000);
 
     if (GetCpuCore() == 0) kprintf("Interrupt clock frequency %ld\n", ReadCntFreq_EL0() / INT_DIVISOR);
-    MmuPrintKernelMapping(0xfffffffffffff000);
 }
 
 
@@ -190,6 +184,12 @@ void DebuggerIpi(void)
     case DBG_PING:  return;
     case DBG_CPU_STATE: {
         memcpy(tgt->buffer, &cpu[GetCpuCore()], sizeof(struct PerCpuData_t));
+        return;
+    }
+    case DBG_REG: {
+        CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
+        reg->tpidr_el1 = ReadTPIDR_EL1();
+        return;
     }
     default:        break;
     }

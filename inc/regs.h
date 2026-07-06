@@ -131,3 +131,11 @@ inline void WriteTTBR1_EL1(uint64_t v) {
 }
 
 
+
+//
+// -- This is a structure of several register contents
+//    ------------------------------------------------
+typedef struct {
+    uint64_t tpidr_el1;
+} CpuReg_t;
+
