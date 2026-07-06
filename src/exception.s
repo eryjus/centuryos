@@ -327,13 +327,14 @@ HandlerMore:
 //    -------------------------------------------------------------------------
 HandlerMoreFiq:
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
-    ldr     x3, [x0, PERCPU_FIQSTACK]       // get the stack we will use for the FIQ
+    ldr     x3, [x0, #PERCPU_FIQSTACK]      // get the stack we will use for the FIQ
 
     b       HandlerMorePcb
 
 HandlerMoreIrq:
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
-    ldr     x3, [x0, PERCPU_IRQSTACK]       // get the stack we will use for the IRQ
+    ldr     x3, [x0, #PERCPU_IRQSTACK]      // get the stack we will use for the IRQ
+//    b .
 
     // ... fall through
 
@@ -362,7 +363,7 @@ HandlerMorePcb:
     str     x1, [x0, #AARCH64_SPEL1]        // this will save the current stack pointer into the process pcb
 
     isb                                     // create an instruction sunchronizaion barrier
-//    mov     sp, x3                          // set the new stack
+    mov     sp, x3                          // set the new stack
     isb                                     // create an instruction sunchronizaion barrier
 
     mrs     x1, sp_el0                      // get the sp for EL0
@@ -460,7 +461,7 @@ HandlerMorePcb:
 
     ldr     x1, [x0, #AARCH64_SPEL1]        // load sp_el1 from the struture
     isb                                     // create an instruction sunchronizaion barrier
-//    mov     sp, x1                          // restore the current stack
+    mov     sp, x1                          // restore the current stack
     isb                                     // create an instruction sunchronizaion barrier
 
 

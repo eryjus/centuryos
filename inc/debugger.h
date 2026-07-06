@@ -20,7 +20,12 @@
 typedef enum {
     DBG_PING,
     DBG_CPU_STATE,
+    DBG_REG,
 } DebuggingActions_t;
+
+
+
+
 
 
 

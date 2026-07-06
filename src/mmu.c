@@ -69,41 +69,25 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //    ----------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (debug) kprintf("Mapping 2M block (L1) for address %p\n", addr);
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
 
     uint64_t *t1 = (uint64_t *)MmuL1Table();
-    if (debug) kprintf(".. the t1 table  is at %p\n", t1);
     uint64_t o1 = MmuL1Offset(addr);
-    if (debug) kprintf(".. the o1 offset is at %p\n", o1 << 3);
-
-    if (debug) MmuPrintKernelMapping(0xfffffffffffff000);
-    if (debug) MmuPrintKernelMapping((addr64_t)(&t1[o1]));
 
     if ((t1[o1] & 0x1) == 0) {
-        if (debug) kprintf(".... mapping new table at %p\n", &t1[o1]);
         t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
-        if (debug) kprintf(".... mapping is %p\n", t1[o1]);
-        if (debug) MmuPrintKernelMapping((addr64_t)(&t1[o1]));
     }
 
-    if (debug) kprintf("Mapping 2M block (L2)\n");
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
-    if (debug) kprintf(".. the t2 table  is at %p\n", t2);
     uint64_t o2 = MmuL2Offset(addr);
-    if (debug) kprintf(".. the o2 offset is at %p\n", o2 << 3);
-
-    if (debug) MmuPrintKernelMapping((addr64_t)(&t2[o2]));
 
     if ((t2[o2] & 0x1) == 0) {
-        if (debug) kprintf(".... mapping new table at %p\n", &t2[o2]);
         t2[o2] = loc | (flags & ~0x02);
     }
 
 
-    if (debug) kprintf("Synching caches\n");
     DSB_ISHST();
     TLBI_VAELIS(addr);
     DSB_ISH();
@@ -111,7 +95,6 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 
     int core = cpu->coreId;
 
-    if (debug) kprintf("IPI Notification\n");
     if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
     if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
     if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
@@ -168,8 +151,6 @@ void MmuPrintKernelMapping(addr64_t addr)
 
 
     entry = ((uint64_t *)MmuL1Table())[MmuL1Offset(addr)];
-
-    kprintf(".. entry 1 contains %p\n", entry);
 
     if (entry & 1) {
         if (entry & 2) {
