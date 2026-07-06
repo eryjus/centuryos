@@ -51,6 +51,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     kprintf(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED
                 "Welcome to Century-OS!\n" ATTR_NORMAL);
 
+    kprintf("The early MMU mappings:\n");
+    MmuPrintKernelMapping(0xfffffffffffff000);
+
     cpu[0].online = true;
 
     //---------------------------------------------------------------------------------------------------------------
@@ -61,12 +64,20 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
+    extern uint64_t earlyPmmLoc;
+
     WriteTPIDR_EL1((addr64_t)&cpu[0]);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
+
     kprintf("Initializing Timer\n");
+    MmuPrintKernelMapping(0xfffffffffffff000);
     TimerInit();
-    kprintf("Initializing PMM\n");
+    kprintf("AFTER Timer Init!\n");
+    MmuPrintKernelMapping(0xfffffffffffff000);
+
+    kprintf("Initializing PMM, with the frames consumed to %p\n", earlyPmmLoc);
+    MmuPrintKernelMapping(0xfffffffffffff000);
     PmmInit();
     kprintf("Initializing IPI\n");
     IpiInit();

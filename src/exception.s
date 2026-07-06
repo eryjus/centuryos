@@ -119,11 +119,13 @@ ent4:
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
+//    stp     x2, xzr, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent5                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
-    b       HandlerMoreIrq          // -- get out of this table as quick as possible
+//    b       HandlerMore                // -- get out of this table as quick as possible
+    b       HandlerMoreIrq             // -- get out of this table as quick as possible
 ent5:
     .quad   _ent5
 
@@ -323,17 +325,17 @@ HandlerMore:
 //    x2 -- the address of the handler function
 //    x3 -- unused and can be overwritten
 //    -------------------------------------------------------------------------
-HandlerMoreIrq:
-    mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
-    ldr     x3, [x0, PERCPU_IRQSTACK]       // get the stack we will use for the IRQ
-
-    b       HandlerMorePcb
-
 HandlerMoreFiq:
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
     ldr     x3, [x0, PERCPU_FIQSTACK]       // get the stack we will use for the FIQ
 
     b       HandlerMorePcb
+
+HandlerMoreIrq:
+    mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
+    ldr     x3, [x0, PERCPU_IRQSTACK]       // get the stack we will use for the IRQ
+
+    // ... fall through
 
 
     //
@@ -360,7 +362,7 @@ HandlerMorePcb:
     str     x1, [x0, #AARCH64_SPEL1]        // this will save the current stack pointer into the process pcb
 
     isb                                     // create an instruction sunchronizaion barrier
-    mov     sp, x3                          // set the new stack
+//    mov     sp, x3                          // set the new stack
     isb                                     // create an instruction sunchronizaion barrier
 
     mrs     x1, sp_el0                      // get the sp for EL0
@@ -458,7 +460,7 @@ HandlerMorePcb:
 
     ldr     x1, [x0, #AARCH64_SPEL1]        // load sp_el1 from the struture
     isb                                     // create an instruction sunchronizaion barrier
-    mov     sp, x1                          // restore the current stack
+//    mov     sp, x1                          // restore the current stack
     isb                                     // create an instruction sunchronizaion barrier
 
 

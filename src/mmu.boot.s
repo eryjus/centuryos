@@ -729,6 +729,8 @@ l1Block:
     .quad       0xfffffffffffffd00
 l1Entry:
     .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 1)
+pmmPage:
+    .quad       0xffffffffffffc000
 
 
 

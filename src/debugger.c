@@ -492,7 +492,7 @@ void DebugMmu(void)
         if (MATCH("x")) return;
 
         if (MATCH("help")) {
-            kprintf("Query the status of the mmy registers\n");
+            kprintf("Query the status of the mmu registers\n");
             kprintf("   TTBRL0_EL1\n");
             kprintf("   TTBRL1_EL1\n");
             kprintf("   TCR_EL1\n");
