@@ -60,7 +60,7 @@ void IrqHandler(void)
 //
 // -- This function will handle a Fast Interrupt Request (FIQ), which will come only from Panic()
 //    -------------------------------------------------------------------------------------------
-void FiqHandler(const char */*err*/, Exception_t */*reg*/)
+void FiqHandler(void)
 {
     IpiAck(GetCpuCore());
     Halt();
