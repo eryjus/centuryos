@@ -142,7 +142,7 @@ int IpiWaitForAck(int targetCore, int timeout);
 // -- handle FIQ/IRQs
 //    ---------------
 void IrqHandler(void);
-void FiqHandler(const char *err, Exception_t *reg);
+void FiqHandler(void);
 
 
 
