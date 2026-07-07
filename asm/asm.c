@@ -27,7 +27,6 @@ void dummy(void) {
     //    -------------------------------------------------
     asm volatile(".equ PERCPU_CURTHREAD, %0" :: "i" (offsetof(struct PerCpuData_t, curThread)));
     asm volatile(".equ PERCPU_IDLETHREAD, %0" :: "i" (offsetof(struct PerCpuData_t, idleThread)));
-    asm volatile(".equ PERCPU_KERNELSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, kernelStack)));
     asm volatile(".equ PERCPU_IRQSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, irqStack)));
     asm volatile(".equ PERCPU_FIQSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, fiqStack)));
     asm volatile(".equ PERCPU_NEEDRESCHED, %0" :: "i" (offsetof(struct PerCpuData_t, needResched)));
@@ -37,6 +36,7 @@ void dummy(void) {
     // -- Here are some important offsets from ProcessControlBlock_t
     //    ----------------------------------------------------------
     asm volatile(".equ PCB_CONTEXT, %0" :: "i" (offsetof(struct ProcessControlBlock_t, context)));
+    asm volatile(".equ PCB_KERNEL_STACK, %0" :: "i"(offsetof(struct ProcessControlBlock_t, kernelStackBase)));
 
 
     //

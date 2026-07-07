@@ -128,13 +128,13 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
     ProcessType_t type;                 // User or kernel process
     ProcessPty_t priority;              // Scheduling priority
     uint32_t core_affinity;             // Core ID or affinity bitmask
-    uint64_t kernel_stack_base;         // Base address of kernel stack
-    uint64_t user_stack_base;           // Base address of user stack (0 for kernel processes)
-    uint64_t time_slice;                // Remaining time slice (in ticks)
-    uint64_t last_run_time;             // Last scheduled time
-    void *wait_resource;                // Pointer to resource (e.g., mutex, queue) or 0 if not blocked
-    WaitQueueNode_t wait_node;          // Node for linking into wait queues
-    uint64_t wait_timeout;              // Timeout for blocking (0 for no timeout)
+    uint64_t kernelStackBase;           // Base address of kernel stack (0 for kernel processes)
+    uint64_t userStackBase;             // Base address of user stack
+    uint64_t timeSlice;                 // Remaining time slice (in ticks)
+    uint64_t lastRunTime;               // Last scheduled time
+    void *waitResource;                 // Pointer to resource (e.g., mutex, queue) or 0 if not blocked
+    WaitQueueNode_t waitNode;           // Node for linking into wait queues
+    uint64_t waitTimeout;               // Timeout for blocking (0 for no timeout)
     char name[32];                      // process name
     uint64_t reserved1;                 // Reserved for future use
     uint64_t reserved2;                 // Reserved for future use

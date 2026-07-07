@@ -39,7 +39,6 @@ struct PerCpuData_t {
     uint8_t _1[3];                  // Pad to align next field (4-byte boundary)
     struct ProcessControlBlock_t *curThread;     // Currently executing thread
     struct ProcessControlBlock_t *idleThread;    // Idle thread for this core
-    void *kernelStack;              // Base of per-core kernel stack for service calls
     void *irqStack;                 // Base of per-core interrupt stack
     void *fiqStack;                 // Base of per-core fast interrupt stack
 

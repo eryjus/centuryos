@@ -334,7 +334,6 @@ HandlerMoreFiq:
 HandlerMoreIrq:
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
     ldr     x3, [x0, #PERCPU_IRQSTACK]      // get the stack we will use for the IRQ
-//    b .
 
     // ... fall through
 
