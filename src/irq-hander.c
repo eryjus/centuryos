@@ -21,12 +21,11 @@
 //
 // -- This function will determine which IRQ has happened and dispatch to its handler
 //    -------------------------------------------------------------------------------
-void IrqHandler(const char */*err*/, Exception_t */*reg*/)
+void IrqHandler(void)
 {
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
-//    kprintf("%d ", core);
 
     // handle a timer tick (broader than it needs to be)
     if (source & (0xf)) {
