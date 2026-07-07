@@ -61,14 +61,14 @@ void ProcessInit(void)
         pcb->type = PROCESS_TYPE_KERNEL;
         pcb->priority = PROCESS_PTY_LOW;
         pcb->core_affinity = i;
-        pcb->kernel_stack_base = ReadSP();
-        pcb->user_stack_base = 0;
-        pcb->time_slice = PROCESS_PTY_LOW;
-        pcb->last_run_time = 0;
-        pcb->wait_resource = NULL;
-        pcb->wait_node.pcb = pcb;
-        pcb->wait_node.next = pcb->wait_node.prev = NULL;
-        pcb->wait_timeout = 0;
+        pcb->kernelStackBase = ReadSP();
+        pcb->userStackBase = 0;
+        pcb->timeSlice = PROCESS_PTY_LOW;
+        pcb->lastRunTime = 0;
+        pcb->waitResource = NULL;
+        pcb->waitNode.pcb = pcb;
+        pcb->waitNode.next = pcb->waitNode.prev = NULL;
+        pcb->waitTimeout = 0;
         strcpy(pcb->name, "idlex");
         pcb->name[4] = i + '0';
 

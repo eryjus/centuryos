@@ -62,7 +62,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     debug = true;
 
     // -- allocate stacks for this core
-    cpu[0].kernelStack = AllocateKernelStack();
     cpu[0].irqStack = AllocateKernelStack();
     cpu[0].fiqStack = AllocateKernelStack();
     WriteTPIDR_EL1((addr64_t)(&cpu[0]));
@@ -117,7 +116,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 void Core1Main(void)
 {
     // -- allocate stacks for this core
-    cpu[1].kernelStack = AllocateKernelStack();
     cpu[1].irqStack = AllocateKernelStack();
     cpu[1].fiqStack = AllocateKernelStack();
     WriteTPIDR_EL1((addr64_t)(&cpu[1]));
@@ -153,7 +151,6 @@ void Core1Main(void)
 void Core2Main(void)
 {
     // -- allocate stacks for this core
-    cpu[2].kernelStack = AllocateKernelStack();
     cpu[2].irqStack = AllocateKernelStack();
     cpu[2].fiqStack = AllocateKernelStack();
     WriteTPIDR_EL1((addr64_t)(&cpu[2]));
@@ -188,7 +185,6 @@ void Core2Main(void)
 void Core3Main(void)
 {
     // -- allocate stacks for this core
-    cpu[3].kernelStack = AllocateKernelStack();
     cpu[3].irqStack = AllocateKernelStack();
     cpu[3].fiqStack = AllocateKernelStack();
     WriteTPIDR_EL1((addr64_t)(&cpu[3]));
