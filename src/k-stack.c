@@ -72,7 +72,7 @@ void *AllocateKernelStack(void)
         }
     }
 
-    Panic("Out of memory allocating a kernel stack", NULL);
+    Panic("Out of memory allocating a kernel stack");
 }
 
 
@@ -82,7 +82,7 @@ void *AllocateKernelStack(void)
 //    -------------------
 void FreeKernelStack(void* stackTop)
 {
-    Panic("The `FreeKernelStack()` function is not fully implemented!\n", NULL);
+    Panic("The `FreeKernelStack()` function is not fully implemented!\n");
     // TODO: Redmine #693
     addr64_t stack = (addr64_t)stackTop;
 

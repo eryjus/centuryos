@@ -149,6 +149,6 @@ void FiqHandler(void);
 //
 // -- panic the kernel and halt all processing
 //    ----------------------------------------
-void Panic(const char *err, Exception_t *reg) __attribute__((noreturn));
+void Panic(const char *err) __attribute__((noreturn));
 
 

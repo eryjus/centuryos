@@ -835,7 +835,7 @@ static void DumpESR_EL1(uint64_t esr)
 //
 // -- This function will panic stop the kernel, halting all the cores
 //    ---------------------------------------------------------------
-void Panic(const char *err, Exception_t *reg)
+void Panic(const char *err)
 {
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
@@ -843,10 +843,10 @@ void Panic(const char *err, Exception_t *reg)
 
     DisableFiq();
 
-    if (GetCpuCore() != 0) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
-    if (GetCpuCore() != 1) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
-    if (GetCpuCore() != 2) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
-    if (GetCpuCore() != 3) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
+    if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
+    if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
+    if (GetCpuCore() != 2 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
+    if (GetCpuCore() != 3 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
 
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
@@ -872,49 +872,46 @@ void Panic(const char *err, Exception_t *reg)
     DumpSPSR_EL1();
     kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
 
-    if (!reg) {
-        kprintf("(no register dump)\n");
-        goto halt;
-    }
+    AArch64Context_t *ctx = &(cpu[GetCpuCore()].curThread->context);
 
     kprintf("General Purpose Registers\n");
-    kprintf(" X0: %p\t", reg->x0);
-    kprintf(" X1: %p\t", reg->x1);
-    kprintf(" X2: %p\t", reg->x2);
-    kprintf(" X3: %p\n", reg->x3);
-    kprintf(" X4: %p\t", reg->x4);
-    kprintf(" X5: %p\t", reg->x5);
-    kprintf(" X6: %p\t", reg->x6);
-    kprintf(" X7: %p\n", reg->x7);
-    kprintf(" X8: %p\t", reg->x8);
-    kprintf(" X9: %p\t", reg->x9);
-    kprintf("X10: %p\t", reg->x10);
-    kprintf("X11: %p\n", reg->x11);
-    kprintf("X12: %p\t", reg->x12);
-    kprintf("X13: %p\t", reg->x13);
-    kprintf("X14: %p\t", reg->x14);
-    kprintf("X15: %p\n", reg->x15);
-    kprintf("X16: %p\t", reg->x16);
-    kprintf("X17: %p\t", reg->x17);
-    kprintf("X18: %p\t", reg->x18);
-    kprintf("X19: %p\n", reg->x19);
-    kprintf("X20: %p\t", reg->x20);
-    kprintf("X21: %p\t", reg->x21);
-    kprintf("X22: %p\t", reg->x22);
-    kprintf("X23: %p\n", reg->x23);
-    kprintf("X24: %p\t", reg->x24);
-    kprintf("X25: %p\t", reg->x25);
-    kprintf("X26: %p\t", reg->x26);
-    kprintf("X27: %p\n", reg->x27);
-    kprintf("X28: %p\t", reg->x28);
-    kprintf("X29: %p\t", reg->x29);
-    kprintf("X30: %p\n\n", reg->x30);
+    kprintf(" X0: %p\t", ctx->x0);
+    kprintf(" X1: %p\t", ctx->x1);
+    kprintf(" X2: %p\t", ctx->x2);
+    kprintf(" X3: %p\n", ctx->x3);
+    kprintf(" X4: %p\t", ctx->x4);
+    kprintf(" X5: %p\t", ctx->x5);
+    kprintf(" X6: %p\t", ctx->x6);
+    kprintf(" X7: %p\n", ctx->x7);
+    kprintf(" X8: %p\t", ctx->x8);
+    kprintf(" X9: %p\t", ctx->x9);
+    kprintf("X10: %p\t", ctx->x10);
+    kprintf("X11: %p\n", ctx->x11);
+    kprintf("X12: %p\t", ctx->x12);
+    kprintf("X13: %p\t", ctx->x13);
+    kprintf("X14: %p\t", ctx->x14);
+    kprintf("X15: %p\n", ctx->x15);
+    kprintf("X16: %p\t", ctx->x16);
+    kprintf("X17: %p\t", ctx->x17);
+    kprintf("X18: %p\t", ctx->x18);
+    kprintf("X19: %p\n", ctx->x19);
+    kprintf("X20: %p\t", ctx->x20);
+    kprintf("X21: %p\t", ctx->x21);
+    kprintf("X22: %p\t", ctx->x22);
+    kprintf("X23: %p\n", ctx->x23);
+    kprintf("X24: %p\t", ctx->x24);
+    kprintf("X25: %p\t", ctx->x25);
+    kprintf("X26: %p\t", ctx->x26);
+    kprintf("X27: %p\n", ctx->x27);
+    kprintf("X28: %p\t", ctx->x28);
+    kprintf("X29: %p\t", ctx->x29);
+    kprintf("X30: %p\n\n", ctx->x30);
 
     uint64_t sp = ReadSP();
     kprintf("Stack Pointer: %p\n", sp);
 
     // Basic stack trace
-    uint64_t fp = ReadX29();
+    uint64_t fp = ctx->x29;
     kprintf("Stack Trace:\n");
     while (fp && fp < 0x80000) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
@@ -932,7 +929,6 @@ void Panic(const char *err, Exception_t *reg)
 
     kprintf(ATTR_NORMAL);
 
-halt:
     Halt();
 }
 
