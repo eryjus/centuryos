@@ -130,7 +130,7 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
     uint32_t core_affinity;             // Core ID or affinity bitmask
     uint64_t kernelStackBase;           // Base address of kernel stack (0 for kernel processes)
     uint64_t userStackBase;             // Base address of user stack
-    uint64_t timeSlice;                 // Remaining time slice (in ticks)
+    volatile int timeSlice;             // Remaining time slice (in ticks)
     uint64_t lastRunTime;               // Last scheduled time
     void *waitResource;                 // Pointer to resource (e.g., mutex, queue) or 0 if not blocked
     WaitQueueNode_t waitNode;           // Node for linking into wait queues
@@ -146,7 +146,23 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
 _Static_assert(sizeof(ProcessControlBlock_t) == 1024, "Process Control Block size");
 
 
+
+//
+// -- Initialize the process structures
+//    ---------------------------------
 void ProcessInit(void);
+
+
+
+//
+// -- For the debugger, dump the Proc table
+//    -------------------------------------
 void DumpProcTable(void);
+
+
+
+//
+// -- Schedule a new task to get control
+//    ----------------------------------
 void Reschedule(void);
 

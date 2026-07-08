@@ -125,12 +125,7 @@ void IpiAck(int sender)
 //    --------------
 void IpiInit(void)
 {
-    IpiAck(0);
-    IpiAck(1);
-    IpiAck(2);
-    IpiAck(3);
-
-    ipiEnabled = true;
+    IpiAck(GetCpuCore());
 }
 
 
@@ -140,7 +135,7 @@ void IpiInit(void)
 //    ---------------------------
 IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
 {
-    if (!ipiEnabled) return (IpiComm_t *)(-1);
+    if (!ipiEnabled || !cpu[targetCore].online) return (IpiComm_t *)(-1);
 
     IpiComm_t *tgt = ipiToCore[targetCore];
     tgt->command = cmd;
