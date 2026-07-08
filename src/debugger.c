@@ -719,7 +719,7 @@ void Debugger(void)
         else if (MATCH("proc"))         DebugProc();
         else if (MATCH("cpu"))          DebugCpu();
         else if (MATCH("reg"))          DebugReg();
-        else if (MATCH("panic"))        Panic("Debugger Panic", NULL);
+        else if (MATCH("panic"))        Panic("Debugger Panic");
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }
