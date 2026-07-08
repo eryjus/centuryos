@@ -27,6 +27,68 @@ ProcessControlBlock_t **processTable = (ProcessControlBlock_t **)PCB_TABLE;
 
 
 //
+// -- This structure will be for any process ready to run
+//    ---------------------------------------------------
+typedef struct ReadyQueue_t {
+    Spinlock_t lock;
+    WaitQueueNode_t ring;
+} ReadyQueue_t;
+ReadyQueue_t readyQueue;
+
+
+
+//
+// -- Check if the ready queue is empty
+//    NOTE: caller is required to hold the lock
+//    -----------------------------------------
+static bool ReadyQueueEmpty(void)
+{
+    return (readyQueue.ring.next == &readyQueue.ring);
+}
+
+
+
+//
+// -- Dequeue a process
+//    NOTE: caller is required to hold the lock
+//    -----------------------------------------
+static void DequeueProcess(ProcessControlBlock_t *pcb)
+{
+    assert(pcb != NULL);
+    assert(pcb->waitNode.next != NULL);
+    assert(pcb->waitNode.prev != NULL);
+    assert(pcb->waitNode.next != &pcb->waitNode);
+    assert(pcb->waitNode.prev != &pcb->waitNode);
+
+    pcb->waitNode.next->prev = pcb->waitNode.prev;
+    pcb->waitNode.prev->next = pcb->waitNode.next;
+
+    pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
+}
+
+
+
+//
+// -- Enqueue a process
+//    NOTE: caller is required to hold the lock
+//    -----------------------------------------
+static void EnqueueProcess(ProcessControlBlock_t *pcb)
+{
+    assert(pcb != NULL);
+    assert(pcb->waitNode.next != NULL);
+    assert(pcb->waitNode.prev != NULL);
+    assert(pcb->waitNode.next == &pcb->waitNode);
+    assert(pcb->waitNode.prev == &pcb->waitNode);
+
+    pcb->waitNode.next = &readyQueue.ring;
+    pcb->waitNode.prev = readyQueue.ring.prev;
+    readyQueue.ring.prev->next = &pcb->waitNode;
+    readyQueue.ring.prev = &pcb->waitNode;
+}
+
+
+
+//
 // -- Initialize the process tables
 //    -----------------------------
 void ProcessInit(void)
@@ -75,6 +137,10 @@ void ProcessInit(void)
         cpu[i].curThread = pcb;
         cpu[i].idleThread = pcb;
     }
+
+    readyQueue.lock.lock = 0;
+    readyQueue.ring.pcb = NULL;
+    readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
 }
 
 
@@ -86,20 +152,47 @@ void DumpProcTable(void)
 {
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("\n");
-    kprintf("PID     Name\n");
-    kprintf("-----   --------------------------------\n");
+    kprintf("PID     Name                                    Qtm\n");
+    kprintf("-----   -------------------------------------   ---\n");
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable[i]) {
-            kprintf("%5d\t%-32.32s\n", i, processTable[i]->name);
+            kprintf("%5d\t%-32.32s\t%3d\n", i, processTable[i]->name, processTable[i]->timeSlice);
         }
     }
 }
 
 
+
+//
+// -- Identify a new task to be given control
+//    ---------------------------------------
 void Reschedule(void)
 {
+    struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
 
+    if (unlikely(core->needResched)) {
+        SpinlockLock(&readyQueue.lock);
+
+        core->curThread->timeSlice = 0;
+
+        if (likely(core->curThread != core->idleThread)) {
+            EnqueueProcess(core->curThread);
+        }
+
+        if (unlikely(ReadyQueueEmpty())) {
+            core->curThread = core->idleThread;
+            goto exit;
+        }
+
+        core->curThread = readyQueue.ring.next->pcb;
+        DequeueProcess(core->curThread);
+
+exit:
+        core->needResched = false;
+        core->curThread->timeSlice += core->curThread->priority;
+        SpinlockUnlock(&readyQueue.lock);
+    }
 }
 
 

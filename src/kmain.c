@@ -68,12 +68,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
-    TimerInit();
     PmmInit();
-    IpiInit();
     HeapInit();
-
     ProcessInit();
+    TimerInit();
+    IpiInit();
     EnableIrq();
     EnableFiq();
 
@@ -100,12 +99,13 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- complete the late initialization
     MmuBootCleanup();
 
-    while (true) {
 
-//        kprintf("The current counter is %ld\n", ReadCntpCt_EL0() / INT_DIVISOR);
+    //
+    // -- IPI cannot be enabled until all 4 cores are online
+    //    --------------------------------------------------
+    ipiEnabled = true;
 
-//        DelayMs(1000);
-    }
+    while (true) {}
 }
 
 
@@ -123,7 +123,6 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-
     EnableIrq();
     EnableFiq();
 
@@ -139,7 +138,6 @@ void Core1Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
-
     while (true) {}
 }
 
@@ -156,9 +154,8 @@ void Core2Main(void)
     WriteTPIDR_EL1((addr64_t)(&cpu[2]));
 
     ArmPicPerCoreInit(2);
-    TimerInit();
     IpiInit();
-
+    TimerInit();
     EnableIrq();
     EnableFiq();
 
@@ -190,9 +187,8 @@ void Core3Main(void)
     WriteTPIDR_EL1((addr64_t)(&cpu[3]));
 
     ArmPicPerCoreInit(3);
-    TimerInit();
     IpiInit();
-
+    TimerInit();
     EnableIrq();
     EnableFiq();
 
