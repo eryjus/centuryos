@@ -152,16 +152,40 @@ void DumpProcTable(void)
 {
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("\n");
-    kprintf("PID     Name                                    Qtm\n");
-    kprintf("-----   -------------------------------------   ---\n");
+    kprintf("PID     Name                                    Qtm  cpu\n");
+    kprintf("-----   -------------------------------------   ---  ---\n");
+
+    SpinlockLock(&readyQueue.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable[i]) {
-            kprintf("%5d\t%-32.32s\t%3d\n", i, processTable[i]->name, processTable[i]->timeSlice);
+            kprintf("%5d\t%-32.32s\t%3d   %d\n", processTable[i]->pid, processTable[i]->name, processTable[i]->timeSlice, processTable[i]->core_affinity);
         }
     }
+
+    SpinlockUnlock(&readyQueue.lock);
 }
 
+
+
+//
+// -- Dump the ready queue
+//    --------------------
+void DumpReadyQueue(void)
+{
+    kprintf("The processes Ready to execute are:\n");
+    kprintf("\n");
+    kprintf("PID     Name\n");
+    kprintf("-----   -------------------------------------\n");
+
+    SpinlockLock(&readyQueue.lock);
+
+    for (WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
+        kprintf("%5d\t%-32.32s\t%3d   %d\n", wrk->pcb->pid, wrk->pcb->name);
+    }
+
+    SpinlockUnlock(&readyQueue.lock);
+}
 
 
 //
@@ -186,6 +210,7 @@ void Reschedule(void)
         }
 
         core->curThread = readyQueue.ring.next->pcb;
+        core->curThread->core_affinity = GetCpuCore();
         DequeueProcess(core->curThread);
 
 exit:
@@ -194,5 +219,83 @@ exit:
         SpinlockUnlock(&readyQueue.lock);
     }
 }
+
+
+
+//
+// -- Create a new Process on hold; the process MUST be readied to run
+//    ----------------------------------------------------------------
+ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
+{
+    static uint32_t nextPid = 5;
+
+    ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
+
+    if (!rv) Panic("Out of memory creating a process");
+
+    rv->context.x0  = rv->context.x1  = rv->context.x2  = rv->context.x3  = 0;
+    rv->context.x4  = rv->context.x5  = rv->context.x6  = rv->context.x7  = 0;
+    rv->context.x8  = rv->context.x9  = rv->context.x10 = rv->context.x11 = 0;
+    rv->context.x12 = rv->context.x13 = rv->context.x14 = rv->context.x15 = 0;
+    rv->context.x16 = rv->context.x17 = rv->context.x18 = rv->context.x19 = 0;
+    rv->context.x20 = rv->context.x21 = rv->context.x22 = rv->context.x23 = 0;
+    rv->context.x24 = rv->context.x25 = rv->context.x26 = rv->context.x27 = 0;
+    rv->context.x28 = rv->context.x29 = rv->context.x30 = 0;
+
+    rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
+    rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
+    rv->context.elr_el1 = (addr64_t)entry;
+    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x0);
+    rv->context.ttbr0_el1 = 0;
+    rv->pid = nextPid ++;
+    rv->state = PROCESS_STATE_STARTING;
+    rv->type = type;
+    rv->timeSlice = rv->priority = pty;
+    rv->core_affinity = 0;
+    rv->lastRunTime = 0;
+    rv->waitResource = NULL;
+    rv->waitNode.next = rv->waitNode.prev = &rv->waitNode;
+    rv->waitNode.pcb = rv;
+    rv->waitTimeout= 0;
+    strcpy(rv->name, name);
+
+    // -- add this process to the to the global table
+    SpinlockLock(&readyQueue.lock);
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        if (processTable[i] == NULL) {
+            processTable[i] = rv;
+            goto exit;
+        }
+    }
+
+exit:
+    SpinlockUnlock(&readyQueue.lock);
+    return rv;
+}
+
+
+
+
+//
+// -- Ready a process to run
+//    ----------------------
+ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
+{
+    SpinlockLock(&readyQueue.lock);
+
+    pcb->state = PROCESS_STATE_READY;
+
+    if (pcb->waitNode.next != &pcb->waitNode) {
+        DequeueProcess(pcb);
+    }
+
+    EnqueueProcess(pcb);
+
+    SpinlockUnlock(&readyQueue.lock);
+
+    return pcb;
+}
+
+
 
 

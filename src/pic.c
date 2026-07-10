@@ -184,6 +184,7 @@ void DebuggerIpi(void)
     case DBG_REG: {
         CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
         reg->tpidr_el1 = ReadTPIDR_EL1();
+        reg->spsr_el1 = ReadSPSR_EL1();
         return;
     }
     default:        break;

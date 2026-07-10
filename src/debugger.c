@@ -563,6 +563,11 @@ void DebugProc(void)
             DumpProcTable();
             continue;
         }
+
+        if (MATCH("ready")) {
+            DumpReadyQueue();
+            continue;
+        }
     }
 }
 
@@ -661,6 +666,7 @@ void DebugReg(void)
                 IpiComm_t *tgt = ipiToCore[GetCpuCore()];
                 CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
                 reg->tpidr_el1 = ReadTPIDR_EL1();
+                reg->spsr_el1 = ReadSPSR_EL1();
                 goto exit;
             }
 
@@ -690,6 +696,7 @@ exit:
 
     CpuReg_t *payload = (CpuReg_t *)reply->buffer;
     kprintf("tpidr_el1.......: %p\n", payload->tpidr_el1);
+    kprintf("spsr_el1........: %p\n", payload->spsr_el1);
 }
 
 

@@ -205,9 +205,54 @@ void Core3Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
 
-    Debugger();
+    extern void PrintA(void);
+    extern void PrintB(void);
+    extern void PrintC(void);
+    extern void PrintD(void);
+
+    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    Debugger();
     while (true) {}
 }
+
+
+
+void PrintA(void) {
+    while (true) {
+        kprintf("A");
+        DelayMs(1000);
+    }
+}
+
+
+void PrintB(void) {
+    while (true) {
+        kprintf("B");
+        DelayMs(1000);
+    }
+}
+
+
+void PrintC(void) {
+    while (true) {
+        kprintf("C");
+        DelayMs(1000);
+    }
+}
+
+
+
+void PrintD(void) {
+    while (true) {
+        kprintf("D");
+        DelayMs(1000);
+    }
+}
+
 
 
 
