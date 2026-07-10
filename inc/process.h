@@ -32,6 +32,7 @@ typedef enum {
     PROCESS_STATE_READY,                // ready for execution by the scheduler
     PROCESS_STATE_RUNNING,              // running on a core
     PROCESS_STATE_BLOCKED,              // blocked by something (LCKW, MTXW, MSGW, etc.)
+    PROCESS_STATE_STARTING,             // creating a new process
     PROCESS_STATE_ZOMBIE,               // a dead process that needs to be cleaned up
 } ProcessState_t;
 
@@ -50,9 +51,9 @@ typedef enum {
 // -- This is the priorities for processes
 //    ------------------------------------
 typedef enum {
-    PROCESS_PTY_OS = 10,
-    PROCESS_PTY_HIGH = 5,
-    PROCESS_PTY_MED = 3,
+    PROCESS_PTY_OS = 5,
+    PROCESS_PTY_HIGH = 3,
+    PROCESS_PTY_MED = 2,
     PROCESS_PTY_LOW = 1,
 } ProcessPty_t;
 
@@ -158,6 +159,7 @@ void ProcessInit(void);
 // -- For the debugger, dump the Proc table
 //    -------------------------------------
 void DumpProcTable(void);
+void DumpReadyQueue(void);
 
 
 
@@ -165,4 +167,22 @@ void DumpProcTable(void);
 // -- Schedule a new task to get control
 //    ----------------------------------
 void Reschedule(void);
+
+
+
+//
+// -- Create a new process
+//    --------------------
+ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
+
+
+
+//
+// -- Ready a process
+//    ---------------
+ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
+
+
+
+
 

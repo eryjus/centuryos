@@ -137,5 +137,6 @@ inline void WriteTTBR1_EL1(uint64_t v) {
 //    ------------------------------------------------
 typedef struct {
     uint64_t tpidr_el1;
+    uint64_t spsr_el1;
 } CpuReg_t;
 
