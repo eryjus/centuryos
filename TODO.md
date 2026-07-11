@@ -38,6 +38,11 @@ It feels like only 1 core is running code.  This means I am swapping properly, b
 
 ### 3.1.1 create a utility to split a `qemu.log` file into separate cores
 
+This utility splits a qemu.log file into its several cores.  There is room for improvement, but for now it will do.
+
+This is committed.
+
+
 ### 3.1.2 `spinlocks` disable interrupts for the critical period, but do not save the prior state and do not restore that state
 
 

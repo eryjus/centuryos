@@ -841,7 +841,7 @@ void Panic(const char *err)
     //    out at the exact same time.  Mitigate a race.
     SpinlockLock(&panicLock);
 
-    DisableFiq();
+    DisableInterrupts();
 
     if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
     if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
