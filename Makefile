@@ -70,7 +70,7 @@ run: rpi3b
 .PHONY: log
 log: rpi3b
 	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec,page -kernel bin/kernel8.img
-	grep -A12 "Trace 0:" qemu.log > qemu_cpu0.log
+	util/split-log qemu.log
 
 
 

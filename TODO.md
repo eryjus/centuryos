@@ -36,10 +36,12 @@ This works, which allows all processes to start and all processes are getting CP
 It feels like only 1 core is running code.  This means I am swapping properly, but only 1 core is running code.
 
 
-### 3.1.1 `spinlocks` disable interrupts for the critical period, but do not save the prior state and do not restore that state
+### 3.1.1 create a utility to split a `qemu.log` file into separate cores
+
+### 3.1.2 `spinlocks` disable interrupts for the critical period, but do not save the prior state and do not restore that state
 
 
-### 3.1.2 getting a fault from the debugger
+### 3.1.3 getting a fault from the debugger
 
 
 ## 3.2 allow the startup processes to be Task-Swapped away to nothing
