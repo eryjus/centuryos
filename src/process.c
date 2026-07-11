@@ -27,6 +27,20 @@ ProcessControlBlock_t **processTable = (ProcessControlBlock_t **)PCB_TABLE;
 
 
 //
+//  -- Status descriptions
+//     -------------------
+static const char *StsDesc[] = {
+    "TERM",
+    "RDY ",
+    "RUN ",
+    "WAIT",
+    "STR ",
+    "ZOM ",
+};
+
+
+
+//
 // -- This structure will be for any process ready to run
 //    ---------------------------------------------------
 typedef struct ReadyQueue_t {
@@ -152,14 +166,16 @@ void DumpProcTable(void)
 {
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("\n");
-    kprintf("PID     Name                                    Qtm  cpu\n");
-    kprintf("-----   -------------------------------------   ---  ---\n");
+    kprintf("PID     Name                                    Qtm  cpu  STS \n");
+    kprintf("-----   -------------------------------------   ---  ---  ----\n");
 
     SpinlockLock(&readyQueue.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        if (processTable[i]) {
-            kprintf("%5d\t%-32.32s\t%3d   %d\n", processTable[i]->pid, processTable[i]->name, processTable[i]->timeSlice, processTable[i]->core_affinity);
+        ProcessControlBlock_t *pcb = processTable[i];
+
+        if (pcb) {
+            kprintf("%5d\t%-32.32s\t%3d   %d   %s\n", pcb->pid, pcb->name, pcb->timeSlice, pcb->core_affinity, StsDesc[pcb->state]);
         }
     }
 
@@ -181,7 +197,7 @@ void DumpReadyQueue(void)
     SpinlockLock(&readyQueue.lock);
 
     for (WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
-        kprintf("%5d\t%-32.32s\t%3d   %d\n", wrk->pcb->pid, wrk->pcb->name);
+        kprintf("%5d\t%-32.32s\n", wrk->pcb->pid, wrk->pcb->name);
     }
 
     SpinlockUnlock(&readyQueue.lock);

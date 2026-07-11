@@ -20,11 +20,36 @@
 
 
 
+//
+// -- This is the mapped location to tell the other cores to start
+//    ------------------------------------------------------------
 volatile addr64_t *startLoc = (volatile addr64_t *)0xffffff80000001d8;
 
+
+
+//
+// -- some forward declarations
+//    -------------------------
 extern void Core1(void);
 extern void Core2(void);
 extern void Core3(void);
+extern void Init(void);
+extern void PrintA(void);
+extern void PrintB(void);
+extern void PrintC(void);
+extern void PrintD(void);
+extern void PrintE(void);
+extern void PrintF(void);
+extern void PrintG(void);
+extern void PrintH(void);
+extern void PrintI(void);
+extern void PrintJ(void);
+extern void PrintK(void);
+extern void PrintL(void);
+extern void PrintM(void);
+extern void PrintN(void);
+
+
 
 //
 // -- This is the main kernel entry point
@@ -80,6 +105,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
+#if 0
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
 
@@ -95,7 +121,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     __asm__ volatile("sev" ::: "memory");
 
     while (!cpu[3].online) {}
-
+#endif
     // -- complete the late initialization
     MmuBootCleanup();
 
@@ -104,6 +130,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
     ipiEnabled = true;
+    ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+    DumpProcTable();
 
     while (true) {}
 }
@@ -205,17 +233,32 @@ void Core3Main(void)
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
 
-    extern void PrintA(void);
-    extern void PrintB(void);
-    extern void PrintC(void);
-    extern void PrintD(void);
+    while (true) {}
+}
 
+
+
+//
+// -- This process will start all the other processes
+//    -----------------------------------------------
+void Init(void)
+{
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    Debugger();
+    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintI", PrintI, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintJ", PrintJ, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+
     while (true) {}
 }
 
@@ -224,7 +267,7 @@ void Core3Main(void)
 void PrintA(void) {
     while (true) {
         kprintf("A");
-        DelayMs(1000);
+        DelayMs(100);
     }
 }
 
@@ -232,7 +275,7 @@ void PrintA(void) {
 void PrintB(void) {
     while (true) {
         kprintf("B");
-        DelayMs(1000);
+        DelayMs(100);
     }
 }
 
@@ -240,7 +283,7 @@ void PrintB(void) {
 void PrintC(void) {
     while (true) {
         kprintf("C");
-        DelayMs(1000);
+        DelayMs(100);
     }
 }
 
@@ -249,10 +292,100 @@ void PrintC(void) {
 void PrintD(void) {
     while (true) {
         kprintf("D");
-        DelayMs(1000);
+        DelayMs(100);
     }
 }
 
+
+
+void PrintE(void) {
+    while (true) {
+        kprintf("E");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintF(void) {
+    while (true) {
+        kprintf("F");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintG(void) {
+    while (true) {
+        kprintf("G");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintH(void) {
+    while (true) {
+        kprintf("H");
+        DelayMs(100);
+    }
+}
+
+
+
+
+void PrintI(void) {
+    while (true) {
+        kprintf("I");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintJ(void) {
+    while (true) {
+        kprintf("J");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintK(void) {
+    while (true) {
+        kprintf("K");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintL(void) {
+    while (true) {
+        kprintf("L");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintM(void) {
+    while (true) {
+        kprintf("M");
+        DelayMs(100);
+    }
+}
+
+
+
+void PrintN(void) {
+    while (true) {
+        kprintf("N");
+        DelayMs(100);
+    }
+}
 
 
 
