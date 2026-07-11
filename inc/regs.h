@@ -92,8 +92,8 @@ inline uint64_t ReadX29(void) {
 inline uint64_t ReadDaif(void) {
     uint64_t rv; __asm__ volatile("msr daif, %0" : "=r"(rv) :: "memory"); return rv;
 }
-inline uint64_t DisableInterrupts(void) { uint64_t rv = ReadDaif() & 3; __asm__ volatile ("msr daifset, #3" :::"memory"); return rv; }
-inline void RestoreInterrupts(uint64_t v) { v &= 3; if (v) __asm__ volatile ("msr daifclr, #3" ::: "memory"); }
+inline uint64_t DisableInterrupts(void) { uint64_t rv; __asm__ volatile (" mrs %0, daif\n msr daifset, #3" : "=r"(rv) :: "memory"); return rv & 3; }
+inline void RestoreInterrupts(uint64_t v) { v &= 3; __asm__ volatile ("msr daif, %0" :: "r"(v) : "memory"); }
 inline void EnableInterrupts(void) { __asm__ volatile ("msr daifclr, #3" ::: "memory"); }
 
 

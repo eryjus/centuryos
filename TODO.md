@@ -45,6 +45,8 @@ This is committed.
 
 ### 3.1.2 `spinlocks` disable interrupts for the critical period, but do not save the prior state and do not restore that state
 
+This change is complete but did not help the inability to perform a task swap on a single core.
+
 
 ### 3.1.3 getting a fault from the debugger
 

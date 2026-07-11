@@ -31,6 +31,7 @@ void IrqHandler(void)
     if (source & (0xf)) {
         cpu[core].timerTicks ++;
         cpu[core].irqDepth ++;
+        cpu[core].curThread->runTime ++;
         cpu[core].curThread->timeSlice --;
 
         if (unlikely(cpu[core].curThread->timeSlice <= 0)) cpu[core].needResched = true;

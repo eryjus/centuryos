@@ -103,7 +103,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
-#if 0
     startLoc[1] = (addr64_t)Core1;
     __asm__ volatile("sev" ::: "memory");
 
@@ -119,7 +118,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     __asm__ volatile("sev" ::: "memory");
 
     while (!cpu[3].online) {}
-#endif
+
     // -- complete the late initialization
     MmuBootCleanup();
 
@@ -129,7 +128,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //    --------------------------------------------------
     ipiEnabled = true;
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
-    DumpProcTable();
 
     while (true) {}
 }

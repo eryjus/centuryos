@@ -132,7 +132,7 @@ typedef struct ProcessControlBlock_t {  // 968 bytes long
     uint64_t kernelStackBase;           // Base address of kernel stack (0 for kernel processes)
     uint64_t userStackBase;             // Base address of user stack
     volatile int timeSlice;             // Remaining time slice (in ticks)
-    uint64_t lastRunTime;               // Last scheduled time
+    uint64_t runTime;                   // Total Quantum running
     void *waitResource;                 // Pointer to resource (e.g., mutex, queue) or 0 if not blocked
     WaitQueueNode_t waitNode;           // Node for linking into wait queues
     uint64_t waitTimeout;               // Timeout for blocking (0 for no timeout)
