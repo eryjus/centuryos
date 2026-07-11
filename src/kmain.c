@@ -98,9 +98,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     ProcessInit();
     TimerInit();
     IpiInit();
-    EnableIrq();
-    EnableFiq();
-
+    EnableInterrupts();
 
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
@@ -151,8 +149,7 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-    EnableIrq();
-    EnableFiq();
+    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -184,8 +181,7 @@ void Core2Main(void)
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
-    EnableIrq();
-    EnableFiq();
+    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -217,8 +213,7 @@ void Core3Main(void)
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();
-    EnableIrq();
-    EnableFiq();
+    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
