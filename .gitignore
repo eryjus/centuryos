@@ -4,6 +4,7 @@ REDMINE.md
 
 tuprules.inc
 Tuprules.tup
+split-log
 
 *.log
 
