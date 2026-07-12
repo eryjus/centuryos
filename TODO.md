@@ -75,7 +75,7 @@ So, here are several items which need to be addressed next:
 
 ## 4.1 Create a proper `idle()` task
 
-This will keep the idle tasks off the `processTable`.
+This will keep the idle tasks off the `processTable`.  A dedicated proess will be started for each `Idle()`.  This adds the process to the process table, which I promptly remove.
 
 
 ## 4.2 Schedule tasks by priority

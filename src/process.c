@@ -52,6 +52,19 @@ ReadyQueue_t readyQueue;
 
 
 //
+// -- This is the idle process
+//    ------------------------
+static void Idle(void)
+{
+    while (true) {
+        __asm__ volatile("wfe" ::: "memory" );
+    }
+}
+
+
+
+
+//
 // -- Check if the ready queue is empty
 //    NOTE: caller is required to hold the lock
 //    -----------------------------------------
@@ -128,24 +141,8 @@ void ProcessInit(void)
     for (int i = 0; i < 4; i ++) {
         if (processTable[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
-        ProcessControlBlock_t *pcb = processTable[i] = HeapAlloc(sizeof(ProcessControlBlock_t), true);
-
-        kprintf("Process PCB for idle%d is at %p\n", i, pcb);
-
-        pcb->pid = i;
-        pcb->state = PROCESS_STATE_RUNNING;
-        pcb->type = PROCESS_TYPE_KERNEL;
-        pcb->priority = PROCESS_PTY_LOW;
-        pcb->core_affinity = i;
-        pcb->kernelStackBase = ReadSP();
-        pcb->userStackBase = 0;
-        pcb->timeSlice = PROCESS_PTY_LOW;
-        pcb->runTime = 0;
-        pcb->waitResource = NULL;
-        pcb->waitNode.pcb = pcb;
-        pcb->waitNode.next = pcb->waitNode.prev = NULL;
-        pcb->waitTimeout = 0;
-        strcpy(pcb->name, "idlex");
+        ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
+        processTable[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
 
         cpu[i].curThread = pcb;
