@@ -65,6 +65,28 @@ void SpinlockLock(struct Spinlock_t *lock)
 
 
 //
+// -- Try a Spinlock
+//    --------------
+bool SpinlockTry(struct Spinlock_t *lock)
+{
+    int exp, des, res;
+
+    exp = 0;
+    des = 1;
+    lock->daif = DisableInterrupts();
+    res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+
+    if (!res) {
+        RestoreInterrupts(lock->daif);
+        return false;
+    }
+
+    lock->core = GetCpuCore();
+    return true;
+}
+
+
+//
 // -- Unlock a spinlock
 //    -----------------
 void SpinlockUnlock(struct Spinlock_t *lock)

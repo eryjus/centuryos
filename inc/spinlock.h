@@ -32,5 +32,6 @@ extern Spinlock_t *spinlockUart0;
 
 void SpinlockLock(Spinlock_t *l);
 void SpinlockUnlock(Spinlock_t *l);
+bool SpinlockTry(Spinlock_t *l);
 
 

@@ -82,6 +82,18 @@ This will keep the idle tasks off the `processTable`.  A dedicated proess will b
 
 This will maintain a priority queue so that the highest available priority is given the next quantum.
 
+In prior iterations of an OS, I have used a complicated structure for managing priorty.  This added time to readying a process *and* selecting the next process for execution.  However, if I maintain just a single ready queue and maintain priority in inserting processes into the Ready Queue, the process of selecting the next process remains near-trivial.
+
+So, the `ReadyProcess()` function just needs to be updated to maintain priority from the head of the queue.  Anything new inserted needs to be added after anything at a higher or equal priority.  This moves all the workload to Readying a process and keeps the scheduler decision making workload the same (take the next thing on the queue if there is any).
+
+The local function `EnqueueProcess()` does the heavy lifting here, so I think the changes can be made in that function.
+
+So, now, do I allow reschedule of a higher-priority process out in favor of a lower priority one?  I'm torn on this.  On one hand, the higher priority process can starve the lower priority process of CPU, making the system feel sluggish.  But a higher priority process should get larger bits of CPU.  I already have the quantum set to be the same as priority (Low -> OS: 1 -> 5), giving higher priority processes more CPU.
+
+I chose to let the higher priority processes keep the CPU if there are only lower priority processes on the ready queue.
+
+I appear to have created an occasional deadlock on the Ready Queue Spinlock.  I think I have that sorted with a `SpinlockTry()` function which returns immediately if the lock is not available -- delaying the swap for 1 quantum.
+
 
 ## 4.3 Allow the core initialization to be task-swapped away
 

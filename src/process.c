@@ -107,10 +107,23 @@ static void EnqueueProcess(ProcessControlBlock_t *pcb)
     assert(pcb->waitNode.next == &pcb->waitNode);
     assert(pcb->waitNode.prev == &pcb->waitNode);
 
-    pcb->waitNode.next = &readyQueue.ring;
-    pcb->waitNode.prev = readyQueue.ring.prev;
-    readyQueue.ring.prev->next = &pcb->waitNode;
-    readyQueue.ring.prev = &pcb->waitNode;
+    //
+    // -- work backwards on the queue to see if there is one of the same or higher priority
+    //    insert this process after that one
+    //    ---------------------------------------------------------------------------------
+    WaitQueueNode_t *wrk = readyQueue.ring.prev;
+
+    while (wrk != &readyQueue.ring) {
+        if (pcb->priority <= wrk->pcb->priority) break;
+        wrk = wrk->prev;
+    }
+
+
+    pcb->waitNode.prev = wrk;
+    pcb->waitNode.next = wrk->next;
+    wrk->next->prev = &pcb->waitNode;
+    wrk->next = &pcb->waitNode;
+
 }
 
 
@@ -188,13 +201,13 @@ void DumpReadyQueue(void)
 {
     kprintf("The processes Ready to execute are:\n");
     kprintf("\n");
-    kprintf("PID     Name\n");
-    kprintf("-----   -------------------------------------\n");
+    kprintf("PID     Name                                    Pty\n");
+    kprintf("-----   -------------------------------------   ---\n");
 
     SpinlockLock(&readyQueue.lock);
 
     for (WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
-        kprintf("%5d\t%-32.32s\n", wrk->pcb->pid, wrk->pcb->name);
+        kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
     }
 
     SpinlockUnlock(&readyQueue.lock);
@@ -209,7 +222,10 @@ void Reschedule(void)
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
 
     if (unlikely(core->needResched)) {
-        SpinlockLock(&readyQueue.lock);
+//        SpinlockLock(&readyQueue.lock);
+        if (!SpinlockTry(&readyQueue.lock)) return;
+
+        if (!ReadyQueueEmpty() && core->curThread->priority > readyQueue.ring.next->pcb->priority) goto exit;
 
         core->curThread->timeSlice = 0;
 
