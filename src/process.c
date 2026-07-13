@@ -27,6 +27,13 @@ ProcessControlBlock_t **processTable = (ProcessControlBlock_t **)PCB_TABLE;
 
 
 //
+// -- Global scheduler enable
+//    -----------------------
+bool scheduleEnable = false;
+
+
+
+//
 //  -- Status descriptions
 //     -------------------
 static const char *StsDesc[] = {
@@ -219,10 +226,11 @@ void DumpReadyQueue(void)
 //    ---------------------------------------
 void Reschedule(void)
 {
+    if (unlikely(!scheduleEnable)) return;
+
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
 
     if (unlikely(core->needResched)) {
-//        SpinlockLock(&readyQueue.lock);
         if (!SpinlockTry(&readyQueue.lock)) return;
 
         if (!ReadyQueueEmpty() && core->curThread->priority > readyQueue.ring.next->pcb->priority) goto exit;
@@ -259,7 +267,7 @@ exit:
 //    ----------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
 {
-    static uint32_t nextPid = 5;
+    static uint32_t nextPid = 0;
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
 
