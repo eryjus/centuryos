@@ -127,6 +127,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
     ipiEnabled = true;
+    scheduleEnable = true;
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     while (true) {}

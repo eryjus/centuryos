@@ -99,6 +99,8 @@ I appear to have created an occasional deadlock on the Ready Queue Spinlock.  I 
 
 This will allow the initialization to quietly end.
 
+This was easy with a global scheduler enable once initialization is complete.
+
 
 ## 4.4 Add the ability to hold a running process
 

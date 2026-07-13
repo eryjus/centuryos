@@ -149,6 +149,13 @@ _Static_assert(sizeof(ProcessControlBlock_t) == 1024, "Process Control Block siz
 
 
 //
+// -- Global Scheduler Enable
+//    -----------------------
+extern bool scheduleEnable;
+
+
+
+//
 // -- Initialize the process structures
 //    ---------------------------------
 void ProcessInit(void);
