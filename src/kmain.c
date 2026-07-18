@@ -128,6 +128,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //    --------------------------------------------------
     ipiEnabled = true;
     scheduleEnable = true;
+    DMB_ISH();
+    DSB_ISH();
+    ISB();
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     while (true) {}
@@ -242,7 +245,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
     ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
     ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
@@ -253,7 +256,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 
-    DumpReadyQueue();
+    DumpProcTable();
 
     while (true) {}
 }
@@ -263,6 +266,7 @@ void Init(void)
 void PrintA(void) {
     while (true) {
         kprintf("A");
+        BlockProcess(PROCESS_STATE_HELD);
         DelayMs(100);
     }
 }

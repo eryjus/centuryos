@@ -18,6 +18,7 @@
 //
 // -- Memory Barrier instructions
 //    ---------------------------
+inline void DMB_ISH(void) { __asm__ volatile("dmb ish" ::: "memory"); }
 inline void DSB_ISH(void) { __asm__ volatile("dsb ish" ::: "memory"); }
 inline void DSB_ISHST(void) { __asm__ volatile("dsb ishst" ::: "memory"); }
 inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }

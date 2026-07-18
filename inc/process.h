@@ -34,6 +34,7 @@ typedef enum {
     PROCESS_STATE_BLOCKED,              // blocked by something (LCKW, MTXW, MSGW, etc.)
     PROCESS_STATE_STARTING,             // creating a new process
     PROCESS_STATE_ZOMBIE,               // a dead process that needs to be cleaned up
+    PROCESS_STATE_HELD,                 // A held process waiting for release
 } ProcessState_t;
 
 
@@ -191,5 +192,9 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
 
 
 
+//
+// -- Block a process
+//    ---------------
+void BlockProcess(ProcessState_t state);
 
 

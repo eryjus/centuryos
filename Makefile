@@ -24,6 +24,7 @@
 .PHONY: all
 all: init
 	tup
+	cd doc && doxygen Doxygen && cd ..
 
 
 ##

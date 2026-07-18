@@ -23,6 +23,7 @@
 // -- Global process table
 //    --------------------
 ProcessControlBlock_t **processTable = (ProcessControlBlock_t **)PCB_TABLE;
+Spinlock_t schedulerLock = { 0, -1, 0 };
 
 
 
@@ -43,6 +44,7 @@ static const char *StsDesc[] = {
     "WAIT",
     "STR ",
     "ZOM ",
+    "HLD ",
 };
 
 
@@ -50,11 +52,12 @@ static const char *StsDesc[] = {
 //
 // -- This structure will be for any process ready to run
 //    ---------------------------------------------------
-typedef struct ReadyQueue_t {
-    Spinlock_t lock;
+typedef struct ProcQueue_t {
+//    Spinlock_t lock;
     WaitQueueNode_t ring;
-} ReadyQueue_t;
-ReadyQueue_t readyQueue;
+} ProcQueue_t;
+ProcQueue_t readyQueue;
+ProcQueue_t blockedQueue;
 
 
 
@@ -88,16 +91,18 @@ static bool ReadyQueueEmpty(void)
 //    -----------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
-    assert(pcb != NULL);
-    assert(pcb->waitNode.next != NULL);
-    assert(pcb->waitNode.prev != NULL);
-    assert(pcb->waitNode.next != &pcb->waitNode);
-    assert(pcb->waitNode.prev != &pcb->waitNode);
+//    if (pcb == NULL) Panic("DequeueProcess(): pcb == NULL");
+//    if (pcb->waitNode.next == NULL) Panic("DequeueProcess(): pcb->waitNode.next == NULL");
+//    if (pcb->waitNode.prev == NULL) Panic("DequeueProcess(): pcb->waitNode.prev == NULL");
+//    if (pcb->waitNode.next == &pcb->waitNode) Panic("DequeueProcess(): pcb->waitNode.next == &pcb->waitNode");
+//    if (pcb->waitNode.prev == &pcb->waitNode) Panic("DequeueProcess(): pcb->waitNode.prev == &pcb->waitNode");
 
     pcb->waitNode.next->prev = pcb->waitNode.prev;
     pcb->waitNode.prev->next = pcb->waitNode.next;
 
     pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
+
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
 }
 
 
@@ -106,21 +111,22 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 // -- Enqueue a process
 //    NOTE: caller is required to hold the lock
 //    -----------------------------------------
-static void EnqueueProcess(ProcessControlBlock_t *pcb)
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 {
-    assert(pcb != NULL);
-    assert(pcb->waitNode.next != NULL);
-    assert(pcb->waitNode.prev != NULL);
-    assert(pcb->waitNode.next == &pcb->waitNode);
-    assert(pcb->waitNode.prev == &pcb->waitNode);
+//    if (pcb == NULL) Panic("EnqueueProcess(): pcb == NULL");
+//    if (pcb->waitNode.next == NULL) Panic("EnqueueProcess(): pcb->waitNode.next == NULL");
+//    if (pcb->waitNode.prev == NULL) Panic("EnqueueProcess(): pcb->waitNode.prev == NULL");
+//    if (pcb->waitNode.next != &pcb->waitNode) Panic("EnqueueProcess(): pcb->waitNode.next != &pcb->waitNode");
+//    if (pcb->waitNode.prev != &pcb->waitNode) Panic("EnqueueProcess(): pcb->waitNode.prev != &pcb->waitNode");
 
     //
     // -- work backwards on the queue to see if there is one of the same or higher priority
     //    insert this process after that one
     //    ---------------------------------------------------------------------------------
-    WaitQueueNode_t *wrk = readyQueue.ring.prev;
+    WaitQueueNode_t *wrk = q->ring.prev;
+    assert(wrk != NULL);
 
-    while (wrk != &readyQueue.ring) {
+    while (wrk != &q->ring) {
         if (pcb->priority <= wrk->pcb->priority) break;
         wrk = wrk->prev;
     }
@@ -131,6 +137,7 @@ static void EnqueueProcess(ProcessControlBlock_t *pcb)
     wrk->next->prev = &pcb->waitNode;
     wrk->next = &pcb->waitNode;
 
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
 }
 
 
@@ -141,6 +148,15 @@ static void EnqueueProcess(ProcessControlBlock_t *pcb)
 void ProcessInit(void)
 {
     kprintf("Process Control Block size %d\n", sizeof(ProcessControlBlock_t));
+
+    //
+    // -- Set up the spinlock to its initial state
+    //    ----------------------------------------
+    schedulerLock.core = -1;
+    schedulerLock.daif = 0;
+    schedulerLock.lock = 0;
+
+
 
     //
     // -- These 2 4K page will hold 1024 processes (current OS limit is 64)
@@ -169,9 +185,14 @@ void ProcessInit(void)
         cpu[i].idleThread = pcb;
     }
 
-    readyQueue.lock.lock = 0;
+
+//    readyQueue.lock.lock = 0;
     readyQueue.ring.pcb = NULL;
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
+
+//    blockedQueue.lock.lock = 0;
+    blockedQueue.ring.pcb = NULL;
+    blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
 }
 
 
@@ -183,20 +204,22 @@ void DumpProcTable(void)
 {
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("\n");
-    kprintf("PID     Name                                    Qtm  cpu  stat  quantum\n");
-    kprintf("-----   -------------------------------------   ---  ---  ----  -------\n");
+    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum\n");
+    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------\n");
 
-    SpinlockLock(&readyQueue.lock);
+//    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         ProcessControlBlock_t *pcb = processTable[i];
 
         if (pcb) {
-            kprintf("%5d\t%-32.32s\t%3d   %d   %s  %7d\n", pcb->pid, pcb->name, pcb->timeSlice, pcb->core_affinity, StsDesc[pcb->state], pcb->runTime);
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, StsDesc[pcb->state], pcb->runTime);
         }
     }
 
-    SpinlockUnlock(&readyQueue.lock);
+//    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -211,13 +234,15 @@ void DumpReadyQueue(void)
     kprintf("PID     Name                                    Pty\n");
     kprintf("-----   -------------------------------------   ---\n");
 
-    SpinlockLock(&readyQueue.lock);
+//    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
     for (WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
         kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
     }
 
-    SpinlockUnlock(&readyQueue.lock);
+//    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -231,16 +256,17 @@ void Reschedule(void)
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
 
     if (unlikely(core->needResched)) {
-        if (!SpinlockTry(&readyQueue.lock)) return;
+//        if (!SpinlockTry(&readyQueue.lock)) return;
+        if (!SpinlockTry(&schedulerLock)) return;
 
         if (!ReadyQueueEmpty() && core->curThread->priority > readyQueue.ring.next->pcb->priority) goto exit;
 
-        core->curThread->timeSlice = 0;
+        if (likely(core->curThread != core->idleThread) && core->curThread->state == PROCESS_STATE_RUNNING) {  // This is the problem: the current process is blocked, but is placed on the ready queue
+            EnqueueProcess(&readyQueue, core->curThread);
+        }
 
-        core->curThread->state = PROCESS_STATE_READY;
-
-        if (likely(core->curThread != core->idleThread)) {
-            EnqueueProcess(core->curThread);
+        if (core->curThread->state == PROCESS_STATE_RUNNING) {
+            core->curThread->state = PROCESS_STATE_READY;
         }
 
         if (unlikely(ReadyQueueEmpty())) {
@@ -256,7 +282,8 @@ exit:
         core->needResched = false;
         core->curThread->timeSlice += core->curThread->priority;
         core->curThread->state = PROCESS_STATE_RUNNING;
-        SpinlockUnlock(&readyQueue.lock);
+//        SpinlockUnlock(&readyQueue.lock);
+        SpinlockUnlock(&schedulerLock);
     }
 }
 
@@ -295,13 +322,14 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->core_affinity = 0;
     rv->runTime = 0;
     rv->waitResource = NULL;
-    rv->waitNode.next = rv->waitNode.prev = &rv->waitNode;
+    rv->waitNode.next = rv->waitNode.prev = &(rv->waitNode);
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
     strcpy(rv->name, name);
 
     // -- add this process to the to the global table
-    SpinlockLock(&readyQueue.lock);
+//    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable[i] == NULL) {
             processTable[i] = rv;
@@ -310,7 +338,12 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     }
 
 exit:
-    SpinlockUnlock(&readyQueue.lock);
+    kprintf("ProcessCreate(): Process %s (PID %d) is found at address %p\n", name, rv->pid, rv);
+    kprintf("               : State is found at address %p\n", &rv->state);
+
+
+//    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
     return rv;
 }
 
@@ -322,7 +355,8 @@ exit:
 //    ----------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
-    SpinlockLock(&readyQueue.lock);
+//    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
     pcb->state = PROCESS_STATE_READY;
 
@@ -330,11 +364,49 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
         DequeueProcess(pcb);
     }
 
-    EnqueueProcess(pcb);
+    EnqueueProcess(&readyQueue, pcb);
 
-    SpinlockUnlock(&readyQueue.lock);
+//    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 
     return pcb;
+}
+
+
+
+//
+// -- Block a process from running
+//    ----------------------------
+void BlockProcess(ProcessState_t state)
+{
+    if (state == PROCESS_STATE_READY || state == PROCESS_STATE_RUNNING || state == PROCESS_STATE_STARTING
+            || state == PROCESS_STATE_TERMINATED || state == PROCESS_STATE_ZOMBIE) {
+        return;
+    }
+
+//    SpinlockLock(&blockedQueue.lock);
+    SpinlockLock(&schedulerLock);
+    ProcessControlBlock_t *pcb = cpu[GetCpuCore()].curThread;
+
+    if (pcb->state != PROCESS_STATE_RUNNING) Panic("BlockProcess(): process is not in the running state");
+
+    if (pcb->waitNode.next != &pcb->waitNode) {
+        DequeueProcess(pcb);                // This will be a different queue than the blocked queue
+    }
+
+    if (pcb->waitNode.next != &pcb->waitNode) Panic("BlockProcess(): running process is on a queue");
+
+    pcb->state = state;
+    cpu[GetCpuCore()].needResched = true;
+
+    EnqueueProcess(&blockedQueue, pcb);
+
+    DMB_ISH();
+
+//    uint64_t daif = SpinlockUnlockNoRestore(&blockedQueue.lock);
+    uint64_t daif = SpinlockUnlockNoRestore(&schedulerLock);
+    __asm__ volatile ("svc #1");
+    RestoreInterrupts(daif);
 }
 
 

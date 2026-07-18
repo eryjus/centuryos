@@ -106,6 +106,21 @@ This was easy with a global scheduler enable once initialization is complete.
 
 This will be able to place a process on hold, depriving it from cpu quantum.
 
+Doxygen will be added to the build at this point.  This will allow me to clean up documentation as I go.
+
+***As I get into this task, I have a data fault, `PrintA` was not running, and the Panic did not stop the other cores.  The behavior is inconsistent.***
+
+I believe to get this to work, I am going to need to get to calling `Reschedule()` with all the register values in the process PCB.  This may be a simple asm=-based function to store everything in the process pcb. Or maybe an internal svc call....
+
+I think I have this working, but I am having problem maintaining the correct process status.  However, I also find that CPU0 is crashing with a prefetch abort, so I am losing a core.
+
+I was able to get this working but I have a problem brewing with data write visibility.  I am going to work in changing these over to atomic data elements in `stdatomic.h` if I have that available.  I have conirmed this is available and will branch from here to make the necessary changes.
+
+
+### 4.4.1 Swap critical global variables for `stdatomic` variables
+
+This will revisit some of by data types.
+
 
 ## 4.5 Add the ability to voluntarily yield
 
@@ -127,4 +142,12 @@ Adjust the clock for better experience.  After reviewing it, it may be possible 
 This is just bitch work.  All functions need to be tested manually.  Consider `timeout 5s make run < cmd.txt`.
 
 
+## 4.9 Add the ability to self-terminate a process
+
+This will allow me to clean up the `Init()` function, removing it from the Process List and reclaiming the resources.
+
+
+## 4.10 Add the ability to terminate a specific process
+
+This will be by PCB.
 

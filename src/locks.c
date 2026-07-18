@@ -60,6 +60,8 @@ void SpinlockLock(struct Spinlock_t *lock)
         res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
     }
 
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
+
     lock->core = GetCpuCore();
 }
 
@@ -71,6 +73,8 @@ bool SpinlockTry(struct Spinlock_t *lock)
 {
     int exp, des, res;
 
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
+
     exp = 0;
     des = 1;
     lock->daif = DisableInterrupts();
@@ -81,9 +85,12 @@ bool SpinlockTry(struct Spinlock_t *lock)
         return false;
     }
 
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
+
     lock->core = GetCpuCore();
     return true;
 }
+
 
 
 //
@@ -97,6 +104,26 @@ void SpinlockUnlock(struct Spinlock_t *lock)
     lock->daif = 0;
     lock->lock = 0;
 
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
+
     RestoreInterrupts(daif);
+}
+
+
+
+//
+// -- Unlock a spinlock without changing interrupt status
+//    ---------------------------------------------------
+uint64_t SpinlockUnlockNoRestore(struct Spinlock_t *lock)
+{
+    uint64_t daif = lock->daif;
+
+    lock->core = 0;
+    lock->daif = 0;
+    lock->lock = 0;
+
+    __asm__ volatile ("dmb ish\ndsb ish\nisb");
+
+    return daif;
 }
 

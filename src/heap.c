@@ -638,8 +638,10 @@ void HeapInit(void)
     addr64_t vAddr = heapStart;
     addr64_t vLimit = vAddr + INITIAL_HEAP;
 
+#if DEBUG_HEAP == 1
     kprintf("Heap Start Address: %p\n", vAddr);
     kprintf("Heap End Address  : %p\n", vLimit);
+#endif
 
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
         MmuMapPage(vAddr, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));

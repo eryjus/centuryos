@@ -20,9 +20,10 @@
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 
 
-#define DEBUG_HEAP 1
+#define DEBUG_HEAP 0
 
 
 #include "types.h"
