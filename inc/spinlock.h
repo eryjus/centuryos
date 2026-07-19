@@ -1,26 +1,30 @@
 //===================================================================================================================
 //
-//  spinlock.h -- This header contains the types and function prototypes for managing spinlocks
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Sep-28   #619     0.0.0   ADCL  Initial version
+//!  @file          spinlock.h  This header contains the types and function prototypes for managing spinlocks
+//!
+//!  @copyright     Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//!  @details       This file contains the definitions required for spinlocks
+//!
+//!     Date     | Tracker | Version | Pgmr | Description
+//!  ----------- | ------- | ------- | ---- | ----------------------------------------------------------------------
+//!  2025-Sep-28 |  #619   |  0.0.0  | ADCL | Initial version
 //
 //===================================================================================================================
 
 
 
 //
-// -- This is a spinlock
-//    ------------------
+//! -- This is the structure of a spinlock
+//!    @todo    replace the core holding the lock with the @ref ProcessControlBlock_t holding the lock
+//!    @note    This is a critical data structure which can be read/updated by any core and even concurrently.
+//!             Any write needs to be followed by a call to @ref MemoryBarrier().  Any read needs to be
+//!             preceeded by a call to @ref MemoryBarrier().
+//     -----------------------------------------------------------------------------------------------
 typedef struct Spinlock_t {
-    uint32_t lock;
-    int core;
-    uint64_t daif;
+    uint32_t lock;      //!< This is the lock itself @todo replace the type with `volatile bool`
+    int core;           //!< The core on which the lock was acquired (not necessarily the current core)
+    uint64_t daif;      //!< The contents of `DAIF` at the time the lock was actuired
 } Spinlock_t;
 
 

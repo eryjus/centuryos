@@ -1,4 +1,4 @@
-***Century OS License***
+# Century OS License
 
 *Copyright (c)  2025-2026 -- Adam Clark*
 

@@ -128,9 +128,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //    --------------------------------------------------
     ipiEnabled = true;
     scheduleEnable = true;
-    DMB_ISH();
-    DSB_ISH();
-    ISB();
+    MemoryBarrier();
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     while (true) {}
@@ -256,7 +254,11 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 
+    DelayMs(10);
+
     DumpProcTable();
+
+    BlockProcess(PROCESS_STATE_HELD);
 
     while (true) {}
 }

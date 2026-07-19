@@ -126,7 +126,7 @@ void UartPutC_NoLock(unsigned char c)
 
     // -- 598: when the enter key is pressed, we need a new line.
     if (c == '\r')
-        MmioWrite32(UART0_DR, '\n');
+        UartPutC_NoLock('\n');
 }
 
 
