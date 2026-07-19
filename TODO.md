@@ -119,7 +119,7 @@ I was able to get this working but I have a problem brewing with data write visi
 
 ### 4.4.1 Swap critical global variables for `stdatomic` variables
 
-This will revisit some of by data types.
+This will revisit some of by data types.  Most of these will be made `volatile` since atomics are not available without newlib.
 
 
 ## 4.5 Add the ability to voluntarily yield

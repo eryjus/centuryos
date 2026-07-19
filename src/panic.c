@@ -853,6 +853,10 @@ void Panic(const char *err)
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) { }
 
+
+    // -- force unlock the uart so we can output to it
+    spinlockUart0->lock =0;
+
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
     kprintf("%s\n\n", err);
     kprintf("Exception Core %d\n\n", ReadMPIDR_EL1() & 0x03);

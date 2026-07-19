@@ -20,7 +20,6 @@
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdbool.h>
-#include <stdatomic.h>
 
 
 #define DEBUG_HEAP 0
@@ -51,6 +50,17 @@
 //    -------------------
 #define likely(x)       __builtin_expect((x),1)
 #define unlikely(x)     __builtin_expect((x),0)
+
+
+
+//
+// -- Some Atomic Functions to wrap Built-In functions
+//    ------------------------------------------------
+inline void AtomicStoreBool(volatile bool *var, bool value) { __atomic_store_n(var, value, __ATOMIC_RELEASE); }
+inline bool AtomicLoadBool(volatile bool *var) { return __atomic_load_n(var, __ATOMIC_ACQUIRE); }
+inline void AtomicFenceAcquire(void) { __atomic_thread_fence(__ATOMIC_ACQUIRE); }
+inline void AtomicFenceRelease(void) { __atomic_thread_fence(__ATOMIC_RELEASE); }
+inline void MemoryBarrier(void) { DMB_ISH(); DSB_ISH(); ISB(); }
 
 
 

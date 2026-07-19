@@ -67,7 +67,7 @@ extern IpiComm_t *ipiToCore[4];
 //
 // -- For IPI enabled for all cores -- enabled when startup is complete and then never disabled
 //    -----------------------------------------------------------------------------------------
-extern bool ipiEnabled;
+extern volatile bool ipiEnabled;
 
 
 
