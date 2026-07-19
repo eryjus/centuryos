@@ -34,7 +34,10 @@ void IrqHandler(void)
         cpu[core].curThread->runTime ++;
         cpu[core].curThread->timeSlice --;
 
-        if (unlikely(cpu[core].curThread->timeSlice <= 0)) cpu[core].needResched = true;
+        if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
+//            ReadyProcess(cpu[core].curThread);
+            cpu[core].needResched = true;
+        }
 
         WriteCntpTval_EL0(1000000);
         WriteCntpCtl_EL0(1);

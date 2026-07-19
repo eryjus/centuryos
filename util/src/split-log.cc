@@ -45,6 +45,14 @@ int main(int argc, char* argv[]) {
                 if (num_start < line.size() && std::isdigit(line[num_start])) {
                     current_cpu = line[num_start] - '0';
                 }
+            } else {
+                size_t cpu_pos = line.find("CPU #");
+                if (cpu_pos != std::string::npos) {
+                    size_t num_start = cpu_pos + 4;
+                    if (num_start < line.size() && std::isdigit(line[num_start])) {
+                        current_cpu = line[num_start] - '0';
+                    }
+                }
             }
         }
 

@@ -1,16 +1,14 @@
 //===================================================================================================================
 //
-//  process.c -- The implementation of processes in the kernel
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-//
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Aug-05   (R7)     0.0.0   ADCL  Initial version
+//!  @file  process.c       The implementation of processes and the scheduler in the kernel
+//!
+//!  @copyright     Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//!  @details
+//!
+//!     Date     | Tracker | Version | Pgmr | Description
+//!  ----------- | ------- | ------- | ---- | ----------------------------------------------------------------------
+//!  2025-Aug-05 |  (R7)   |  0.0.0  | ADCL | Initial version
 //
 //===================================================================================================================
 
@@ -19,48 +17,87 @@
 #include "kernel.h"
 
 
-//
-// -- Global process table
-//    --------------------
-ProcessControlBlock_t **processTable = (ProcessControlBlock_t **)PCB_TABLE;
+//-----------------------------------------------------------------------------------------------------------
+//! Global process table.
+//! This table holds all the process in the system.  The hard limit for the number of processes is 1024.
+//! Currently, the OS is limited to 64.
+//! @note The @ref processTable variable is an array, but is mapped into virtual memory directly.  Therefore,
+//!       this pointer is really an array of pointers (each element will be allocated from the kernel heap).
+//-----------------------------------------------------------------------------------------------------------
+volatile ProcessControlBlock_t * *processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
 
 
 
-//
-// -- Global scheduler enable
-//    -----------------------
-bool scheduleEnable = false;
+//-----------------------------------------------------------------------------------------------------------
+//! Global Scheduler Lock.
+//! This lock is used to loch the scheduler structures so that things can be manipulated by 1 core at a time.
+//! It will eventually be replaced with more granular locks at a later time.
+//-----------------------------------------------------------------------------------------------------------
+Spinlock_t schedulerLock = { 0, -1, 0 };
 
 
 
-//
-//  -- Status descriptions
-//     -------------------
-static const char *StsDesc[] = {
-    "TERM",
-    "RDY ",
-    "RUN ",
-    "WAIT",
-    "STR ",
-    "ZOM ",
+//-----------------------------------------------------------------------------------------------------------------
+//! Global scheduler enable.
+//! When @ref scheduleEnable is `true` the schedule is allowed to change tasks, otherwise the scheduler is disabled
+//-----------------------------------------------------------------------------------------------------------------
+volatile bool scheduleEnable = false;
+
+
+
+//---------------------------------------------------------------------------
+//! Status descriptions.
+//! Thse descriptions are used to output the status to the debugger interface
+//---------------------------------------------------------------------------
+static const char *stsDesc[] = {
+    "TERM",     // Terminated (including self-terminated)
+    "RDY ",     // Ready to CPU time
+    "RUN ",     // Currently running on the CPU
+    "WAIT",     // Blocked and waiting for an event
+    "STR ",     // This process is being started
+    "ZOM ",     // Died for some reason (likely a fault of some kind) and waiting to be cleaned up
+    "HLD ",     // Explicitly held to keep from getting CPU time
 };
 
 
 
-//
-// -- This structure will be for any process ready to run
-//    ---------------------------------------------------
-typedef struct ReadyQueue_t {
-    Spinlock_t lock;
+//---------------------------------------------------------------------------------------------------------------
+//! This structure will be a queue of processes.
+//! This queue is used in several places, such as a list of process ready to get CPU time and a list of processes
+//! which are blocked.
+//---------------------------------------------------------------------------------------------------------------
+typedef struct ProcQueue_t {
     WaitQueueNode_t ring;
-} ReadyQueue_t;
-ReadyQueue_t readyQueue;
+} ProcQueue_t;
 
 
 
-//
-// -- This is the idle process
-//    ------------------------
+//----------------------------------------------------------------------------------------------------------------
+//! The list of processes ready to get CPU time.
+//! This is the list of proceses ready to get CPU time.  During initialilzation, this queue will be set up so that
+//! @ref is `NULL` and in @ref ring the @ref prev and @ref next members point to @ref ring.
+//! @see ProcessInit().
+//----------------------------------------------------------------------------------------------------------------
+ProcQueue_t readyQueue;
+
+
+
+//---------------------------------------------------------------------------------------------------------------------------
+//! -- The list of processes blocked from geting CPU time.
+//!    This is the list of proceses blocked from getting CPU time.  During initialilzation, this queue will be set up so that
+//!    @ref is `NULL` and in @ref ring the @ref prev and @ref next members point to @ref ring.
+//!    @see ProcessInit().
+//---------------------------------------------------------------------------------------------------------------------------
+ProcQueue_t blockedQueue;
+
+
+
+//-------------------------------------------------------------------------------------------------------------------
+//! This is the idle process.
+//! The @ref Idle() processes exists to give the CPU something to do when there is nothing else looking for CPU time.
+//! Its intent is to give the CPU a break using the `wfe` nmemonic, which I believe is intended to give the CPU a
+//! chance to enter a low power state.
+//-------------------------------------------------------------------------------------------------------------------
 static void Idle(void)
 {
     while (true) {
@@ -71,80 +108,99 @@ static void Idle(void)
 
 
 
-//
-// -- Check if the ready queue is empty
-//    NOTE: caller is required to hold the lock
-//    -----------------------------------------
-static bool ReadyQueueEmpty(void)
+//-------------------------------------------------------------------------------------------------
+//! Check if a process queue is empty.
+//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
+//! @param   q       The queue to check if empty
+//! @return  Whether the queue is empty (`true`) or not (`false`)
+//-------------------------------------------------------------------------------------------------
+static bool QueueEmpty(ProcQueue_t *q)
 {
-    return (readyQueue.ring.next == &readyQueue.ring);
+    MemoryBarrier();
+    return (q->ring.next == &(q->ring));
 }
 
 
 
-//
-// -- Dequeue a process
-//    NOTE: caller is required to hold the lock
-//    -----------------------------------------
+//---------------------------------------------------------------------------------------------------------
+//! Dequeue a process from a its process queue.
+//! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
+//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
+//! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
-    assert(pcb != NULL);
-    assert(pcb->waitNode.next != NULL);
-    assert(pcb->waitNode.prev != NULL);
-    assert(pcb->waitNode.next != &pcb->waitNode);
-    assert(pcb->waitNode.prev != &pcb->waitNode);
+    MemoryBarrier();
+
+    // -- sanity check: make sure the pcb is not already dequeued
+    if (pcb->waitNode.next == &pcb->waitNode) return;
 
     pcb->waitNode.next->prev = pcb->waitNode.prev;
     pcb->waitNode.prev->next = pcb->waitNode.next;
-
     pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
+
+    MemoryBarrier();
 }
 
 
 
-//
-// -- Enqueue a process
-//    NOTE: caller is required to hold the lock
-//    -----------------------------------------
-static void EnqueueProcess(ProcessControlBlock_t *pcb)
+//------------------------------------------------------------------------------------------------------
+//! Enqueue a process to a process queue.
+//! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
+//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
+//! @param  q       The @ref ProcQueue_t for the queue on which to place the @ref pcb.
+//! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//------------------------------------------------------------------------------------------------------
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 {
-    assert(pcb != NULL);
-    assert(pcb->waitNode.next != NULL);
-    assert(pcb->waitNode.prev != NULL);
-    assert(pcb->waitNode.next == &pcb->waitNode);
-    assert(pcb->waitNode.prev == &pcb->waitNode);
+    // -- Sanity check: make sure the pcb is already dequeued
+    MemoryBarrier();
+    if (pcb->waitNode.next != &(pcb->waitNode)) DequeueProcess(pcb);
 
-    //
     // -- work backwards on the queue to see if there is one of the same or higher priority
     //    insert this process after that one
-    //    ---------------------------------------------------------------------------------
-    WaitQueueNode_t *wrk = readyQueue.ring.prev;
+    MemoryBarrier();
+    volatile WaitQueueNode_t *wrk = q->ring.prev;
+    assert(wrk != NULL);
 
-    while (wrk != &readyQueue.ring) {
+    while (wrk != &q->ring) {
+        MemoryBarrier();
         if (pcb->priority <= wrk->pcb->priority) break;
+        MemoryBarrier();
         wrk = wrk->prev;
     }
 
-
+    MemoryBarrier();
     pcb->waitNode.prev = wrk;
     pcb->waitNode.next = wrk->next;
     wrk->next->prev = &pcb->waitNode;
     wrk->next = &pcb->waitNode;
-
+    MemoryBarrier();
 }
 
 
 
-//
-// -- Initialize the process tables
-//    -----------------------------
+//--------------------------------------------------------------------------------------
+//! Initialize the process structures and prepare to task swap.
+//! This initialization procedure initializes all the required process structures,
+//! allocates frames for the process pointer table, creates the 4 @ref Idle() processes,
+//! initializes the @ref readyQueue and the @ref blockedQueue.
+//--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
-    kprintf("Process Control Block size %d\n", sizeof(ProcessControlBlock_t));
+    //
+    // -- Set up the spinlock to its initial state
+    //    ----------------------------------------
+    schedulerLock.core = -1;
+    schedulerLock.daif = 0;
+    schedulerLock.lock = 0;
+
+
 
     //
-    // -- These 2 4K page will hold 1024 processes (current OS limit is 64)
-    //    -----------------------------------------------------------------
+    // -- This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
+    //    A second page will increase that to 1024 processes.
+    //    ---------------------------------------------------------------------------
     MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).pfn,
             ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
 
@@ -167,104 +223,157 @@ void ProcessInit(void)
 
         cpu[i].curThread = pcb;
         cpu[i].idleThread = pcb;
+
+        pcb->state = PROCESS_STATE_READY;
     }
 
-    readyQueue.lock.lock = 0;
+
     readyQueue.ring.pcb = NULL;
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
+    MemoryBarrier();
+
+    blockedQueue.ring.pcb = NULL;
+    blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
+    MemoryBarrier();
 }
 
 
 
-//
-// -- Dump the Process Table
-//    ----------------------
+//------------------------------------------------------------------------------------
+//! Dump the Process Table.
+//! This function dumps the contents of the @ref processTable in the following format:
+//! @code
+//! PCB Table is located at: 0xffffffc000600000
+//!
+//! PID     Name                              Pty  Qtm  cpu  stat  quantum
+//! -----   --------------------------------  ---  ---  ---  ----  -------
+//!     4   Init                               5    4    2   RUN         1
+//!     5   Debugger                           5    4    3   RUN         1
+//!     6   PrintA                             3    3    1   HLD         0
+//! @endcode
+//------------------------------------------------------------------------------------
 void DumpProcTable(void)
 {
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("\n");
-    kprintf("PID     Name                                    Qtm  cpu  stat  quantum\n");
-    kprintf("-----   -------------------------------------   ---  ---  ----  -------\n");
+    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum\n");
+    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------\n");
 
-    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        ProcessControlBlock_t *pcb = processTable[i];
+        volatile ProcessControlBlock_t *pcb = processTable[i];
 
         if (pcb) {
-            kprintf("%5d\t%-32.32s\t%3d   %d   %s  %7d\n", pcb->pid, pcb->name, pcb->timeSlice, pcb->core_affinity, StsDesc[pcb->state], pcb->runTime);
+            if (pcb->state == PROCESS_STATE_RUNNING) {
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime);
+            } else {
+                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
+            }
         }
     }
 
-    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 }
 
 
 
-//
-// -- Dump the ready queue
-//    --------------------
+//------------------------------------------------------------------------------------------------------
+//! Dump the ready queue.
+//! This debug function will dump the list of processes in the @ref readyQueue in the following format:
+//! @code
+//! The processes Ready to execute are:
+//!
+//! PID     Name                              Pty
+//! -----   -------------------------------   ---
+//!     7   PrintB                             3
+//!     8   PrintC                             3
+//!     9   PrintD                             3
+//! @endcode
+//------------------------------------------------------------------------------------------------------
 void DumpReadyQueue(void)
 {
     kprintf("The processes Ready to execute are:\n");
     kprintf("\n");
-    kprintf("PID     Name                                    Pty\n");
-    kprintf("-----   -------------------------------------   ---\n");
+    kprintf("PID     Name                              Pty\n");
+    kprintf("-----   -------------------------------   ---\n");
 
-    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
-    for (WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
+    MemoryBarrier();
+
+    for (volatile WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
         kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
     }
 
-    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 }
 
 
-//
-// -- Identify a new task to be given control
-//    ---------------------------------------
+
+//---------------------------------------------------------------------------------------------
+//! Identify a new task to be given control.
+//! This function will determine the next process to get some time on the CPU.  It does this by
+//! updating @ref curThread to the proper process to get the CPU.
+//---------------------------------------------------------------------------------------------
 void Reschedule(void)
 {
+    MemoryBarrier();
+
     if (unlikely(!scheduleEnable)) return;
 
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
+    ProcessControlBlock_t *pcb = core->curThread;
 
     if (unlikely(core->needResched)) {
-        if (!SpinlockTry(&readyQueue.lock)) return;
+        if (!SpinlockTry(&schedulerLock)) return;
 
-        if (!ReadyQueueEmpty() && core->curThread->priority > readyQueue.ring.next->pcb->priority) goto exit;
+        MemoryBarrier();
 
-        core->curThread->timeSlice = 0;
+        switch(pcb->state) {
+        case PROCESS_STATE_READY:
+        case PROCESS_STATE_RUNNING:
+            pcb->state = PROCESS_STATE_READY;
+            EnqueueProcess(&readyQueue, pcb);
+            break;
 
-        core->curThread->state = PROCESS_STATE_READY;
+        case PROCESS_STATE_BLOCKED:
+        case PROCESS_STATE_HELD:
+        case PROCESS_STATE_TERMINATED:
+        case PROCESS_STATE_ZOMBIE:
+            break;
 
-        if (likely(core->curThread != core->idleThread)) {
-            EnqueueProcess(core->curThread);
+        default:
+            Panic("Reschedule not aware of state\n");
         }
 
-        if (unlikely(ReadyQueueEmpty())) {
+        MemoryBarrier();
+
+        if (likely(!QueueEmpty(&readyQueue))) {
+            core->curThread = readyQueue.ring.next->pcb;
+            core->curThread->state = PROCESS_STATE_RUNNING;
+            core->curThread->core_affinity = core->coreId;
+            DequeueProcess(core->curThread);
+        } else {
             core->curThread = core->idleThread;
-            goto exit;
         }
 
-        core->curThread = readyQueue.ring.next->pcb;
-        core->curThread->core_affinity = GetCpuCore();
-        DequeueProcess(core->curThread);
+        MemoryBarrier();
 
-exit:
         core->needResched = false;
         core->curThread->timeSlice += core->curThread->priority;
-        core->curThread->state = PROCESS_STATE_RUNNING;
-        SpinlockUnlock(&readyQueue.lock);
+
+        SpinlockUnlock(&schedulerLock);
     }
 }
 
 
 
-//
-// -- Create a new Process on hold; the process MUST be readied to run
-//    ----------------------------------------------------------------
+//----------------------------------------------------------------------------------------------
+//! Create a new Process in the @ref PROCESS_STATE_STARTING status.
+//! Creates a nre process, adding it to the @ref processTable in the @ref PROCESS_STATE_STARTING
+//! status.  All of the register values in @ref ProcessControlBlock_t will be set to 0.
+//----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
 {
     static uint32_t nextPid = 0;
@@ -295,13 +404,13 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->core_affinity = 0;
     rv->runTime = 0;
     rv->waitResource = NULL;
-    rv->waitNode.next = rv->waitNode.prev = &rv->waitNode;
+    rv->waitNode.next = rv->waitNode.prev = &(rv->waitNode);
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
     strcpy(rv->name, name);
 
     // -- add this process to the to the global table
-    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable[i] == NULL) {
             processTable[i] = rv;
@@ -310,31 +419,65 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     }
 
 exit:
-    SpinlockUnlock(&readyQueue.lock);
+    MemoryBarrier();
+
+    SpinlockUnlock(&schedulerLock);
     return rv;
 }
 
 
 
-
-//
-// -- Ready a process to run
-//    ----------------------
+//------------------------------------------------------------------------------------------------
+//! Ready a process to run.
+//! This function will move a @ref ProcessControlBlock_t entry from whatever queue it might be in
+//! to the @ref readyQueue.
+//! @param  pbc     The process to move to the @ref readyQueue
+//! @return         The value passed in the pcb parameter
+//------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
-    SpinlockLock(&readyQueue.lock);
+    SpinlockLock(&schedulerLock);
 
     pcb->state = PROCESS_STATE_READY;
 
-    if (pcb->waitNode.next != &pcb->waitNode) {
-        DequeueProcess(pcb);
-    }
+    MemoryBarrier();
 
-    EnqueueProcess(pcb);
+    EnqueueProcess(&readyQueue, pcb);
 
-    SpinlockUnlock(&readyQueue.lock);
+    SpinlockUnlock(&schedulerLock);
 
     return pcb;
+}
+
+
+
+//
+// -- Block a process from running
+//    ----------------------------
+void BlockProcess(ProcessState_t state)
+{
+    if (state == PROCESS_STATE_READY || state == PROCESS_STATE_RUNNING || state == PROCESS_STATE_STARTING) {
+        return;
+    }
+
+    SpinlockLock(&schedulerLock);
+    ProcessControlBlock_t *pcb = cpu[GetCpuCore()].curThread;
+
+    // -- here are some sanity checks while I am debugging
+    if (pcb == cpu[GetCpuCore()].idleThread) Panic("BlockProcess(); trying to block the idle thread");
+    if (pcb->state != PROCESS_STATE_RUNNING) Panic("BlockProcess(): process is not in the running state");
+    if (pcb->waitNode.next != &pcb->waitNode) Panic("BlockProcess(): running process is on a queue");
+
+    pcb->state = state;
+    cpu[GetCpuCore()].needResched = true;
+
+    EnqueueProcess(&blockedQueue, pcb);
+
+    MemoryBarrier();
+
+    uint64_t daif = SpinlockUnlockNoRestore(&schedulerLock);
+    __asm__ volatile ("svc #1");
+    RestoreInterrupts(daif);
 }
 
 

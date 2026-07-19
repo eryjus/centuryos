@@ -20,7 +20,7 @@
 //
 // -- Flag whether global IPI is enabled (never disabled again)
 //    ---------------------------------------------------------
-bool ipiEnabled = false;
+volatile bool ipiEnabled = false;
 
 
 
