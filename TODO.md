@@ -121,6 +121,7 @@ I was able to get this working but I have a problem brewing with data write visi
 
 This will revisit some of by data types.  Most of these will be made `volatile` since atomics are not available without newlib.
 
+I was able to get this fixed by rewriting `Reschedule()`.  This is working properly now.
 
 ## 4.5 Add the ability to voluntarily yield
 
