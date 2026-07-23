@@ -123,9 +123,32 @@ This will revisit some of by data types.  Most of these will be made `volatile` 
 
 I was able to get this fixed by rewriting `Reschedule()`.  This is working properly now.
 
+
 ## 4.5 Add the ability to voluntarily yield
 
 This will be critical for proper multi-tasking.
+
+~~To yield, I will create a purpose-build assembly function to store the registers in the process PCB, set `needReschedule`, and then call `Reschedule()`.  After this is complete, I should be able to replace all `svc` calls which will allow me to work a better syscall solution.~~
+
+No, to do this, I am going to keep the internal `svc` call.
+
+I have gotten the code written.  But it has turned fragile again.  I am not sure the previous steps have left the code in an solid state.
+
+I am currently getting an instruction fault.  I also need to get the stack to unwind again.
+
+Looks like I am going to need a dedicated Supervisor stack for each core.  This is something I think I removed.  SVC and exceptions all hit the same vector table entry.
+
+
+### 4.5.1 Make a dedicated supervisor stack and select that for exceptions
+
+For this, I am going to go back to the working `processs` commit.  I will commit the WIP for `yield` but will need to merge that in later when I get the supervisor stack working properly.  The new branch from `process` will be `sup`.
+
+Again, there is still a problem with reliabliity on execution.  There appears to be a race condition still.
+
+
+### 4.5.2 Create a per-core Init procedure and call that from `kMain()`
+
+This will take care of the stacks and other initialization which is needed beyond the static init.
 
 
 ## 4.6 Change sleep to voluntarily yield and place the process on a Time Wait Queue

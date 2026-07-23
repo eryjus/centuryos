@@ -27,6 +27,7 @@ struct PerCpuData_t cpu[4] = {
         .online = true,
         .curThread = NULL,
         .idleThread = NULL,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
@@ -39,6 +40,7 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
@@ -51,6 +53,7 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
@@ -63,6 +66,7 @@ struct PerCpuData_t cpu[4] = {
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
@@ -77,4 +81,23 @@ struct PerCpuData_t cpu[4] = {
 // -- Halt the cpu
 //    ------------
 void Halt(void) { while (true) {} }
+
+
+
+//
+// -- Per Core Initialization
+//    -----------------------
+void PerCoreInit(int c)
+{
+    struct PerCpuData_t *core = &(cpu[c]);
+
+    // -- allocate stacks for this core
+    core->irqStack = (void *)AllocateKernelStack();
+    core->fiqStack = (void *)AllocateKernelStack();
+    core->svcStack = (void *)AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)core);
+
+}
+
+
 

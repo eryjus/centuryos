@@ -29,6 +29,7 @@ void dummy(void) {
     asm volatile(".equ PERCPU_IDLETHREAD, %0" :: "i" (offsetof(struct PerCpuData_t, idleThread)));
     asm volatile(".equ PERCPU_IRQSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, irqStack)));
     asm volatile(".equ PERCPU_FIQSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, fiqStack)));
+    asm volatile(".equ PERCPU_SVCSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, svcStack)));
     asm volatile(".equ PERCPU_NEEDRESCHED, %0" :: "i" (offsetof(struct PerCpuData_t, needResched)));
 
 
