@@ -108,7 +108,7 @@ vectorSyncEL1h:                     // -- Offset 0x200
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Reschedule                // -- x1 exception state structure, x2 exception target
+    adr     x2, Reschedule          // -- x1 exception state structure, x2 exception target
     b       HandlerMoreSvc          // -- get out of this table as quick as possible
 ent4:
     .quad   _ent4
@@ -351,8 +351,7 @@ HandlerMore:
 //    -------------------------------------------------------------------------
 HandlerMoreSvc:
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
-    ldr     x3, [x0, #PERCPU_CURTHREAD]     // get the stack we will use for the FIQ
-    ldr     x3, [x3, #PCB_KERNEL_STACK]     // kernel stack base address
+    ldr     x3, [x0, #PERCPU_SVCSTACK]      // get the stack we will use for the FIQ
 
     b       HandlerMorePcb
 

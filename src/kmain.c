@@ -86,11 +86,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
-    // -- allocate stacks for this core
-    cpu[0].irqStack = AllocateKernelStack();
-    cpu[0].fiqStack = AllocateKernelStack();
-    WriteTPIDR_EL1((addr64_t)(&cpu[0]));
-
+    PerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
@@ -141,11 +137,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 //    -----------------
 void Core1Main(void)
 {
-    // -- allocate stacks for this core
-    cpu[1].irqStack = AllocateKernelStack();
-    cpu[1].fiqStack = AllocateKernelStack();
-    WriteTPIDR_EL1((addr64_t)(&cpu[1]));
-
+    PerCoreInit(1);
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
@@ -173,11 +165,7 @@ void Core1Main(void)
 //    -----------------
 void Core2Main(void)
 {
-    // -- allocate stacks for this core
-    cpu[2].irqStack = AllocateKernelStack();
-    cpu[2].fiqStack = AllocateKernelStack();
-    WriteTPIDR_EL1((addr64_t)(&cpu[2]));
-
+    PerCoreInit(2);
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
@@ -205,11 +193,7 @@ void Core2Main(void)
 //    -----------------
 void Core3Main(void)
 {
-    // -- allocate stacks for this core
-    cpu[3].irqStack = AllocateKernelStack();
-    cpu[3].fiqStack = AllocateKernelStack();
-    WriteTPIDR_EL1((addr64_t)(&cpu[3]));
-
+    PerCoreInit(3);
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();

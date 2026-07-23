@@ -34,21 +34,18 @@ typedef enum {
 // -- Per-CPU data structure, aligned to cache line size (64 bytes for Cortex-A53)
 //    ----------------------------------------------------------------------------
 struct PerCpuData_t {
+    // -- Basic functions which handle fundamental execution of programs
     uint32_t coreId;                // Core ID from MPIDR_EL1
     volatile bool online;           // Is this core initialized and active?
-    uint8_t _1[3];                  // Pad to align next field (4-byte boundary)
     struct ProcessControlBlock_t *curThread;     // Currently executing thread
     struct ProcessControlBlock_t *idleThread;    // Idle thread for this core
     void *irqStack;                 // Base of per-core interrupt stack
     void *fiqStack;                 // Base of per-core fast interrupt stack
-
-//    struct ListHead_t runqueue;     // Per-core runqueue for ready tasks
-
-    int32_t preemptCount;           // Preemption disable counter
-    bool needResched;               // Flag to trigger scheduler
-    uint8_t _2[3];                  // Pad to align next field
+    void *svcStack;                 // Base of per-core supervisor stack
 
     // -- Interrupt and Timer State
+    int32_t preemptCount;           // Preemption disable counter
+    bool needResched;               // Flag to trigger scheduler
     int32_t irqDepth;               // Interrupt nesting depth
 //    uint64_t irqPending;            // Bitmask for pending PPIs (e.g., timer)
 //    struct IrqStats_t irqStats;     // Interrupt statistics
@@ -70,6 +67,11 @@ struct PerCpuData_t {
 
 extern struct PerCpuData_t cpu[4];
 
+
+//
+// -- Per core dynamic initialization
+//    -------------------------------
+void PerCoreInit(int c);
 
 
 //
