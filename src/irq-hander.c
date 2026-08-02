@@ -72,3 +72,40 @@ void FiqHandler(void)
     IpiAck(GetCpuCore());
     Halt();
 }
+
+
+
+//
+// -- Handle an `svc` call or an error
+//    --------------------------------
+void SvcHandler(const char *err)
+{
+    extern void UartPutC_NoLock(unsigned char c);
+
+    unsigned ec = (ReadESR_EL1() >> 26) & 0x3f;
+    if (ec != 0x15) SavePanicEl1(err);
+
+    unsigned service = ReadESR_EL1() & 0xffff;
+
+    UartPutC_NoLock('S');
+
+    switch (service) {
+    case SVC_YIELD:
+        SvcYield();
+        break;
+
+    case SVC_PANIC:
+        cpu[GetCpuCore()].panicMsg = (const char *)(CurrentProcess()->context.x0);
+        SvcPanic();
+        break;
+
+    default: {
+            char msg[128];
+            sprintf(msg, "Unknown or Unsupported Service call: %x", service);
+            SavePanicEl1(msg);
+        }
+    }
+}
+
+
+

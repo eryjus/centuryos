@@ -51,6 +51,7 @@ struct PerCpuData_t {
 //    struct IrqStats_t irqStats;     // Interrupt statistics
     uint64_t timerTicks;            // Local timer tick count
     uint32_t context;               // current CPU context from an OS perspective
+    const char *panicMsg;           // the message to be issued via `Panic()`
 
     // -- Hybrid Kernel Features
 //    void *tlsBase;                  // Thread-local storage base (TPIDR_EL0)

@@ -152,6 +152,7 @@ typedef struct ProcessControlBlock_t {
     AArch64Context_t context;           //!< CPU state for preemption
     uint32_t pid;                       //!< Process ID
     volatile ProcessState_t state;      //!< Current state
+    uint64_t daif;                      //!< Saved Interrupt state
     ProcessType_t type;                 //!< User or kernel process
     ProcessPty_t priority;              //!< Scheduling priority
     uint32_t core_affinity;             //!< Core ID or affinity bitmask
@@ -173,6 +174,18 @@ typedef struct ProcessControlBlock_t {
 //     ----------------------
 extern volatile bool scheduleEnable;
 
+
+
+//
+// -- Some helper functions for processes
+//    -----------------------------------
+inline ProcessControlBlock_t *CurrentProcess(void) {
+    // -- disable interrupts to eliminate the race condition
+    uint64_t daif = DisableInterrupts();
+    ProcessControlBlock_t *rv = cpu[GetCpuCore()].curThread;
+    RestoreInterrupts(daif);
+    return rv;
+}
 
 
 //

@@ -25,14 +25,11 @@
 
     .section    .text
     .globl      vectorTable
+    .globl      RestoreTask
     .extern     Reschedule
+    .extern     SvcHandler
     .include    "asm.inc"
 
-
-    .equ        X0_LOC, 24
-    .equ        X1_LOC, 16
-    .equ        X2_LOC, 8
-    .equ        X3_LOC, 0
 
 //
 // -- This is the vector table
@@ -108,8 +105,8 @@ vectorSyncEL1h:                     // -- Offset 0x200
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Reschedule          // -- x1 exception state structure, x2 exception target
-    b       HandlerMoreSvc          // -- get out of this table as quick as possible
+    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
+    b       HandlerMore             // -- get out of this table as quick as possible
 ent4:
     .quad   _ent4
 
@@ -152,16 +149,14 @@ ent7:
     .quad   _ent7
 
 //
-// -- Synchronous EL0 Exception Handler Entry Point
-//    ---------------------------------------------
+// -- Synchronous EL0 Exception Handler Entry Point (`svc`)
+//    -----------------------------------------------------
     .align      7
 vectorSyncEL0:                      // -- Offset 0x400
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, ent8                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, SvcHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreSvc          // -- get out of this table as quick as possible
 ent8:
     .quad   _ent8
 
@@ -269,7 +264,10 @@ entF:
 // -- This point takes the common parts of the exception handler and restors when we will be able to
 //    ----------------------------------------------------------------------------------------------
 HandlerMore:
+    mov     x1,X0                           // save the error message
+
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
+    str     x1, [x0, #PERCPU_PANICMSG]      // save the panic msg to the structure
     ldr     x3, [x0, #PERCPU_IRQSTACK]      // get the stack we will use for the IRQ
 
     ldr     x0, [x0, #PERCPU_CURTHREAD]     // get the current thread pcb address
@@ -334,6 +332,7 @@ HandlerMore:
     str     x29, [x0, #AARCH64_X29]         // store x29 in the structure properly
     str     x30, [x0, #AARCH64_X30]         // store x30 in the structure properly
 
+    ldr     x0, [x0, #AARCH64_X0]           // Go get the error message string
     blr     x2                              // jump to the handler
     b       Halt
 
@@ -438,12 +437,17 @@ HandlerMorePcb:
     blr     x2                              // jump to the handler
     bl      Reschedule                      // always try to reschedule (x0 is assumed overwritten)
 
+    // -- fall through
+
+
+RestoreTask:
     //
-    // -- Getting back here, we need to assume a few things:
+    // -- All interrupts and other processes which will restore a task will end up here.  This is
+    //    the standard procedure for returning to a new process.
     //    * x0-x3 were clobbered (actually guaranteed)
     //    * the curThread may have been overwritten as a task swap
     //    * sp will need to be updated
-    //    --------------------------------------------------------
+    //    ---------------------------------------------------------------------------------------
 
     mrs     x0, tpidr_el1                   // the address of the per-cpu structure
     ldr     x0, [x0, #PERCPU_CURTHREAD]     // get the current thread pcb address
@@ -527,7 +531,7 @@ _ent2:
 _ent3:
     .asciz     "SError EL1t Exception"
 _ent4:
-    .asciz     "Synchronous EL1h Exception"
+    .asciz     "Synchronous EL1 Exception without EL change"
 _ent5:
     .asciz     "Synchronous IRQ EL1h Exception"
 _ent6:
