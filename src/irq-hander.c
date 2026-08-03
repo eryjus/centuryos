@@ -28,14 +28,13 @@ void IrqHandler(void)
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
 
     // handle a timer tick (broader than it needs to be)
-    if (source & (0xf)) {
+    if (source & (0xf) && cpu[core].curThread) {
         cpu[core].timerTicks ++;
         cpu[core].irqDepth ++;
         cpu[core].curThread->runTime ++;
         cpu[core].curThread->timeSlice --;
 
         if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-//            ReadyProcess(cpu[core].curThread);
             cpu[core].needResched = true;
         }
 
@@ -78,12 +77,9 @@ void FiqHandler(void)
 //
 // -- Handle an `svc` call or an error
 //    --------------------------------
-void SvcHandler(const char *err)
+void SvcHandler(void)
 {
     extern void UartPutC_NoLock(unsigned char c);
-
-    unsigned ec = (ReadESR_EL1() >> 26) & 0x3f;
-    if (ec != 0x15) SavePanicEl1(err);
 
     unsigned service = ReadESR_EL1() & 0xffff;
 

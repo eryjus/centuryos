@@ -41,8 +41,8 @@
 
 vectorTable:
 //
-// -- Synchronous EL1t Exception Handler Entry Point
-//    ----------------------------------------------
+// -- Synchronous EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -------------------------------------------------------------------------------
     .align      7
 vectorSyncEL1t:                     // -- Offset 0x000
     stp     x0, x1, [sp,#-16]!
@@ -55,8 +55,8 @@ ent0:
     .quad   _ent0
 
 //
-// -- Synchronous IRQ EL1t Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous IRQ EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -----------------------------------------------------------------------------------
     .align      7
 vectorIrqEL1t:                      // -- Offset 0x080
     stp     x0, x1, [sp,#-16]!
@@ -69,8 +69,8 @@ ent1:
     .quad   _ent1
 
 //
-// -- Synchronous FIQ EL1t Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous FIQ EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -----------------------------------------------------------------------------------
     .align      7
 vectorFiqEL1t:                      // -- Offset 0x100
     stp     x0, x1, [sp,#-16]!
@@ -83,8 +83,8 @@ ent2:
     .quad   _ent2
 
 //
-// -- Synchronous SError EL1t Exception Handler Entry Point
-//    -----------------------------------------------------
+// -- Synchronous SError EL1 Exception Handler Entry Point using the thread stack (not used)
+//    --------------------------------------------------------------------------------------
     .align      7
 vectorSErrorEL1t:                   // -- Offset 0x180
     stp     x0, x1, [sp,#-16]!
@@ -97,8 +97,8 @@ ent3:
     .quad   _ent3
 
 //
-// -- Synchronous EL1h Exception Handler Entry Point
-//    ----------------------------------------------
+// -- Synchronous EL1 Exception Handler Entry Point using the handler stack
+//    ---------------------------------------------------------------------
     .align      7
 vectorSyncEL1h:                     // -- Offset 0x200
     stp     x0, x1, [sp,#-16]!
@@ -111,8 +111,8 @@ ent4:
     .quad   _ent4
 
 //
-// -- Synchronous IRQ EL1h Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous IRQ EL1 Exception Handler Entry Point using the handler stack
+//    -------------------------------------------------------------------------
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
@@ -123,8 +123,8 @@ ent5:
     .quad   _ent5
 
 //
-// -- Synchronous FIQ EL1h Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous FIQ EL1 Exception Handler Entry Point using the handler stack
+//    -------------------------------------------------------------------------
     .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
@@ -135,8 +135,8 @@ ent6:
     .quad   _ent6
 
 //
-// -- Synchronous SError EL1h Exception Handler Entry Point
-//    -----------------------------------------------------
+// -- Synchronous SError EL1 Exception Handler Entry Point using the handler stack
+//    ----------------------------------------------------------------------------
     .align      7
 vectorSErrorEL1h:                   // -- Offset 0x380
     stp     x0, x1, [sp,#-16]!
@@ -149,8 +149,8 @@ ent7:
     .quad   _ent7
 
 //
-// -- Synchronous EL0 Exception Handler Entry Point (`svc`)
-//    -----------------------------------------------------
+// -- Synchronous EL0 Exception Handler Entry Point as a normal `svc` request from EL0
+//    --------------------------------------------------------------------------------
     .align      7
 vectorSyncEL0:                      // -- Offset 0x400
     stp     x0, x1, [sp,#-16]!
@@ -161,8 +161,8 @@ ent8:
     .quad   _ent8
 
 //
-// -- Synchronous IRQ EL0 Exception Handler Entry Point
-//    -------------------------------------------------
+// -- Synchronous IRQ EL0 Exception Handler Entry Point (not used)
+//    ------------------------------------------------------------
     .align      7
 vectorIrqEL0:                       // -- Offset 0x480
     stp     x0, x1, [sp,#-16]!
@@ -175,8 +175,8 @@ ent9:
     .quad   _ent9
 
 //
-// -- Synchronous FIQ EL0 Exception Handler Entry Point
-//    -------------------------------------------------
+// -- Synchronous FIQ EL0 Exception Handler Entry Point (not used)
+//    ------------------------------------------------------------
     .align      7
 vectorFiqEL0:                       // -- Offset 0x500
     stp     x0, x1, [sp,#-16]!
@@ -189,8 +189,8 @@ entA:
     .quad   _entA
 
 //
-// -- Synchronous SError EL0 Exception Handler Entry Point
-//    ----------------------------------------------------
+// -- Synchronous SError EL0 Exception Handler Entry Point (not used)
+//    ---------------------------------------------------------------
     .align      7
 vectorSErrorEL0:                    // -- Offset 0x580
     stp     x0, x1, [sp,#-16]!
@@ -481,7 +481,7 @@ RestoreTask:
     ldr     x4, [x0, #AARCH64_X4]           // load x4 from the structure properly
 
     ldr     x1, [x0, #AARCH64_TTBR0EL1]     // load ttbr0_el1 from the struture
-    msr     ttbr0_el1, x1                   // restore the mmu mapping
+//    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
     msr     spsr_el1, x1                    // restore the mmu mapping
@@ -512,7 +512,6 @@ RestoreTask:
 
     ldr     x1, [x0, #AARCH64_X3]           // load x3 from the struture
     str     x1, [sp, #X3_LOC]               // and put it back on the stack
-
 
     ldp     x2, x3, [sp], #16               // restore x2 & x3
     ldp     x0, x1, [sp], #16               // restore x0 & x1

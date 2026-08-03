@@ -636,6 +636,8 @@ exit:
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
+    kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
+    kprintf("Idle Process %s at %p\n", payload->idleThread->name, payload->idleThread);
 }
 
 

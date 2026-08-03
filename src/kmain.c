@@ -100,18 +100,18 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
     startLoc[1] = (addr64_t)Core1;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
     while (!cpu[1].online) {}
 
 
     startLoc[2] = (addr64_t)Core2;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
     while (!cpu[2].online) {}
 
     startLoc[3] = (addr64_t)Core3;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
     while (!cpu[3].online) {}
 
@@ -125,6 +125,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryBarrier();
+
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     while (true) {}
@@ -236,12 +237,10 @@ void Init(void)
 //    ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 //    ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 //    ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
-    ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+//    ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 
-    DelayMs(10);
-
+    MemoryBarrier();
     DumpProcTable();
-
     BlockProcess(PROCESS_STATE_HELD);
 
     while (true) {}

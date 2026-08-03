@@ -913,6 +913,7 @@ void Panic(void)
     kprintf("X29: %p\t", ctx->x29);
     kprintf("X30: %p\n\n", ctx->x30);
 
+#if 0
     uint64_t *sp = (uint64_t *)ReadSP();
     kprintf("Stack dump at: %p\n", sp);
 
@@ -938,6 +939,7 @@ void Panic(void)
         fp = *(uint64_t *)fp; // Next frame
     }
     kprintf("\n");
+#endif
 
     extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
     extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;

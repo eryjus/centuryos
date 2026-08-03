@@ -255,13 +255,16 @@ I could do one of 2 things to solve this:
 
 
 There are several things which are not right yet.  These may or may not be triggered by interacting with the debugger.
-1. the stack trace is not accurate
-2. the register save/restore is not correct somewhere
+~~1. the stack trace is not accurate~~
+2. the register save/restore is not correct somewhere (x30 turns bad)
 3. yield is not doing a yield
 4. blocking a process might not be working as expected, but might be accurate after fixing the above
 5. there is a deadlock with only 'N' running
 6. `Panic()` appears to be creating some fault
-7. Need a called version of `Panic()` from EL1 (like `Yield()`)
+~~7. Need a called version of `Panic()` from EL1 (like `Yield()`)~~
 8. `Panic()` needs to use FIQ, not IRQ
+~~9. `Panic()` has no description~~
+10. Need to optimize the exception entry code (once everything else is working)
+~~11. Idle processes are crossing cores!~~
 
 

@@ -222,12 +222,18 @@ void ProcessInit(void)
         ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
         processTable[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
+        pcb->core_affinity = i;
 
-        cpu[i].curThread = pcb;
-        cpu[i].idleThread = pcb;
+        cpu[i].curThread = cpu[i].idleThread = pcb;
 
-        pcb->state = PROCESS_STATE_READY;
+        pcb->state = PROCESS_STATE_RUNNING;
     }
+
+    //
+    // -- Clear the process table again
+    //    -----------------------------
+    for (int i = 0; i < 4; i ++) processTable[i] = NULL;
+
 
 
     readyQueue.ring.pcb = NULL;
@@ -272,6 +278,16 @@ void DumpProcTable(void)
             } else {
                 kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
             }
+        }
+    }
+
+    for (int i = 0; i < 4; i ++) {
+        volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
+
+        if (pcb->state == PROCESS_STATE_RUNNING) {
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime);
+        } else {
+            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
         }
     }
 
@@ -329,6 +345,8 @@ void Reschedule(void)
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
     ProcessControlBlock_t *pcb = core->curThread;
 
+    assert_msg((core->curThread != NULL), "Current Process is NULL");
+
     if (unlikely(core->needResched)) {
         if (!SpinlockTry(&schedulerLock)) return;
 
@@ -338,7 +356,7 @@ void Reschedule(void)
         case PROCESS_STATE_READY:
         case PROCESS_STATE_RUNNING:
             pcb->state = PROCESS_STATE_READY;
-            EnqueueProcess(&readyQueue, pcb);
+            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb);
             break;
 
         case PROCESS_STATE_BLOCKED:
@@ -359,14 +377,17 @@ void Reschedule(void)
 
         if (likely(!QueueEmpty(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
-            core->curThread->state = PROCESS_STATE_RUNNING;
-            core->curThread->core_affinity = core->coreId;
             DequeueProcess(core->curThread);
         } else {
             core->curThread = core->idleThread;
         }
 
+        core->curThread->state = PROCESS_STATE_RUNNING;
+        core->curThread->core_affinity = core->coreId;
+
         MemoryBarrier();
+
+        assert_msg((core->curThread != NULL), "New Process is NULL");
 
         core->needResched = false;
         while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
@@ -451,6 +472,8 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
     MemoryBarrier();
 
     EnqueueProcess(&readyQueue, pcb);
+
+    MemoryBarrier();
 
     SpinlockUnlock(&schedulerLock);
 

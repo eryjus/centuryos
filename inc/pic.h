@@ -103,7 +103,7 @@ int IpiWaitForAck(int targetCore, int timeout);
 //    ---------------
 void IrqHandler(void);
 void FiqHandler(void);
-void SvcHandler(const char *err);
+void SvcHandler(void);
 
 
 //
