@@ -508,7 +508,7 @@ void BlockProcess(ProcessState_t state)
 
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
     SaveYieldEl1();
-    RestoreInterrupts(CurrentProcess()->daif);
+    RestoreIRQ(CurrentProcess()->daif);
 }
 
 

@@ -266,5 +266,6 @@ There are several things which are not right yet.  These may or may not be trigg
 ~~9. `Panic()` has no description~~
 10. Need to optimize the exception entry code (once everything else is working)
 ~~11. Idle processes are crossing cores!~~
+12. The debugger is not always getting CPU
 
 

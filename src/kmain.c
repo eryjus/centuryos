@@ -102,18 +102,18 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     startLoc[1] = (addr64_t)Core1;
     SEV();
 
-    while (!cpu[1].online) {}
+    while (!cpu[1].online) { MemoryBarrier(); }
 
 
     startLoc[2] = (addr64_t)Core2;
     SEV();
 
-    while (!cpu[2].online) {}
+    while (!cpu[2].online) { MemoryBarrier(); }
 
     startLoc[3] = (addr64_t)Core3;
     SEV();
 
-    while (!cpu[3].online) {}
+    while (!cpu[3].online) { MemoryBarrier(); }
 
     // -- complete the late initialization
     MmuBootCleanup();
@@ -122,13 +122,15 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
+    kprintf("Enabling OS\n");
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryBarrier();
+    DelayMs(50);
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
-    while (true) {}
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -156,7 +158,9 @@ void Core1Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
-    while (true) {}
+    MemoryBarrier();
+
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -184,7 +188,9 @@ void Core2Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
-    while (true) {}
+    MemoryBarrier();
+
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -212,8 +218,9 @@ void Core3Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
+    MemoryBarrier();
 
-    while (true) {}
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -237,7 +244,7 @@ void Init(void)
 //    ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 //    ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 //    ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
-//    ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+    ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 
     MemoryBarrier();
     DumpProcTable();

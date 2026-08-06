@@ -26,11 +26,11 @@ void IrqHandler(void)
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
+//    cpu[core].irqDepth ++;
 
     // handle a timer tick (broader than it needs to be)
     if (source & (0xf) && cpu[core].curThread) {
         cpu[core].timerTicks ++;
-        cpu[core].irqDepth ++;
         cpu[core].curThread->runTime ++;
         cpu[core].curThread->timeSlice --;
 
@@ -58,7 +58,7 @@ void IrqHandler(void)
         IpiHandle(core, 3);
     }
 
-    cpu[core].irqDepth --;
+//    cpu[core].irqDepth --;
 }
 
 
@@ -68,6 +68,7 @@ void IrqHandler(void)
 //    -------------------------------------------------------------------------------------------
 void FiqHandler(void)
 {
+    DisableInterrupts();
     IpiAck(GetCpuCore());
     Halt();
 }

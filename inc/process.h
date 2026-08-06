@@ -181,9 +181,9 @@ extern volatile bool scheduleEnable;
 //    -----------------------------------
 inline ProcessControlBlock_t *CurrentProcess(void) {
     // -- disable interrupts to eliminate the race condition
-    uint64_t daif = DisableInterrupts();
+    uint64_t daif = DisableIRQ();
     ProcessControlBlock_t *rv = cpu[GetCpuCore()].curThread;
-    RestoreInterrupts(daif);
+    RestoreIRQ(daif);
     return rv;
 }
 

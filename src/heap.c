@@ -459,7 +459,7 @@ void HeapCheckHealth(void)
 //    ----------------------------------------------
 void HeapError(const char *from, const char *desc)
 {
-    DisableInterrupts();
+    DisableIRQ();
     kprintf("Heap Error!!! %s - %s\n", from, desc);
     while (true) {}
 }

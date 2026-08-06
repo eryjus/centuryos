@@ -94,8 +94,15 @@ inline uint64_t ReadX29(void) {
 inline uint64_t ReadDaif(void) {
     uint64_t rv; __asm__ volatile("msr daif, %0" : "=r"(rv) :: "memory"); return rv;
 }
-inline uint64_t DisableInterrupts(void) { uint64_t rv; __asm__ volatile (" mrs %0, daif\n msr daifset, #2" : "=r"(rv) :: "memory"); return rv & 3; }
-inline void RestoreInterrupts(uint64_t v) { v &= 3; __asm__ volatile ("msr daif, %0" :: "r"(v) : "memory"); }
+
+
+inline uint64_t DisableIRQ(void) { uint64_t rv; __asm__ volatile ("mrs %0, daif\n msr daifset, #2" : "=r"(rv) :: "memory"); return rv & 2; }
+inline void RestoreIRQ(uint64_t v) { v &= 2; __asm__ volatile ("msr daif, %0" :: "r"(v) : "memory"); }
+
+inline uint64_t DisableFIQ(void) { uint64_t rv; __asm__ volatile ("mrs %0, daif\n msr daifset, #1" : "=r"(rv) :: "memory"); return rv & 1; }
+inline void RestoreFIQ(uint64_t v) { v &= 1; __asm__ volatile ("msr daif, %0" :: "r"(v) : "memory"); }
+
+inline void DisableInterrupts(void) { __asm__ volatile ("msr daifset, #3" ::: "memory"); }
 inline void EnableInterrupts(void) { __asm__ volatile ("msr daifclr, #3" ::: "memory"); }
 
 
