@@ -26,16 +26,15 @@ void IrqHandler(void)
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
+//    cpu[core].irqDepth ++;
 
     // handle a timer tick (broader than it needs to be)
-    if (source & (0xf)) {
+    if (source & (0xf) && cpu[core].curThread) {
         cpu[core].timerTicks ++;
-        cpu[core].irqDepth ++;
         cpu[core].curThread->runTime ++;
         cpu[core].curThread->timeSlice --;
 
         if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-//            ReadyProcess(cpu[core].curThread);
             cpu[core].needResched = true;
         }
 
@@ -59,7 +58,7 @@ void IrqHandler(void)
         IpiHandle(core, 3);
     }
 
-    cpu[core].irqDepth --;
+//    cpu[core].irqDepth --;
 }
 
 
@@ -69,6 +68,41 @@ void IrqHandler(void)
 //    -------------------------------------------------------------------------------------------
 void FiqHandler(void)
 {
+    DisableInterrupts();
     IpiAck(GetCpuCore());
     Halt();
 }
+
+
+
+//
+// -- Handle an `svc` call or an error
+//    --------------------------------
+void SvcHandler(void)
+{
+    extern void UartPutC_NoLock(unsigned char c);
+
+    unsigned service = ReadESR_EL1() & 0xffff;
+
+    UartPutC_NoLock('S');
+
+    switch (service) {
+    case SVC_YIELD:
+        SvcYield();
+        break;
+
+    case SVC_PANIC:
+        cpu[GetCpuCore()].panicMsg = (const char *)(CurrentProcess()->context.x0);
+        SvcPanic();
+        break;
+
+    default: {
+            char msg[128];
+            sprintf(msg, "Unknown or Unsupported Service call: %x", service);
+            SavePanicEl1(msg);
+        }
+    }
+}
+
+
+

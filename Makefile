@@ -81,6 +81,6 @@ log: rpi3b
 ##    -----------------------------
 .PHONY: debug
 debug: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s -S
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s
 
 

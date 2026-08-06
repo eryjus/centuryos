@@ -40,6 +40,7 @@
 #include "heap.h"
 #include "process.h"
 #include "k-stack.h"
+#include "syscall.h"
 
 #include "debugger.h"
 

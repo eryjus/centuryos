@@ -1,6 +1,6 @@
 //===================================================================================================================
 //
-//  heap.cc -- the implementation of the heap
+//  heap.c -- the implementation of the heap
 //
 //        Copyright (c)  2017-2026 -- Adam Clark
 //        Licensed under "THE BEER-WARE LICENSE"
@@ -459,7 +459,7 @@ void HeapCheckHealth(void)
 //    ----------------------------------------------
 void HeapError(const char *from, const char *desc)
 {
-    DisableInterrupts();
+    DisableIRQ();
     kprintf("Heap Error!!! %s - %s\n", from, desc);
     while (true) {}
 }

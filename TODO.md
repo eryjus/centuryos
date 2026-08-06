@@ -151,6 +151,16 @@ Again, there is still a problem with reliabliity on execution.  There appears to
 This will take care of the stacks and other initialization which is needed beyond the static init.
 
 
+### 4.5.3 Need to better handle faults which will also land in supervisor mode
+
+These need to be anything over than an `svc` call.
+
+
+### 4.5.4 Does `Panic()` use the FIQ?
+
+I am not 100% convinced it does since it is no longer being disabled.  But all cores do not always stop.
+
+
 ## 4.6 Change sleep to voluntarily yield and place the process on a Time Wait Queue
 
 This will allow the process to not busy wait for the time requested.
@@ -174,4 +184,88 @@ This will allow me to clean up the `Init()` function, removing it from the Proce
 ## 4.10 Add the ability to terminate a specific process
 
 This will be by PCB.
+
+
+
+---
+
+
+# Need to isolate the problem...
+
+
+```
+Century-OS Crash Report
+
+
+Exception Core 3
+
+Raw ESR_EL1: 0x0000000096000004
+   Exception Class  : 25 (Data Abort without Exception Level change)
+   ISS  . . . . . . : 4
+      Is valid? . . : no              FAR Precise . : yes             PFAR valid? . : no
+      FAR valid?  . : yes             Ext Abort . . : no              Synch Error Tp: Recoverable (UER)
+      Cache Maint . : no              Stage1 PTW  . : no              Read/Write  . : write
+      Data Fault Sts: 4 (Translation Fault, L0)
+   ISS2   . . . . . : 0
+      HDBSSF  . . . : no              Canonical Tag : no        DE      NoTagAccess . : no
+      GCS . . . . . : no              AssuredOnly . : no              Overlay . . . : no
+      Dirty . . . . : no              Xs Register . : 0
+   Instruction Size : 32 bits
+
+Fault Address: 0x0000000000000100               Program Counter: 0xffffff8000085c0c
+SPSR: 0x0000000060000005
+   Mode (M)  . . . . . . . : 5 (EL1h)              If-Then . . . . . . . . : 0
+   Execution State . . . . : AArch64               Software Step . . . . . : off
+   Endianness  . . . . . . : Little-endian         Privileged Access Never : off
+   Interrupt Masks . . . . : f i a                 Speculative Store Bypass: off
+   Condition Flags . . . . : n Z C v q t           Data Independent Timing : off
+   Illegal Execution . . . : il
+
+Current EL: 1
+
+General Purpose Registers
+ X0: 0x0000000000000000  X1: 0x0000000000000000 DE X2: 0xffffffe000201000        X3: 0xffffffff00000000
+ X4: 0xffffff900003fd28  X5: 0xffffff900003fd28  X6: 0x0000000000000000  X7: 0x0000000000000010
+ X8: 0x00000000ffffffd0  X9: 0x00000000ffffffc8 X10: 0x0000000000000000 X11: 0xffffff900003fdf0
+X12: 0x0000000000000000 X13: 0x0000000000000000 X14: 0x0000000000000000 X15: 0x0000000000000000
+X16: 0x0000000000000000 X17: 0x0000000000000000 X18: 0x0000000000000000 X19: 0xffffffc000001754
+X20: 0xffffff8000092000 X21: 0x0000000000000005 X22: 0xffffff800008f388 X23: 0x0000000000000004
+X24: 0x0000000000000000 X25: 0x0000000000000001 X26: 0x0000000000000010 X27: 0x0000000000000000
+X28: 0x0000000000000000 X29: 0xffffff900003fdf0 X30: 0xffffff8000086ec4
+
+Stack Pointer: 0xffffff900003fdf0
+Stack Trace:
+  0xffffff8000084d74
+  0xffffff800008395c
+  0x000000000008012c
+
+Text  : 0xffffff8000080000-0xffffff800008d000
+ROData: 0xffffff800008d000-0xffffff8000092000
+Data  : 0xffffff8000092000-0xffffff8000093000
+BSS   : 0xffffff8000093000-0xffffff800009c000
+```
+
+---
+
+OK, I think I understand the problem here.  It is going to boil down to stacks and stack utilization.  Currently, the stacks are allocated at the per-core level.  However, that critical assumption is that only 1 process can enter the supervisor (syscall) at a time on a single core.  I have nothing which protects this, and I end up with a race consition.
+
+I could do one of 2 things to solve this:
+1. I could put in a per-core service call spinlock and check that before the `svc` instruction (for this to work, a process needs to be locked to a core).
+2. I could create a per-process stack for each type of kernel stack required and use that on entry to supervisor mode.
+
+
+There are several things which are not right yet.  These may or may not be triggered by interacting with the debugger.
+~~1. the stack trace is not accurate~~
+2. the register save/restore is not correct somewhere (x30 turns bad)
+3. yield is not doing a yield
+4. blocking a process might not be working as expected, but might be accurate after fixing the above
+5. there is a deadlock with only 'N' running
+6. `Panic()` appears to be creating some fault
+~~7. Need a called version of `Panic()` from EL1 (like `Yield()`)~~
+8. `Panic()` needs to use FIQ, not IRQ
+~~9. `Panic()` has no description~~
+10. Need to optimize the exception entry code (once everything else is working)
+~~11. Idle processes are crossing cores!~~
+12. The debugger is not always getting CPU
+
 

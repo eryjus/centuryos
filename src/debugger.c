@@ -636,6 +636,8 @@ exit:
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
+    kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
+    kprintf("Idle Process %s at %p\n", payload->idleThread->name, payload->idleThread);
 }
 
 
@@ -726,7 +728,7 @@ void Debugger(void)
         else if (MATCH("proc"))         DebugProc();
         else if (MATCH("cpu"))          DebugCpu();
         else if (MATCH("reg"))          DebugReg();
-        else if (MATCH("panic"))        Panic("Debugger Panic");
+        else if (MATCH("panic"))        SavePanicEl1("Debugger Panic");
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

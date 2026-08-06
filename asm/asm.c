@@ -31,6 +31,25 @@ void dummy(void) {
     asm volatile(".equ PERCPU_FIQSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, fiqStack)));
     asm volatile(".equ PERCPU_SVCSTACK, %0" :: "i" (offsetof(struct PerCpuData_t, svcStack)));
     asm volatile(".equ PERCPU_NEEDRESCHED, %0" :: "i" (offsetof(struct PerCpuData_t, needResched)));
+    asm volatile(".equ PERCPU_PANICMSG, %0" :: "i" (offsetof(struct PerCpuData_t, panicMsg)));
+
+
+    //
+    // -- Here are some system call functions that we can provide
+    //    -------------------------------------------------------
+    asm volatile(".equ SVC_YIELD, %0" :: "i" (SVC_YIELD));
+    asm volatile(".equ SVC_PANIC, %0" :: "i" (SVC_PANIC));
+
+
+
+    //
+    // -- some stack offsets related to saving state
+    //    ------------------------------------------
+    asm volatile(".equ X0_LOC, 16");
+    asm volatile(".equ X1_LOC, 24");
+    asm volatile(".equ X2_LOC, 0");
+    asm volatile(".equ X3_LOC, 8");
+
 
 
     //

@@ -100,20 +100,20 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
     startLoc[1] = (addr64_t)Core1;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
-    while (!cpu[1].online) {}
+    while (!cpu[1].online) { MemoryBarrier(); }
 
 
     startLoc[2] = (addr64_t)Core2;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
-    while (!cpu[2].online) {}
+    while (!cpu[2].online) { MemoryBarrier(); }
 
     startLoc[3] = (addr64_t)Core3;
-    __asm__ volatile("sev" ::: "memory");
+    SEV();
 
-    while (!cpu[3].online) {}
+    while (!cpu[3].online) { MemoryBarrier(); }
 
     // -- complete the late initialization
     MmuBootCleanup();
@@ -122,12 +122,15 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
+    kprintf("Enabling OS\n");
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryBarrier();
+    DelayMs(50);
+
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
-    while (true) {}
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -155,7 +158,9 @@ void Core1Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
-    while (true) {}
+    MemoryBarrier();
+
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -183,7 +188,9 @@ void Core2Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
-    while (true) {}
+    MemoryBarrier();
+
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -211,8 +218,9 @@ void Core3Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
+    MemoryBarrier();
 
-    while (true) {}
+    while (true) { asm volatile ("wfe" ::: "memory"); }
 }
 
 
@@ -223,25 +231,23 @@ void Core3Main(void)
 void Init(void)
 {
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
-    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-    ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-    ReadyProcess(CreateProcess("PrintI", PrintI, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-    ReadyProcess(CreateProcess("PrintJ", PrintJ, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
-    ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
-    ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
-    ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+//    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+//    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+//    ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+//    ReadyProcess(CreateProcess("PrintI", PrintI, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+//    ReadyProcess(CreateProcess("PrintJ", PrintJ, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+//    ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+//    ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+//    ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
 
-    DelayMs(10);
-
+    MemoryBarrier();
     DumpProcTable();
-
     BlockProcess(PROCESS_STATE_HELD);
 
     while (true) {}
@@ -261,6 +267,7 @@ void PrintA(void) {
 void PrintB(void) {
     while (true) {
         kprintf("B");
+        SaveYieldEl1();
         DelayMs(100);
     }
 }

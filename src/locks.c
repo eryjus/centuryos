@@ -55,17 +55,17 @@ void SpinlockLock(struct Spinlock_t *lock)
 
     exp = 0;
     des = 1;
-    lock->daif = DisableInterrupts();
+    lock->daif = DisableIRQ();
     MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
     MemoryBarrier();
 
     while (!res) {
-        RestoreInterrupts(lock->daif);
+        RestoreIRQ(lock->daif);
         exp = 0;
         des = 1;
-        lock->daif = DisableInterrupts();
         MemoryBarrier();
+        lock->daif = DisableIRQ();
         res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
         MemoryBarrier();
     }
@@ -90,13 +90,13 @@ bool SpinlockTry(struct Spinlock_t *lock)
 
     exp = 0;
     des = 1;
-    lock->daif = DisableInterrupts();
+    lock->daif = DisableIRQ();
     MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
     MemoryBarrier();
 
     if (!res) {
-        RestoreInterrupts(lock->daif);
+        RestoreIRQ(lock->daif);
         return false;
     }
 
@@ -125,7 +125,7 @@ void SpinlockUnlock(struct Spinlock_t *lock)
 
     MemoryBarrier();
 
-    RestoreInterrupts(daif);
+    RestoreIRQ(daif);
 }
 
 
@@ -134,9 +134,9 @@ void SpinlockUnlock(struct Spinlock_t *lock)
 //! Unlock a spinlock without changing interrupt status.
 //! Unlocks a spinlock and clears the tracking fields.  `lock->core` is set to `-1` to indicate that no core holds the lock.
 //! `lock->diaf` is set to `0`.  Interrupts are *not* restored, but the state is returned tothe called for a later call to
-//! @ref RestoreInterrupts().
+//! @ref RestoreIRQ().
 //! @param lock  The lock on which to perform the unlock operation.
-//! @return The previous state of the `DAIF` special register for a later call to @ref RestoreInterrupts().
+//! @return The previous state of the `DAIF` special register for a later call to @ref RestoreIRQ().
 //--------------------------------------------------------------------------------------------------------------------------
 uint64_t SpinlockUnlockNoRestore(struct Spinlock_t *lock)
 {

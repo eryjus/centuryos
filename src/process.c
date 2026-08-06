@@ -75,7 +75,8 @@ typedef struct ProcQueue_t {
 //----------------------------------------------------------------------------------------------------------------
 //! The list of processes ready to get CPU time.
 //! This is the list of proceses ready to get CPU time.  During initialilzation, this queue will be set up so that
-//! @ref is `NULL` and in @ref ring the @ref prev and @ref next members point to @ref ring.
+//! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
+//! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
 //----------------------------------------------------------------------------------------------------------------
 ProcQueue_t readyQueue;
@@ -83,10 +84,11 @@ ProcQueue_t readyQueue;
 
 
 //---------------------------------------------------------------------------------------------------------------------------
-//! -- The list of processes blocked from geting CPU time.
-//!    This is the list of proceses blocked from getting CPU time.  During initialilzation, this queue will be set up so that
-//!    @ref is `NULL` and in @ref ring the @ref prev and @ref next members point to @ref ring.
-//!    @see ProcessInit().
+//! The list of processes blocked from geting CPU time.
+//! This is the list of proceses blocked from getting CPU time.  During initialilzation, this queue will be set up so that
+//! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
+//! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
+//! @see ProcessInit().
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t blockedQueue;
 
@@ -148,7 +150,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! Enqueue a process to a process queue.
 //! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
-//! @param  q       The @ref ProcQueue_t for the queue on which to place the @ref pcb.
+//! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
@@ -220,12 +222,18 @@ void ProcessInit(void)
         ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
         processTable[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
+        pcb->core_affinity = i;
 
-        cpu[i].curThread = pcb;
-        cpu[i].idleThread = pcb;
+        cpu[i].curThread = cpu[i].idleThread = pcb;
 
-        pcb->state = PROCESS_STATE_READY;
+        pcb->state = PROCESS_STATE_RUNNING;
     }
+
+    //
+    // -- Clear the process table again
+    //    -----------------------------
+    for (int i = 0; i < 4; i ++) processTable[i] = NULL;
+
 
 
     readyQueue.ring.pcb = NULL;
@@ -270,6 +278,16 @@ void DumpProcTable(void)
             } else {
                 kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
             }
+        }
+    }
+
+    for (int i = 0; i < 4; i ++) {
+        volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
+
+        if (pcb->state == PROCESS_STATE_RUNNING) {
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime);
+        } else {
+            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
         }
     }
 
@@ -318,12 +336,16 @@ void DumpReadyQueue(void)
 //---------------------------------------------------------------------------------------------
 void Reschedule(void)
 {
+    extern void UartPutC_NoLock(unsigned char c);
+
     MemoryBarrier();
 
     if (unlikely(!scheduleEnable)) return;
 
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
     ProcessControlBlock_t *pcb = core->curThread;
+
+    assert_msg((core->curThread != NULL), "Current Process is NULL");
 
     if (unlikely(core->needResched)) {
         if (!SpinlockTry(&schedulerLock)) return;
@@ -334,7 +356,7 @@ void Reschedule(void)
         case PROCESS_STATE_READY:
         case PROCESS_STATE_RUNNING:
             pcb->state = PROCESS_STATE_READY;
-            EnqueueProcess(&readyQueue, pcb);
+            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb);
             break;
 
         case PROCESS_STATE_BLOCKED:
@@ -343,25 +365,32 @@ void Reschedule(void)
         case PROCESS_STATE_ZOMBIE:
             break;
 
+        case PROCESS_STATE_STARTING:
+            UartPutC_NoLock('*');
+            SavePanicEl1("Running process is noted as STARTING\n");
+
         default:
-            Panic("Reschedule not aware of state\n");
+            SavePanicEl1("Reschedule not aware of state\n");
         }
 
         MemoryBarrier();
 
         if (likely(!QueueEmpty(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
-            core->curThread->state = PROCESS_STATE_RUNNING;
-            core->curThread->core_affinity = core->coreId;
             DequeueProcess(core->curThread);
         } else {
             core->curThread = core->idleThread;
         }
 
+        core->curThread->state = PROCESS_STATE_RUNNING;
+        core->curThread->core_affinity = core->coreId;
+
         MemoryBarrier();
 
+        assert_msg((core->curThread != NULL), "New Process is NULL");
+
         core->needResched = false;
-        core->curThread->timeSlice += core->curThread->priority;
+        while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
 
         SpinlockUnlock(&schedulerLock);
     }
@@ -380,7 +409,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
 
-    if (!rv) Panic("Out of memory creating a process");
+    if (!rv) SavePanicEl1("Out of memory creating a process");
 
     rv->context.x0  = rv->context.x1  = rv->context.x2  = rv->context.x3  = 0;
     rv->context.x4  = rv->context.x5  = rv->context.x6  = rv->context.x7  = 0;
@@ -431,7 +460,7 @@ exit:
 //! Ready a process to run.
 //! This function will move a @ref ProcessControlBlock_t entry from whatever queue it might be in
 //! to the @ref readyQueue.
-//! @param  pbc     The process to move to the @ref readyQueue
+//! @param  pcb     The process to move to the @ref readyQueue
 //! @return         The value passed in the pcb parameter
 //------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
@@ -443,6 +472,8 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
     MemoryBarrier();
 
     EnqueueProcess(&readyQueue, pcb);
+
+    MemoryBarrier();
 
     SpinlockUnlock(&schedulerLock);
 
@@ -456,17 +487,17 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //    ----------------------------
 void BlockProcess(ProcessState_t state)
 {
-    if (state == PROCESS_STATE_READY || state == PROCESS_STATE_RUNNING || state == PROCESS_STATE_STARTING) {
+    if (!(state == PROCESS_STATE_READY || state == PROCESS_STATE_RUNNING || state == PROCESS_STATE_STARTING)) {
         return;
     }
 
     SpinlockLock(&schedulerLock);
-    ProcessControlBlock_t *pcb = cpu[GetCpuCore()].curThread;
+    ProcessControlBlock_t *pcb = CurrentProcess();
 
     // -- here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) Panic("BlockProcess(); trying to block the idle thread");
-    if (pcb->state != PROCESS_STATE_RUNNING) Panic("BlockProcess(): process is not in the running state");
-    if (pcb->waitNode.next != &pcb->waitNode) Panic("BlockProcess(): running process is on a queue");
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
+    if (pcb->state != PROCESS_STATE_RUNNING) SavePanicEl1("BlockProcess(): process is not in the running state");
+    if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("BlockProcess(): running process is on a queue");
 
     pcb->state = state;
     cpu[GetCpuCore()].needResched = true;
@@ -475,9 +506,9 @@ void BlockProcess(ProcessState_t state)
 
     MemoryBarrier();
 
-    uint64_t daif = SpinlockUnlockNoRestore(&schedulerLock);
-    __asm__ volatile ("svc #1");
-    RestoreInterrupts(daif);
+    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
+    SaveYieldEl1();
+    RestoreIRQ(CurrentProcess()->daif);
 }
 
 

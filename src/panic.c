@@ -835,13 +835,13 @@ static void DumpESR_EL1(uint64_t esr)
 //
 // -- This function will panic stop the kernel, halting all the cores
 //    ---------------------------------------------------------------
-void Panic(const char *err)
+void Panic(void)
 {
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
     SpinlockLock(&panicLock);
 
-    DisableInterrupts();
+    scheduleEnable = false;
 
     if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
     if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
@@ -855,9 +855,11 @@ void Panic(const char *err)
 
 
     // -- force unlock the uart so we can output to it
-    spinlockUart0->lock =0;
+    const char *err = cpu[GetCpuCore()].panicMsg;
+    spinlockUart0->lock = 0;
 
-    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
+    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
+    kprintf("Error message located at %p\n", err);
     kprintf("%s\n\n", err);
     kprintf("Exception Core %d\n\n", ReadMPIDR_EL1() & 0x03);
 
@@ -911,25 +913,42 @@ void Panic(const char *err)
     kprintf("X29: %p\t", ctx->x29);
     kprintf("X30: %p\n\n", ctx->x30);
 
-    uint64_t sp = ReadSP();
-    kprintf("Stack Pointer: %p\n", sp);
+#if 0
+    uint64_t *sp = (uint64_t *)ReadSP();
+    kprintf("Stack dump at: %p\n", sp);
+
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(sp[i]), sp[i]);
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+    }
+
+    uint64_t *esp = (uint64_t *)CurrentProcess()->context.sp_el1;
+    kprintf("\nStack dump at: %p\n", esp);
+
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(esp[i]), esp[i]);
+        if (((uint64_t)(&(esp[i])) & 0xffff) == 0xfff0) break;
+    }
 
     // Basic stack trace
     uint64_t fp = ctx->x29;
     kprintf("Stack Trace:\n");
-    while (fp && fp < 0x80000) {
+    while (fp) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);
         fp = *(uint64_t *)fp; // Next frame
     }
     kprintf("\n");
+#endif
 
     extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
     extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+
     kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
     kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
     kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
-    kprintf("BSS   : %p-%p\n\n", &__bss_start_virt, &__bss_end_virt);
+    kprintf("BSS   : %p-%p\n", &__bss_start_virt, &__bss_end_virt);
+    kprintf("Heap  : %p-%p\n\n", kHeap->strAddr, kHeap->endAddr);
 
     kprintf(ATTR_NORMAL);
 

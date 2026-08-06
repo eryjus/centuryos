@@ -25,14 +25,11 @@
 
     .section    .text
     .globl      vectorTable
+    .globl      RestoreTask
     .extern     Reschedule
+    .extern     SvcHandler
     .include    "asm.inc"
 
-
-    .equ        X0_LOC, 24
-    .equ        X1_LOC, 16
-    .equ        X2_LOC, 8
-    .equ        X3_LOC, 0
 
 //
 // -- This is the vector table
@@ -44,8 +41,8 @@
 
 vectorTable:
 //
-// -- Synchronous EL1t Exception Handler Entry Point
-//    ----------------------------------------------
+// -- Synchronous EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -------------------------------------------------------------------------------
     .align      7
 vectorSyncEL1t:                     // -- Offset 0x000
     stp     x0, x1, [sp,#-16]!
@@ -58,8 +55,8 @@ ent0:
     .quad   _ent0
 
 //
-// -- Synchronous IRQ EL1t Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous IRQ EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -----------------------------------------------------------------------------------
     .align      7
 vectorIrqEL1t:                      // -- Offset 0x080
     stp     x0, x1, [sp,#-16]!
@@ -72,8 +69,8 @@ ent1:
     .quad   _ent1
 
 //
-// -- Synchronous FIQ EL1t Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous FIQ EL1 Exception Handler Entry Point using the thread stack (not used)
+//    -----------------------------------------------------------------------------------
     .align      7
 vectorFiqEL1t:                      // -- Offset 0x100
     stp     x0, x1, [sp,#-16]!
@@ -86,8 +83,8 @@ ent2:
     .quad   _ent2
 
 //
-// -- Synchronous SError EL1t Exception Handler Entry Point
-//    -----------------------------------------------------
+// -- Synchronous SError EL1 Exception Handler Entry Point using the thread stack (not used)
+//    --------------------------------------------------------------------------------------
     .align      7
 vectorSErrorEL1t:                   // -- Offset 0x180
     stp     x0, x1, [sp,#-16]!
@@ -100,22 +97,22 @@ ent3:
     .quad   _ent3
 
 //
-// -- Synchronous EL1h Exception Handler Entry Point
-//    ----------------------------------------------
+// -- Synchronous EL1 Exception Handler Entry Point using the handler stack
+//    ---------------------------------------------------------------------
     .align      7
 vectorSyncEL1h:                     // -- Offset 0x200
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Reschedule          // -- x1 exception state structure, x2 exception target
-    b       HandlerMoreSvc          // -- get out of this table as quick as possible
+    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
+    b       HandlerMore             // -- get out of this table as quick as possible
 ent4:
     .quad   _ent4
 
 //
-// -- Synchronous IRQ EL1h Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous IRQ EL1 Exception Handler Entry Point using the handler stack
+//    -------------------------------------------------------------------------
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
     stp     x0, x1, [sp,#-16]!
@@ -126,8 +123,8 @@ ent5:
     .quad   _ent5
 
 //
-// -- Synchronous FIQ EL1h Exception Handler Entry Point
-//    --------------------------------------------------
+// -- Synchronous FIQ EL1 Exception Handler Entry Point using the handler stack
+//    -------------------------------------------------------------------------
     .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
     stp     x0, x1, [sp,#-16]!
@@ -138,8 +135,8 @@ ent6:
     .quad   _ent6
 
 //
-// -- Synchronous SError EL1h Exception Handler Entry Point
-//    -----------------------------------------------------
+// -- Synchronous SError EL1 Exception Handler Entry Point using the handler stack
+//    ----------------------------------------------------------------------------
     .align      7
 vectorSErrorEL1h:                   // -- Offset 0x380
     stp     x0, x1, [sp,#-16]!
@@ -152,22 +149,20 @@ ent7:
     .quad   _ent7
 
 //
-// -- Synchronous EL0 Exception Handler Entry Point
-//    ---------------------------------------------
+// -- Synchronous EL0 Exception Handler Entry Point as a normal `svc` request from EL0
+//    --------------------------------------------------------------------------------
     .align      7
 vectorSyncEL0:                      // -- Offset 0x400
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, ent8                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, SvcHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreSvc          // -- get out of this table as quick as possible
 ent8:
     .quad   _ent8
 
 //
-// -- Synchronous IRQ EL0 Exception Handler Entry Point
-//    -------------------------------------------------
+// -- Synchronous IRQ EL0 Exception Handler Entry Point (not used)
+//    ------------------------------------------------------------
     .align      7
 vectorIrqEL0:                       // -- Offset 0x480
     stp     x0, x1, [sp,#-16]!
@@ -180,8 +175,8 @@ ent9:
     .quad   _ent9
 
 //
-// -- Synchronous FIQ EL0 Exception Handler Entry Point
-//    -------------------------------------------------
+// -- Synchronous FIQ EL0 Exception Handler Entry Point (not used)
+//    ------------------------------------------------------------
     .align      7
 vectorFiqEL0:                       // -- Offset 0x500
     stp     x0, x1, [sp,#-16]!
@@ -194,8 +189,8 @@ entA:
     .quad   _entA
 
 //
-// -- Synchronous SError EL0 Exception Handler Entry Point
-//    ----------------------------------------------------
+// -- Synchronous SError EL0 Exception Handler Entry Point (not used)
+//    ---------------------------------------------------------------
     .align      7
 vectorSErrorEL0:                    // -- Offset 0x580
     stp     x0, x1, [sp,#-16]!
@@ -269,7 +264,10 @@ entF:
 // -- This point takes the common parts of the exception handler and restors when we will be able to
 //    ----------------------------------------------------------------------------------------------
 HandlerMore:
+    mov     x1,X0                           // save the error message
+
     mrs     x0, tpidr_el1                   // this is the address of the per-cpu structure for this core
+    str     x1, [x0, #PERCPU_PANICMSG]      // save the panic msg to the structure
     ldr     x3, [x0, #PERCPU_IRQSTACK]      // get the stack we will use for the IRQ
 
     ldr     x0, [x0, #PERCPU_CURTHREAD]     // get the current thread pcb address
@@ -334,6 +332,7 @@ HandlerMore:
     str     x29, [x0, #AARCH64_X29]         // store x29 in the structure properly
     str     x30, [x0, #AARCH64_X30]         // store x30 in the structure properly
 
+    ldr     x0, [x0, #AARCH64_X0]           // Go get the error message string
     blr     x2                              // jump to the handler
     b       Halt
 
@@ -438,12 +437,17 @@ HandlerMorePcb:
     blr     x2                              // jump to the handler
     bl      Reschedule                      // always try to reschedule (x0 is assumed overwritten)
 
+    // -- fall through
+
+
+RestoreTask:
     //
-    // -- Getting back here, we need to assume a few things:
+    // -- All interrupts and other processes which will restore a task will end up here.  This is
+    //    the standard procedure for returning to a new process.
     //    * x0-x3 were clobbered (actually guaranteed)
     //    * the curThread may have been overwritten as a task swap
     //    * sp will need to be updated
-    //    --------------------------------------------------------
+    //    ---------------------------------------------------------------------------------------
 
     mrs     x0, tpidr_el1                   // the address of the per-cpu structure
     ldr     x0, [x0, #PERCPU_CURTHREAD]     // get the current thread pcb address
@@ -477,7 +481,7 @@ HandlerMorePcb:
     ldr     x4, [x0, #AARCH64_X4]           // load x4 from the structure properly
 
     ldr     x1, [x0, #AARCH64_TTBR0EL1]     // load ttbr0_el1 from the struture
-    msr     ttbr0_el1, x1                   // restore the mmu mapping
+//    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
     msr     spsr_el1, x1                    // restore the mmu mapping
@@ -509,7 +513,6 @@ HandlerMorePcb:
     ldr     x1, [x0, #AARCH64_X3]           // load x3 from the struture
     str     x1, [sp, #X3_LOC]               // and put it back on the stack
 
-
     ldp     x2, x3, [sp], #16               // restore x2 & x3
     ldp     x0, x1, [sp], #16               // restore x0 & x1
 
@@ -527,7 +530,7 @@ _ent2:
 _ent3:
     .asciz     "SError EL1t Exception"
 _ent4:
-    .asciz     "Synchronous EL1h Exception"
+    .asciz     "Synchronous EL1 Exception without EL change"
 _ent5:
     .asciz     "Synchronous IRQ EL1h Exception"
 _ent6:
