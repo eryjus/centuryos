@@ -55,22 +55,24 @@ void SpinlockLock(struct Spinlock_t *lock)
 
     exp = 0;
     des = 1;
-    lock->daif = DisableIRQ();
+    uint64_t daif;
+    daif = DisableIRQ();
     MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
     MemoryBarrier();
 
     while (!res) {
-        RestoreIRQ(lock->daif);
+        RestoreIRQ(daif);
         exp = 0;
         des = 1;
         MemoryBarrier();
-        lock->daif = DisableIRQ();
+        daif = DisableIRQ();
         res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
         MemoryBarrier();
     }
 
     lock->core = GetCpuCore();
+    lock->daif = daif;
     MemoryBarrier();
 }
 
@@ -90,17 +92,19 @@ bool SpinlockTry(struct Spinlock_t *lock)
 
     exp = 0;
     des = 1;
-    lock->daif = DisableIRQ();
+    uint64_t daif;
+    daif = DisableIRQ();
     MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
     MemoryBarrier();
 
     if (!res) {
-        RestoreIRQ(lock->daif);
+        RestoreIRQ(daif);
         return false;
     }
 
     lock->core = GetCpuCore();
+    lock->daif = daif;
     MemoryBarrier();
 
     return true;
