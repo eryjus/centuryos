@@ -22,7 +22,7 @@
 #include <stdbool.h>
 
 
-#define DEBUG_HEAP 0
+#define DEBUG_HEAP 1
 
 
 #include "types.h"

@@ -123,6 +123,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
     kprintf("Enabling OS\n");
+    kprintf("   The size of ProcessControlBlock is %d bytes\n", sizeof(struct ProcessControlBlock_t));
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryBarrier();
@@ -235,12 +236,12 @@ void Init(void)
 //    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-//    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-//    ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-//    ReadyProcess(CreateProcess("PrintI", PrintI, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
-//    ReadyProcess(CreateProcess("PrintJ", PrintJ, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
+    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+    ReadyProcess(CreateProcess("PrintH", PrintH, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+    ReadyProcess(CreateProcess("PrintI", PrintI, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED));
+    ReadyProcess(CreateProcess("PrintJ", PrintJ, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintK", PrintK, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW));

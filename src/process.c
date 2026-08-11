@@ -336,8 +336,6 @@ void DumpReadyQueue(void)
 //---------------------------------------------------------------------------------------------
 void Reschedule(void)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-
     MemoryBarrier();
 
     if (unlikely(!scheduleEnable)) return;
@@ -366,7 +364,6 @@ void Reschedule(void)
             break;
 
         case PROCESS_STATE_STARTING:
-            UartPutC_NoLock('*');
             SavePanicEl1("Running process is noted as STARTING\n");
 
         default:

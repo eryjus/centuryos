@@ -1046,3 +1046,25 @@ void HeapValidatePtr(const char *from)
 
 #endif
 
+
+
+//
+// -- Dump the heap information
+//    -------------------------
+void DumpHeapInfo(void)
+{
+    kprintf("Critical Heap Information:\n");
+    kprintf("  Heap Start Location: %p\n", kHeap->strAddr);
+    kprintf("  Current Heap Size..: %p\n", kHeap->endAddr - kHeap->strAddr);
+    kprintf("  Heap End Location..: %p\n", kHeap->endAddr);
+    kprintf("  Heap Max Size......: %p\n", kHeap->maxAddr - kHeap->strAddr);
+
+    for (int i = 0; i < ORDERED_LIST_STATIC; i ++) {
+        if (fixedList[i].block && fixedList[i].block->_magicUnion.isHole == 1) {
+            kprintf("    Hole %d at %p is 0x%x bytes\n", i, fixedList[i].block, fixedList[i].block->size);
+        }
+    }
+}
+
+
+

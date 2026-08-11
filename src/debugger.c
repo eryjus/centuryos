@@ -464,6 +464,7 @@ void DebugHeap(void)
 
         if (MATCH("help")) {
             kprintf("Query the status of the kernel heap\n");
+            kprintf("   info\n");
             kprintf("   stat\n");
 
             continue;
@@ -472,6 +473,11 @@ void DebugHeap(void)
         if (MATCH("stat")) {
             kprintf("Check the health of the Heap (no response is clean)\n");
             HeapCheckHealth();
+            return;
+        }
+
+        if (MATCH("info")) {
+            DumpHeapInfo();
             return;
         }
     }
