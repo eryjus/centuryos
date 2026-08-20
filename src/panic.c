@@ -861,7 +861,11 @@ void Panic(void)
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
     kprintf("Error message located at %p\n", err);
     kprintf("%s\n\n", err);
-    kprintf("Exception Core %d\n\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception Core %d\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception PCB at %p:\n", cpu[GetCpuCore()].curThread);
+    kprintf("   Process name: %s\n", cpu[GetCpuCore()].curThread->name);
+    kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
+    kprintf("\n");
 
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
@@ -913,7 +917,6 @@ void Panic(void)
     kprintf("X29: %p\t", ctx->x29);
     kprintf("X30: %p\n\n", ctx->x30);
 
-#if 0
     uint64_t *sp = (uint64_t *)ReadSP();
     kprintf("Stack dump at: %p\n", sp);
 
@@ -927,19 +930,19 @@ void Panic(void)
 
     for (int i = 0; i < 20; i ++) {
         kprintf(" [%3d] (%p): %p\n", i, &(esp[i]), esp[i]);
-        if (((uint64_t)(&(esp[i])) & 0xffff) == 0xfff0) break;
+        if (((uint64_t)(&(esp[i])) & 0xfff) == 0xff0) break;
     }
+    kprintf("\n");
 
     // Basic stack trace
     uint64_t fp = ctx->x29;
-    kprintf("Stack Trace:\n");
+    kprintf("Stack Trace for %p\n", fp);
     while (fp) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);
         fp = *(uint64_t *)fp; // Next frame
     }
     kprintf("\n");
-#endif
 
     extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
     extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;

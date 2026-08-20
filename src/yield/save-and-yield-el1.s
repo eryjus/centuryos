@@ -14,10 +14,10 @@
 
 
 
-    .section .text
-    .global SaveYieldEl1
-    .type SaveYieldEl1, %function
-    .include "asm.inc"
+    .section    .text
+    .global     SaveYieldEl1
+    .type       SaveYieldEl1, %function
+    .include    "asm.inc"
 
 
 
@@ -25,6 +25,9 @@
 // -- Save state and yield from EL1
 //    -----------------------------
 SaveYieldEl1:
+//    stp     x29, x30, [sp,#-16]!
+    msr     daifset, #2                     // mask IRQ interrupts
+
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
 
@@ -32,6 +35,12 @@ SaveYieldEl1:
 
     ldr     x0, [x0, #PERCPU_CURTHREAD]     // get the current thread pcb address
                                             //    this address is also the start of the aarch64 context structure
+
+//    mrs     x1, daif                        // get the current daif flags
+//    and     x1, x1, #2                      // filter out the IRQ flag
+//    str     x1, [x0, #PCB_DAIF]             // save the flags
+
+//    msr     daifset, #2                     // mask IRQ interrupts
 
     ldr     x1, [sp, #X0_LOC]               // get the saved x0 register
     str     x1, [x0, #AARCH64_X0]           // and store it in the structure properly
@@ -51,8 +60,11 @@ SaveYieldEl1:
     mrs     x1, sp_el0                      // get the sp for EL0
     str     x1, [x0, #AARCH64_SPEL0]        // save it into the structure
 
-    adr     x1, RestoreTask_El1             // get the exception link register
-    str     x1, [x0, #AARCH64_ELREL1]       // save it into the struture
+//    adr     x1, RestoreTask_El1             // get the exception link register
+//    adr     x1, RestoreTask                 // get the exception link register
+//    str     x1, [x0, #AARCH64_ELREL1]       // save it into the struture
+
+    str     x30, [x0, #AARCH64_ELREL1]      // save it into the struture
 
     mrs     x1, spsr_el1                    // get the status register
     str     x1, [x0, #AARCH64_SPSREL1]      // save it into the struture
@@ -94,6 +106,6 @@ SaveYieldEl1:
 
 
 RestoreTask_El1:
-    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
+//    ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret
 

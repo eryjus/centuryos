@@ -68,7 +68,6 @@ void IrqHandler(void)
 //    -------------------------------------------------------------------------------------------
 void FiqHandler(void)
 {
-    DisableInterrupts();
     IpiAck(GetCpuCore());
     Halt();
 }

@@ -405,17 +405,44 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     static uint32_t nextPid = 0;
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
+    kprintf("The address of the new PCB for %s is %p\n", name, rv);
+    kprintf("   The entry point is %p\n", entry);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
 
-    rv->context.x0  = rv->context.x1  = rv->context.x2  = rv->context.x3  = 0;
-    rv->context.x4  = rv->context.x5  = rv->context.x6  = rv->context.x7  = 0;
-    rv->context.x8  = rv->context.x9  = rv->context.x10 = rv->context.x11 = 0;
-    rv->context.x12 = rv->context.x13 = rv->context.x14 = rv->context.x15 = 0;
-    rv->context.x16 = rv->context.x17 = rv->context.x18 = rv->context.x19 = 0;
-    rv->context.x20 = rv->context.x21 = rv->context.x22 = rv->context.x23 = 0;
-    rv->context.x24 = rv->context.x25 = rv->context.x26 = rv->context.x27 = 0;
-    rv->context.x28 = rv->context.x29 = rv->context.x30 = 0;
+    strcpy(rv->name, name);     // if overflows by a little, it can be covered up below
+
+    rv->context.x0  = 0x0000000000000000;
+    rv->context.x1  = 0x1111111111111111;
+    rv->context.x2  = 0x2222222222222222;
+    rv->context.x3  = 0x3333333333333333;
+    rv->context.x4  = 0x4444444444444444;
+    rv->context.x5  = 0x5555555555555555;
+    rv->context.x6  = 0x6666666666666666;
+    rv->context.x7  = 0x7777777777777777;
+    rv->context.x8  = 0x8888888888888888;
+    rv->context.x9  = 0x9999999999999999;
+    rv->context.x10 = 0xaaaaaaaaaaaaaaaa;
+    rv->context.x11 = 0xbbbbbbbbbbbbbbbb;
+    rv->context.x12 = 0xcccccccccccccccc;
+    rv->context.x13 = 0xdddddddddddddddd;
+    rv->context.x14 = 0xeeeeeeeeeeeeeeee;
+    rv->context.x15 = 0xffffffffffffffff;
+    rv->context.x16 = 0x0101010101010101;
+    rv->context.x17 = 0x2323232323232323;
+    rv->context.x18 = 0x4545454545454545;
+    rv->context.x19 = 0x6767676767676767;
+    rv->context.x20 = 0x8989898989898989;
+    rv->context.x21 = 0xabababababababab;
+    rv->context.x22 = 0xcdcdcdcdcdcdcdcd;
+    rv->context.x23 = 0xefefefefefefefef;
+    rv->context.x24 = 0x1212121212121212;
+    rv->context.x25 = 0x3434343434343434;
+    rv->context.x26 = 0x5656565656565656;
+    rv->context.x27 = 0x7878787878787878;
+    rv->context.x28 = 0x9a9a9a9a9a9a9a9a;
+    rv->context.x29 = 0xbcbcbcbcbcbcbcbc;
+    rv->context.x30 = 0xdededededededede;
 
     rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
     rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
@@ -433,7 +460,6 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.next = rv->waitNode.prev = &(rv->waitNode);
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
-    strcpy(rv->name, name);
 
     // -- add this process to the to the global table
     SpinlockLock(&schedulerLock);
@@ -443,6 +469,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
             goto exit;
         }
     }
+
+    HeapFree(rv);
+    return NULL;
 
 exit:
     MemoryBarrier();
@@ -484,6 +513,8 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //    ----------------------------
 void BlockProcess(ProcessState_t state)
 {
+    extern void UartPutC_NoLock(unsigned char c);
+
     if (!(state == PROCESS_STATE_READY || state == PROCESS_STATE_RUNNING || state == PROCESS_STATE_STARTING)) {
         return;
     }
@@ -504,7 +535,10 @@ void BlockProcess(ProcessState_t state)
     MemoryBarrier();
 
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
+
+    UartPutC_NoLock('Z');
     SaveYieldEl1();
+    UartPutC_NoLock('Z');
     RestoreIRQ(CurrentProcess()->daif);
 }
 

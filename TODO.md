@@ -267,6 +267,7 @@ There are several things which are not right yet.  These may or may not be trigg
 10. Need to optimize the exception entry code (once everything else is working)
 ~~11. Idle processes are crossing cores!~~
 12. The debugger is not always getting CPU
-13. Problems with more than 17 processes?  Process #18 of 20 will cause a fault rather consistently.  Expanding the heap appears to work for only 1 additional allocation.
+~~13. Problems with more than 17 processes?  Process #18 of 20 will cause a fault rather consistently.  Expanding the heap appears to work for only 1 additional allocation.~~
+14. A is not being held properly (it remains on the ready queue)
 
 

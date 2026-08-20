@@ -57,6 +57,7 @@ void dummy(void) {
     //    ----------------------------------------------------------
     asm volatile(".equ PCB_CONTEXT, %0" :: "i" (offsetof(struct ProcessControlBlock_t, context)));
     asm volatile(".equ PCB_KERNEL_STACK, %0" :: "i"(offsetof(struct ProcessControlBlock_t, kernelStackBase)));
+    asm volatile(",equ PCB_DAIF, %0" :: "i"(offsetof(struct ProcessControlBlock_t, daif)));
 
 
     //
