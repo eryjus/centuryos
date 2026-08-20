@@ -77,7 +77,7 @@ vectorFiqEL1t:                      // -- Offset 0x100
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent2                // -- x0 will be used for the exception description
     ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
+    adr     x2, Halt                // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
 ent2:
     .quad   _ent2
@@ -127,6 +127,7 @@ ent5:
 //    -------------------------------------------------------------------------
     .align      7
 vectorFiqEL1h:                      // -- Offset 0x300
+    msr     daifset, #0xf           // -- stop all other interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
@@ -333,7 +334,7 @@ HandlerMore:
     str     x30, [x0, #AARCH64_X30]         // store x30 in the structure properly
 
     ldr     x0, [x0, #AARCH64_X0]           // Go get the error message string
-    blr     x2                              // jump to the handler
+    br      x2                              // jump to the handler
     b       Halt
 
 

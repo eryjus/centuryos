@@ -495,9 +495,11 @@ size_t HeapExpand(void)
     ftr->_magicUnion.magicHole = hdr->_magicUnion.magicHole = HEAP_MAGIC;
     ftr->_magicUnion.isHole = hdr->_magicUnion.isHole = true;
     ftr->hdr = hdr;
-    hdr->entry = HeapNewListEntry(hdr, 1);
+    hdr->entry = HeapNewListEntry(hdr, true);
 
     HeapMergeLeft(hdr);
+
+    HeapCheckHealth();
 
     return rv;
 }
