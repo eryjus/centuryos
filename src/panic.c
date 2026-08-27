@@ -839,24 +839,32 @@ void Panic(void)
 {
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
+    DisableInterrupts();
     SpinlockLock(&panicLock);
 
     scheduleEnable = false;
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
     if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
     if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
     if (GetCpuCore() != 2 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
     if (GetCpuCore() != 3 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
 
+    DataSynchronizationBarrier();           // make sure the mailbox writes are visible
+
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
-            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) { }
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) {
+        DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
+    }
 
 
     // -- force unlock the uart so we can output to it
     const char *err = cpu[GetCpuCore()].panicMsg;
-    spinlockUart0->lock = 0;
+    spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
+
 
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
     kprintf("Error message located at %p\n", err);
@@ -915,28 +923,34 @@ void Panic(void)
     kprintf("X27: %p\n", ctx->x27);
     kprintf("X28: %p\t", ctx->x28);
     kprintf("X29: %p\t", ctx->x29);
-    kprintf("X30: %p\n\n", ctx->x30);
+    kprintf("X30: %p\t", ctx->x30);
+    kprintf(" SP: %p\n\n", ctx->sp_el1);
 
     uint64_t *sp = (uint64_t *)ReadSP();
-    kprintf("Stack dump at: %p\n", sp);
+    int cnt = 0;
+    kprintf("Currnet stack dump at: %p\n", sp);
 
     for (int i = 0; i < 20; i ++) {
         kprintf(" [%3d] (%p): %p\n", i, &(sp[i]), sp[i]);
         if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
     }
 
     uint64_t *esp = (uint64_t *)CurrentProcess()->context.sp_el1;
-    kprintf("\nStack dump at: %p\n", esp);
+    kprintf("\nSaved stack dump at: %p\n", esp);
 
+    cnt = 0;
     for (int i = 0; i < 20; i ++) {
         kprintf(" [%3d] (%p): %p\n", i, &(esp[i]), esp[i]);
         if (((uint64_t)(&(esp[i])) & 0xfff) == 0xff0) break;
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
     }
     kprintf("\n");
 
     // Basic stack trace
     uint64_t fp = ctx->x29;
-    kprintf("Stack Trace for %p\n", fp);
+    kprintf("Stack Traceback for %p\n", fp);
     while (fp) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);

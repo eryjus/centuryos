@@ -23,6 +23,8 @@
 //    -------------------------------------------------------------------------------
 void IrqHandler(void)
 {
+    extern void UartPutC_NoLock(unsigned char);
+
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
@@ -35,6 +37,7 @@ void IrqHandler(void)
         cpu[core].curThread->timeSlice --;
 
         if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
+            UartPutC_NoLock(core + '0');
             cpu[core].needResched = true;
         }
 

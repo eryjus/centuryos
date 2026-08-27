@@ -247,7 +247,7 @@ BSS   : 0xffffff8000093000-0xffffff800009c000
 
 ---
 
-OK, I think I understand the problem here.  It is going to boil down to stacks and stack utilization.  Currently, the stacks are allocated at the per-core level.  However, that critical assumption is that only 1 process can enter the supervisor (syscall) at a time on a single core.  I have nothing which protects this, and I end up with a race consition.
+OK, I think I understand the problem here.  It is going to boil down to stacks and stack utilization.  Currently, the stacks are allocated at the per-core level.  However, that critical assumption is that only 1 process can enter the supervisor (syscall) at a time on a single core.  I have nothing which protects this, and I end up with a race condition.
 
 I could do one of 2 things to solve this:
 1. I could put in a per-core service call spinlock and check that before the `svc` instruction (for this to work, a process needs to be locked to a core).
@@ -256,18 +256,19 @@ I could do one of 2 things to solve this:
 
 There are several things which are not right yet.  These may or may not be triggered by interacting with the debugger.
 ~~1. the stack trace is not accurate~~
-2. the register save/restore is not correct somewhere (x30 turns bad)
-3. yield is not doing a yield
-4. blocking a process might not be working as expected, but might be accurate after fixing the above
-5. there is a deadlock with only 'N' running
-6. `Panic()` appears to be creating some fault
+~~2. the register save/restore is not correct somewhere (x30 turns bad)~~
+~~3. yield is not doing a yield~~
+~~4. blocking a process might not be working as expected, but might be accurate after fixing the above~~
+~~5. there is a deadlock with only 'N' running~~
+~~6. `Panic()` appears to be creating some fault~~
 ~~7. Need a called version of `Panic()` from EL1 (like `Yield()`)~~
-8. `Panic()` needs to use FIQ, not IRQ
+~~8. `Panic()` needs to use FIQ, not IRQ~~
 ~~9. `Panic()` has no description~~
 10. Need to optimize the exception entry code (once everything else is working)
 ~~11. Idle processes are crossing cores!~~
 12. The debugger is not always getting CPU
 ~~13. Problems with more than 17 processes?  Process #18 of 20 will cause a fault rather consistently.  Expanding the heap appears to work for only 1 additional allocation.~~
-14. A is not being held properly (it remains on the ready queue)
-
+~~14. 'A' is not being held properly (it remains on the ready queue)~~
+~~15. Something is still faulting -- maybe change to the SVC stack on voluntary yield?~~
+~~16. After blocking a process, it may get CPU again~~
 

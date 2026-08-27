@@ -162,8 +162,8 @@ enum
 //    -------------------
 extern uint64_t MMIO_BASE;
 void MmioInit(int raspi);
-inline void MmioWrite32(addr64_t reg, uint32_t data) { *(volatile uint32_t*)(MMIO_BASE + reg) = data; }
-inline uint32_t MmioRead32(addr64_t reg) { return *(volatile uint32_t*)(MMIO_BASE + reg); }
+inline void MmioWrite32(addr64_t reg, uint32_t data) { *(volatile uint32_t*)(MMIO_BASE + reg) = data; DataSynchronizationBarrier(); }
+inline uint32_t MmioRead32(addr64_t reg) { DataSynchronizationBarrier(); return *(volatile uint32_t*)(MMIO_BASE + reg); }
 
 
 

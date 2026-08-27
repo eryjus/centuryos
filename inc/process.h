@@ -15,34 +15,34 @@
 
 
 
-//
-// -- a forward declaration is needed for this structure.
-//    ---------------------------------------------------
+//-----------------------------------------------------
+//  a forward declaration is needed for this structure.
+//-----------------------------------------------------
 struct ProcessControlBlock_t;
 
 
 
-//
-//! -- The maximum number of processes.
-//!    Current the number is quite low.  However with the size of the @ref ProcessControlBlock_t structure
-//!    being 1024 bytes, the array (2 4K pages) can hold pointers to 1024 processes.  However, we are limiting this
-//!    down to 64 for now.
-//     ------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------
+//! The maximum number of processes.
+//! Current the number is quite low.  However with the size of the @ref ProcessControlBlock_t structure
+//! being 1024 bytes, the array (2 4K pages) can hold pointers to 1024 processes.  However, we are limiting this
+//! down to 64 for now.
+//--------------------------------------------------------------------------------------------------------------
 #define MAX_PROCESSES   64
 
 
 
-//
-//! -- The location of the proc table in virtual memory.
-//!    This is the location in virtual memory for the PCB table.
-//     ---------------------------------------------------------
+//------------------------------------------------------------------------------------------------------------
+//! The location of the proc table in virtual memory.
+//! This is the location in virtual memory for the PCB table.  This address gets mapped in @ref ProcessInit().
+//------------------------------------------------------------------------------------------------------------
 #define PCB_TABLE       0xffffffc000600000
 
 
 
-//
-//! -- This is the list of states that a process might be in.
-//     ------------------------------------------------------
+//--------------------------------------------------------
+//! This is the list of states that a process might be in.
+//--------------------------------------------------------
 typedef enum {
     PROCESS_STATE_TERMINATED,           //!< properly terminated and ready for use
     PROCESS_STATE_READY,                //!< ready for execution by the scheduler
@@ -54,9 +54,10 @@ typedef enum {
 } ProcessState_t;
 
 
-//
-//! -- This is the list of priviledges under which a process can run.
-//     --------------------------------------------------------------
+//----------------------------------------------------------------
+//! This is the list of priviledges under which a process can run.
+//! More on this at a later time.
+//----------------------------------------------------------------
 typedef enum {
     PROCESS_TYPE_USER,                  //!< a user process (EL0)
     PROCESS_TYPE_KERNEL,                //!< a kernel process (EL1)
@@ -64,11 +65,12 @@ typedef enum {
 
 
 
-//
-//! -- This is the priorities for processes.
-//!    Process priorities pull double dyty.  They set the priority but also provide the
-//!    quantum allocation to the scheduler.
-//     --------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------
+//! This is the priorities for processes.
+//! Process priorities pull double dUty.  They set the priority but also provide the
+//! quantum allocation to the scheduler.  The higher the priority the longer the CPU
+//! quantum provided.
+//----------------------------------------------------------------------------------
 typedef enum {
     PROCESS_PTY_OS = 5,             //!< reserved for OS processes and drivers
     PROCESS_PTY_HIGH = 3,           //!< reserved for high priority processes like UI
@@ -79,9 +81,11 @@ typedef enum {
 
 
 
-//
-//! -- This structure holds the AArch64 state information.
-//     ---------------------------------------------------
+//-----------------------------------------------------
+//! This structure holds the AArch64 state information.
+//! This is the compelte context saved during a task swap.  The sequence here is critical, and must be restored via @ref RestoreTask.
+//! @context    Only accessible when interrupts are disabled.
+//-----------------------------------------------------
 typedef struct AArch64Context_t {
     addr64_t x0;                        //!< x0 register saved value
     addr64_t x1;                        //!< x1 register saved value
@@ -126,28 +130,30 @@ typedef struct AArch64Context_t {
 
 
 
-//
-//! -- Wait queue link for blocked processes.
-//!    This doubly linked list is used as a ring to hold a list of proesses.  The actual start of the list
-//!    is one of these structures where @ref pcb points to `NULL`.  @ref prev and @ref next always point
-//!    to something valid, which in the case of an empty list, the list struvture itself.
+//-----------------------------------------------------------------------------------------------------
+//! Wait queue link for process queues.
+//! This doubly linked list is used as a ring to hold a list of proesses.  The actual start of the list
+//! is one of these structures where @ref pcb points to `NULL`.  @ref prev and @ref next always point
+//! to something valid, which in the case of an empty list, the list structure itself.
 //!
-//!    This is a critical data structure which can be updated at any time by any core.  Any read of the
-//!    @ref prev or @ref next member needs to be prefaces with a call to @ref MemoryBarrier() and any
-//!    update to @ref prev or @ref next needs to be followed by a call to @ref MemoryBarrier().
-//     ---------------------------------------------------------------------------------------------------
+//! This is a critical data structure which can be updated at any time by any core.  Any read of the
+//! @ref prev or @ref next member needs to be prefaces with a call to @ref MemoryVisibilityBarrier() and any
+//! update to @ref prev or @ref next needs to be followed by a call to @ref MemoryVisibilityBarrier().
+//! @spinlock   @ref schedulerLock
+//-----------------------------------------------------------------------------------------------------
 typedef struct WaitQueueNode_t {
     struct ProcessControlBlock_t *pcb;          //!< Pointer to the PCB
-    volatile struct WaitQueueNode_t *next;      //!< Next node in the wait queue; be sure to call @ref MemoryBarrier()
-    volatile struct WaitQueueNode_t *prev;      //!< Previous node (for doubly-linked list); be sure to call @ref MemoryBarrier()
+    volatile struct WaitQueueNode_t *next;      //!< Next node in the wait queue; be sure to call @ref MemoryVisibilityBarrier()
+    volatile struct WaitQueueNode_t *prev;      //!< Previous node (for doubly-linked list); be sure to call @ref MemoryVisibilityBarrier()
 } WaitQueueNode_t;
 
 
 
-//
-//! -- This is a process control block.
-//!    Each process in the system is abstracted as a instance of this structure.
-//     -------------------------------------------------------------------------
+//---------------------------------------------------------------------------
+//! This is a process control block.
+//! Each process in the system is abstracted as a instance of this structure.
+//! @spinlock       @ref schedulerLock
+//---------------------------------------------------------------------------
 typedef struct ProcessControlBlock_t {
     AArch64Context_t context;           //!< CPU state for preemption
     uint32_t pid;                       //!< Process ID
@@ -169,18 +175,20 @@ typedef struct ProcessControlBlock_t {
 
 
 
-//
-// -- Global Scheduler Enable
-//     ----------------------
+//-------------------------
+//  Global Scheduler Enable
+//-------------------------
 extern volatile bool scheduleEnable;
 
 
 
-//
-// -- Some helper functions for processes
-//    -----------------------------------
+//-------------------------------------------------------------------------------------------------------------
+//! Retrieve the pointer to the current processes @ref ProcessControlBlock_t struture.
+//! While controlling race conditions, retrieve the pointer to the current @ref ProcessControlBlock_t struture.
+//! @return     pointer to the current @ref ProcessControlBlock_t
+//-------------------------------------------------------------------------------------------------------------
 inline ProcessControlBlock_t *CurrentProcess(void) {
-    // -- disable interrupts to eliminate the race condition
+    // disable interrupts to eliminate the race condition
     uint64_t daif = DisableIRQ();
     ProcessControlBlock_t *rv = cpu[GetCpuCore()].curThread;
     RestoreIRQ(daif);
@@ -188,9 +196,9 @@ inline ProcessControlBlock_t *CurrentProcess(void) {
 }
 
 
-//
-// -- Functions for handling processes
-//    --------------------------------
+//--------------------------------------
+//  API Functions for handling processes
+//--------------------------------------
 void ProcessInit(void);
 void DumpProcTable(void);
 void DumpReadyQueue(void);

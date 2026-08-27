@@ -319,6 +319,7 @@ StartAllCores:
     sev
 
     str     x2, [x1, 0x18]              // set the start address at 0xf0
+    dmb     sy
     sev                                 // -- wake up the cores
 
     // -- then check the mailboxes to see if we can wake up the cores

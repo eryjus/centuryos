@@ -19,14 +19,21 @@
 // -- Memory Barrier instructions
 //    ---------------------------
 inline void DMB_ISH(void) { __asm__ volatile("dmb ish" ::: "memory"); }
+inline void DMB_SY(void) { __asm__ volatile("dmb sy" ::: "memory"); }
 inline void DSB_ISH(void) { __asm__ volatile("dsb ish" ::: "memory"); }
 inline void DSB_ISHST(void) { __asm__ volatile("dsb ishst" ::: "memory"); }
 inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 inline void ISB(void) { __asm__ volatile("isb" ::: "memory"); }
-inline void SEV(void) { __asm__ volatile("sev" ::: "memory"); }
+inline void SEV(void) { __asm__ volatile("dmb sy\n sev" ::: "memory"); }
 inline void TLBI_ALLE1(void) { __asm__ volatile("tlbi alle1" ::: "memory"); }
 inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a) : "memory"); }
 inline void TLBI_VMALLE1IS(void) { __asm__ volatile("tlbi    vmalle1is" ::: "memory"); }
+inline void WFE(void) { __asm__ volatile("dmb sy\n wfe" ::: "memory"); }
+
+
+inline void MemoryVisibilityBarrier(void) { DMB_SY(); }
+inline void DataSynchronizationBarrier(void) { DSB_SY(); }
+inline void InstructionSynchronizationBarrier(void) { ISB(); }
 
 
 
@@ -102,8 +109,8 @@ inline void RestoreIRQ(uint64_t v) { v &= 2; __asm__ volatile ("msr daif, %0" ::
 inline uint64_t DisableFIQ(void) { uint64_t rv; __asm__ volatile ("mrs %0, daif\n msr daifset, #1" : "=r"(rv) :: "memory"); return rv & 1; }
 inline void RestoreFIQ(uint64_t v) { v &= 1; __asm__ volatile ("msr daif, %0" :: "r"(v) : "memory"); }
 
-inline void DisableInterrupts(void) { __asm__ volatile ("msr daifset, #3" ::: "memory"); }
-inline void EnableInterrupts(void) { __asm__ volatile ("msr daifclr, #3" ::: "memory"); }
+inline void DisableInterrupts(void) { __asm__ volatile ("msr daifset, #0xf" ::: "memory"); }
+inline void EnableInterrupts(void) { __asm__ volatile ("msr daifclr, #0xf" ::: "memory"); }
 
 
 
