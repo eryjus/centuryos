@@ -22,7 +22,7 @@
 #include <stdbool.h>
 
 
-#define DEBUG_HEAP 1
+#define DEBUG_HEAP 0
 
 
 #include "types.h"
@@ -61,7 +61,6 @@ inline void AtomicStoreBool(volatile bool *var, bool value) { __atomic_store_n(v
 inline bool AtomicLoadBool(volatile bool *var) { return __atomic_load_n(var, __ATOMIC_ACQUIRE); }
 inline void AtomicFenceAcquire(void) { __atomic_thread_fence(__ATOMIC_ACQUIRE); }
 inline void AtomicFenceRelease(void) { __atomic_thread_fence(__ATOMIC_RELEASE); }
-inline void MemoryBarrier(void) { DMB_ISH(); DSB_ISH(); ISB(); }
 
 
 

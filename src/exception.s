@@ -485,13 +485,13 @@ RestoreTask:
 //    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
-    msr     spsr_el1, x1                    // restore the mmu mapping
+    msr     spsr_el1, x1                    // status register
 
     ldr     x1, [x0, #AARCH64_ELREL1]       // load elr_el1 from the struture
-    msr     elr_el1, x1                     // restore the mmu mapping
+    msr     elr_el1, x1                     // restore the return point
 
     ldr     x1, [x0, #AARCH64_SPEL0]        // load sp_el0 from the struture
-    msr     sp_el0, x1                      // restore the mmu mapping
+    msr     sp_el0, x1                      // restore the stack
 
     ldr     x1, [x0, #AARCH64_SPEL1]        // load sp_el1 from the struture
     isb                                     // create an instruction sunchronizaion barrier

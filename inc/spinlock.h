@@ -18,8 +18,8 @@
 //! -- This is the structure of a spinlock
 //!    @todo    replace the core holding the lock with the @ref ProcessControlBlock_t holding the lock
 //!    @note    This is a critical data structure which can be read/updated by any core and even concurrently.
-//!             Any write needs to be followed by a call to @ref MemoryBarrier().  Any read needs to be
-//!             preceeded by a call to @ref MemoryBarrier().
+//!             Any write needs to be followed by a call to @ref MemoryVisibilityBarrier().  Any read needs to be
+//!             preceeded by a call to @ref MemoryVisibilityBarrier().
 //     -----------------------------------------------------------------------------------------------
 typedef struct Spinlock_t {
     uint32_t lock;      //!< This is the lock itself @todo replace the type with `volatile bool`

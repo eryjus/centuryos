@@ -715,6 +715,9 @@ exit:
 //    ---------------------------------------------
 void Debugger(void)
 {
+    extern void UartPutC_NoLock(unsigned char c);
+    UartPutC_NoLock('Z');
+
     kprintf("Century-OS Integeated Debugger\n");
 
     while (true) {

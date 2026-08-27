@@ -57,23 +57,19 @@ void SpinlockLock(struct Spinlock_t *lock)
     des = 1;
     uint64_t daif;
     daif = DisableIRQ();
-    MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-    MemoryBarrier();
 
     while (!res) {
         RestoreIRQ(daif);
         exp = 0;
         des = 1;
-        MemoryBarrier();
         daif = DisableIRQ();
         res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-        MemoryBarrier();
     }
 
     lock->core = GetCpuCore();
     lock->daif = daif;
-    MemoryBarrier();
+    MemoryVisibilityBarrier();
 }
 
 
@@ -94,9 +90,7 @@ bool SpinlockTry(struct Spinlock_t *lock)
     des = 1;
     uint64_t daif;
     daif = DisableIRQ();
-    MemoryBarrier();
     res = __atomic_compare_exchange(&(lock->lock), &exp, &des, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-    MemoryBarrier();
 
     if (!res) {
         RestoreIRQ(daif);
@@ -105,7 +99,7 @@ bool SpinlockTry(struct Spinlock_t *lock)
 
     lock->core = GetCpuCore();
     lock->daif = daif;
-    MemoryBarrier();
+    MemoryVisibilityBarrier();
 
     return true;
 }
@@ -120,14 +114,12 @@ bool SpinlockTry(struct Spinlock_t *lock)
 //--------------------------------------------------------------------------------------------------------------------------
 void SpinlockUnlock(struct Spinlock_t *lock)
 {
-    MemoryBarrier();
+    MemoryVisibilityBarrier();
     uint64_t daif = lock->daif;
 
     lock->core = -1;
     lock->daif = 0;
     lock->lock = 0;
-
-    MemoryBarrier();
 
     RestoreIRQ(daif);
 }
@@ -144,14 +136,12 @@ void SpinlockUnlock(struct Spinlock_t *lock)
 //--------------------------------------------------------------------------------------------------------------------------
 uint64_t SpinlockUnlockNoRestore(struct Spinlock_t *lock)
 {
-    MemoryBarrier();
+    MemoryVisibilityBarrier();
     uint64_t daif = lock->daif;
 
     lock->core = -1;
     lock->daif = 0;
     lock->lock = 0;
-
-    MemoryBarrier();
 
     return daif;
 }
