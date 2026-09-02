@@ -96,7 +96,6 @@ void PerCoreInit(int c)
     core->fiqStack = (void *)AllocateKernelStack();
     core->svcStack = (void *)AllocateKernelStack();
     WriteTPIDR_EL1((addr64_t)core);
-
 }
 
 

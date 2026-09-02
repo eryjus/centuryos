@@ -278,6 +278,8 @@ pfn_t PmmAlloc(PmmOrder_t order)
     SpinlockUnlock(&pmm.lock);
 
     rv.pfn <<= 12;
+
+    kprintf("PMM allocated 2M Block at %p\n", rv.pfn);
     return rv;
 }
 
@@ -344,27 +346,75 @@ void PmmInit(void)
 
     // -- get the early PMM allocation location (64-bit address in physical memory)
     extern uint64_t earlyPmmLoc;
-    addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
+//    addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
+    addr64_t firstBuddyAddr = earlyPmmLoc;
     framesEnd -= 0x400000;
 
 
-
-    // -- Now for all the 2M blocks (which are the highest order), insert those into the table
-    for (volatile addr64_t buddy = firstBuddyAddr; buddy < framesEnd; buddy += (4096 << PMM_MAX_ORDER)) {
-        if (framesEnd - buddy < (4096 << PMM_MAX_ORDER)) break;
-
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(buddy));
+    //-----------------------------------------------------------------------
+    //  This section will free individual pages until we get to a 2M boundary
+    //-----------------------------------------------------------------------
+    addr64_t addr = firstBuddyAddr;
+    kprintf("PMM Init: Working to a 2M boundary\n");
+    while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
+        kprintf(".", addr);
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
-        pf->order = 9;
+        pf->order = ORD_4K;
         pf->zone = PMM_ZONE_NORMAL;
 
-        PmmFree(PhysicalToPfn(buddy), PMM_MAX_ORDER);
+        PmmFree(PhysicalToPfn(addr), ORD_4K);
+
+        addr += 4096;
     }
 
 
-    // -- finally for the lower memory, allocate all the used Page Frames and release anything left
+    //--------------------------------------------------------------------------------------
+    //  Now for all the 2M blocks (which are the highest order), insert those into the table
+    //--------------------------------------------------------------------------------------
+    kprintf("\nPMM Init: Working 2M blocks\n");
+    while (addr < framesEnd) {
+        if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
+        kprintf(".", addr);
+
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+
+        pf->flags = 0;
+        pf->next = pf->prev = NULL_PFN;
+        pf->order = ORD_2M;
+        pf->zone = PMM_ZONE_NORMAL;
+
+        PmmFree(PhysicalToPfn(addr), PMM_MAX_ORDER);
+
+        addr += (4096 << PMM_MAX_ORDER);
+    }
+
+
+    //------------------------------------------------------------------------
+    //  now, scavange the rest of the memory until we get to the end of memory
+    //------------------------------------------------------------------------
+    kprintf("\nPMM Init: Scavenging any additional pages\n");
+    while (addr < framesEnd) {
+        kprintf(".", addr);
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+
+        pf->flags = 0;
+        pf->next = pf->prev = NULL_PFN;
+        pf->order = ORD_4K;
+        pf->zone = PMM_ZONE_NORMAL;
+
+        PmmFree(PhysicalToPfn(addr), ORD_4K);
+
+        addr += 4096;
+    }
+
+
+    //-------------------------------------------------------------------------------------------
+    //  finally for the lower memory, allocate all the used Page Frames and release anything left
+    //-------------------------------------------------------------------------------------------
+    kprintf("\nPMM Init: Low memory reclaim\n");
     for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a));
 
@@ -374,11 +424,14 @@ void PmmInit(void)
         pf->zone = PMM_ZONE_NORMAL;
 
         if (a >= (earlyPmmLoc)) {
+            kprintf(".", addr);
             PmmFree(PhysicalToPfn(a), 0);
         }
     }
 
     pmm.initialized = true;
+
+    PmmPrintStat();
 }
 
 
@@ -396,24 +449,29 @@ void PmmPrintStat(void)
 
     int cleanCount[PMM_MAX_ORDER + 1];
     int dirtyCount[PMM_MAX_ORDER + 1];
+    int failedAlign[PMM_MAX_ORDER + 1];
     uint32_t memAvail = 0;
 
     SpinlockLock(&pmm.lock);
 
     for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
-        cleanCount[i] = dirtyCount[i] = 0;
+        cleanCount[i] = dirtyCount[i] = failedAlign[i] = 0;
 
         pfn_t nextClean = pmm.buddies[i];
         pfn_t nextDirty = pmm.dirties[i];
 
         while (!IsNullPfn(nextClean) || !IsNullPfn(nextDirty)) {
             if (!IsNullPfn(nextClean)) {
+                if (PfnToPhysical(nextClean) & ((4096 << i) - 1)) failedAlign[i] ++;
+
                 cleanCount[i] ++;
                 nextClean = PfnToPageFrame(nextClean)->next;
                 memAvail += (4096 << i);
             }
 
             if (!IsNullPfn(nextDirty)) {
+                if (PfnToPhysical(nextDirty) & ((4096 << i) - 1)) failedAlign[i] ++;
+
                 dirtyCount[i] ++;
                 nextDirty = PfnToPageFrame(nextDirty)->next;
                 memAvail += (4096 << i);
@@ -429,17 +487,17 @@ void PmmPrintStat(void)
 
     kprintf("Free memory: %u MB (%d%%)\n", memAvail, pct);
     kprintf("\n");
-    kprintf("   Order  | Clean | Dirty\n");
-    kprintf("-------------------------\n");
-    kprintf(" 0   (4K) | %3d   | %3d\n", cleanCount[0], dirtyCount[0]);
-    kprintf(" 1   (8K) | %3d   | %3d\n", cleanCount[1], dirtyCount[1]);
-    kprintf(" 2  (16K) | %3d   | %3d\n", cleanCount[2], dirtyCount[2]);
-    kprintf(" 3  (32K) | %3d   | %3d\n", cleanCount[3], dirtyCount[3]);
-    kprintf(" 4  (64K) | %3d   | %3d\n", cleanCount[4], dirtyCount[4]);
-    kprintf(" 5 (128K) | %3d   | %3d\n", cleanCount[5], dirtyCount[5]);
-    kprintf(" 6 (256K) | %3d   | %3d\n", cleanCount[6], dirtyCount[6]);
-    kprintf(" 7 (512K) | %3d   | %3d\n", cleanCount[7], dirtyCount[7]);
-    kprintf(" 8   (1M) | %3d   | %3d\n", cleanCount[8], dirtyCount[8]);
-    kprintf(" 9   (2M) | %3d   | %3d\n", cleanCount[9], dirtyCount[9]);
+    kprintf("   Order  | Clean | Dirty | !Align\n");
+    kprintf("----------------------------------\n");
+    kprintf(" 0   (4K) | %3d   | %3d   | %3d\n", cleanCount[0], dirtyCount[0], failedAlign[0]);
+    kprintf(" 1   (8K) | %3d   | %3d   | %3d\n", cleanCount[1], dirtyCount[1], failedAlign[1]);
+    kprintf(" 2  (16K) | %3d   | %3d   | %3d\n", cleanCount[2], dirtyCount[2], failedAlign[2]);
+    kprintf(" 3  (32K) | %3d   | %3d   | %3d\n", cleanCount[3], dirtyCount[3], failedAlign[3]);
+    kprintf(" 4  (64K) | %3d   | %3d   | %3d\n", cleanCount[4], dirtyCount[4], failedAlign[4]);
+    kprintf(" 5 (128K) | %3d   | %3d   | %3d\n", cleanCount[5], dirtyCount[5], failedAlign[5]);
+    kprintf(" 6 (256K) | %3d   | %3d   | %3d\n", cleanCount[6], dirtyCount[6], failedAlign[6]);
+    kprintf(" 7 (512K) | %3d   | %3d   | %3d\n", cleanCount[7], dirtyCount[7], failedAlign[7]);
+    kprintf(" 8   (1M) | %3d   | %3d   | %3d\n", cleanCount[8], dirtyCount[8], failedAlign[8]);
+    kprintf(" 9   (2M) | %3d   | %3d   | %3d\n", cleanCount[9], dirtyCount[9], failedAlign[9]);
 }
 

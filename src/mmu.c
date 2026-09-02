@@ -69,8 +69,13 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //    ----------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    addr &= (~0xfff);
-    loc &= (~0xfff);
+    if (addr >= LOG_CORE_0 && addr <= LOG_CORE_3) {
+        kprintf("Virtual Address: %p --> %p\n", addr, addr & (~0xfffff));
+        kprintf("Frame Location: %p --> %p\n", loc, loc & (~0xfffff));
+    }
+
+    addr &= (~0xfffff);
+    loc &= (~0xfffff);
     flags |= 0x03;
 
     uint64_t *t1 = (uint64_t *)MmuL1Table();

@@ -86,15 +86,25 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
+//    logprintf(0, "kMain() starting initialization\n");
+
     PerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
+
+    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+
     HeapInit();
     ProcessInit();
     TimerInit();
     IpiInit();
-    EnableInterrupts();
+
+    logprintf(GetCpuCore(), "core %d interrupts enabled; daif = 0x%x\n", GetCpuCore(), ReadDaif());
+
 
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
@@ -117,6 +127,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     // -- complete the late initialization
     MmuBootCleanup();
+    logprintf(GetCpuCore(), "After MmuBootCleanup()\n");
 
 
     //
@@ -126,8 +137,14 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
+    MmuPrintKernelMapping(LOG_CORE_0);
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+
+    extern void UartPutS(const char *);
+    UartPutS((const char *)LOG_CORE_0);
+
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -143,7 +160,6 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -157,6 +173,7 @@ void Core1Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -172,7 +189,6 @@ void Core2Main(void)
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -186,6 +202,7 @@ void Core2Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -201,7 +218,6 @@ void Core3Main(void)
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -215,6 +231,7 @@ void Core3Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }

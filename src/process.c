@@ -406,8 +406,8 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     static uint32_t nextPid = 0;
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
-    kprintf("The address of the new PCB for %s is %p (size %x)\n", name, rv, sizeof(ProcessControlBlock_t));
-    kprintf("   The entry point is %p\n", entry);
+//    kprintf("The address of the new PCB for %s is %p (size %x)\n", name, rv, sizeof(ProcessControlBlock_t));
+//    kprintf("   The entry point is %p\n", entry);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
 

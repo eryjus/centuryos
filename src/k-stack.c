@@ -20,7 +20,7 @@
 //
 // -- 128 bytes / 8 bytes per qword = 16 qwords for the array length
 //    --------------------------------------------------------------
-#define STACK_ARRAY_SIZE 16
+#define STACK_ARRAY_SIZE 128
 const addr64_t STACK_START = 0xffffff9000000000;
 
 
@@ -47,7 +47,7 @@ void *AllocateKernelStack(void)
     for (int i = 0; i < STACK_ARRAY_SIZE; i ++) {
         if (kStackMgr.map[i] == (~((uint64_t)0))) continue;
 
-        for (int j = 0; j < 64; j ++) {
+        for (int j = 0; j < (int)sizeof(uint64_t) * 8; j ++) {
             if (!(kStackMgr.map[i] & (1 << j))) {
                 kStackMgr.map[i] |= (1 << j);
 

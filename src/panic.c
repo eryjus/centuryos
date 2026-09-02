@@ -837,6 +837,8 @@ static void DumpESR_EL1(uint64_t esr)
 //    ---------------------------------------------------------------
 void Panic(void)
 {
+    extern void UartPutS_NoLock(const char *str);
+
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
     DisableInterrupts();
@@ -874,6 +876,10 @@ void Panic(void)
     kprintf("   Process name: %s\n", cpu[GetCpuCore()].curThread->name);
     kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
     kprintf("\n");
+
+    MmuPrintKernelMapping(LOG_CORE_0);
+    kprintf("\n\nCore 0 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_0));
 
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
@@ -958,16 +964,29 @@ void Panic(void)
     }
     kprintf("\n");
 
-    extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
-    extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+//    extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
+//    extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+//
+//    kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
+//    kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
+//    kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
+//    kprintf("BSS   : %p-%p\n", &__bss_start_virt, &__bss_end_virt);
+//    kprintf("Heap  : %p-%p\n\n", kHeap->strAddr, kHeap->endAddr);
+//
+//    kprintf(ATTR_NORMAL);
 
-    kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
-    kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
-    kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
-    kprintf("BSS   : %p-%p\n", &__bss_start_virt, &__bss_end_virt);
-    kprintf("Heap  : %p-%p\n\n", kHeap->strAddr, kHeap->endAddr);
+    extern void UartPutS_NoLock(const char *str);
 
-    kprintf(ATTR_NORMAL);
+    kprintf("\n\nCore 0 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_0));
+    kprintf("\n\nCore 1 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_1));
+    kprintf("\n\nCore 2 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_2));
+    kprintf("\n\nCore 3 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_3));
+
+    kprintf("=== Dump complete ===\n\n");
 
     Halt();
 }

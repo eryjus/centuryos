@@ -69,3 +69,38 @@ int sprintf(char *buf, const char *fmt, ...)
 
     return rv;
 }
+
+
+
+//---------------------------------------------------------------------------------------------------
+//! Print a formatted string to the log buffer.
+//! This function is a `printf`-like function which will print to an internally mapped memory buffer.
+//---------------------------------------------------------------------------------------------------
+
+
+char *log[4] = {
+    (char *)LOG_CORE_0,
+    (char *)LOG_CORE_1,
+    (char *)LOG_CORE_2,
+    (char *)LOG_CORE_3,
+};
+
+
+
+int logprintf(int core, const char *fmt, ...)
+{
+    uint64_t daif = DisableIRQ();
+    va_list args;
+
+    va_start(args, fmt);
+    int rv = vsnprintf(log[core], 4096, fmt, args);
+    va_end(args);
+
+    log[core] += rv;
+
+    RestoreIRQ(daif);
+
+    return rv;
+}
+
+

@@ -98,6 +98,10 @@ bool AssertFailure(const char *expr, const char *msg, const char *file, int line
 #define MMU_HEAP_START      0xffffffc000000000
 #define MMU_HEAP_END        0xffffffc000040000
 #define PMM_BUDDY_TABLE     0xffffffff00000000
+#define LOG_CORE_0          0xffffffff01000000
+#define LOG_CORE_1          0xffffffff01200000
+#define LOG_CORE_2          0xffffffff01400000
+#define LOG_CORE_3          0xffffffff01600000
 
 #define BYTE_ALIGNMENT      4
 #define PAGE_SIZE           4096
@@ -121,5 +125,6 @@ char *strcpy(char *restrict dest, const char *restrict src);
 
 int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist);
 int snprintf(char *buf, size_t n, const char *fmt, ...);
+int logprintf(int core, const char *fmt, ...);
 
 
