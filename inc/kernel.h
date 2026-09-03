@@ -128,3 +128,5 @@ int snprintf(char *buf, size_t n, const char *fmt, ...);
 int logprintf(int core, const char *fmt, ...);
 
 
+void PrintLog(int l);
+

@@ -104,3 +104,10 @@ int logprintf(int core, const char *fmt, ...)
 }
 
 
+void PrintLog(int l)
+{
+    extern void UartPutS(const char *);
+
+    kprintf("Printing Log for %d\n", l);
+    UartPutS((const char *)((LOG_CORE_0) + (l * 0x200000)));
+}

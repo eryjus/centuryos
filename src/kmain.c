@@ -65,10 +65,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
-    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
@@ -86,22 +86,23 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
-//    logprintf(0, "kMain() starting initialization\n");
-
     PerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
-
-    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-
     HeapInit();
     ProcessInit();
     TimerInit();
     IpiInit();
+
+
+    //-----------------------------------------------------------------------------------------------
+    //  These allocations can only be done after PMM Init, because we need properly aligned 2M blocks
+    //-----------------------------------------------------------------------------------------------
+    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
     logprintf(GetCpuCore(), "core %d interrupts enabled; daif = 0x%x\n", GetCpuCore(), ReadDaif());
 
@@ -141,8 +142,8 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
-    extern void UartPutS(const char *);
-    UartPutS((const char *)LOG_CORE_0);
+    PrintLog(0);
+    SavePanicEl1("Check log");
 
     EnableInterrupts();         // -- delay enabling interrupts as long as possible
 

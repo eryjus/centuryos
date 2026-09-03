@@ -58,13 +58,13 @@ void *AllocateKernelStack(void)
                 // -- now we have the base of the stack, skip the guard page and then map the other pages
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
                 return (void *)stack;
