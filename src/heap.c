@@ -484,7 +484,7 @@ size_t HeapExpand(void)
 
     while (kHeap->endAddr < newEnd) {
         pfn_t pfn = PmmAlloc(ORD_4K);
-        MmuMapPage((addr64_t)kHeap->endAddr, pfn.pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+        MmuMapPage((addr64_t)kHeap->endAddr, pfn.frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
         kHeap->endAddr += PAGE_SIZE;
         rv += PAGE_SIZE;
     }
@@ -646,7 +646,7 @@ void HeapInit(void)
 #endif
 
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
-        MmuMapPage(vAddr, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+        MmuMapPage(vAddr, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     }
 
     // -- Set up the heap structure and list of open blocks

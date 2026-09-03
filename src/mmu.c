@@ -33,14 +33,14 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
     uint64_t o2 = MmuL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = PmmAlloc(ORD_4K).pfn | flags;
+        t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t3 = (uint64_t *)MmuL3Table(addr);
@@ -69,11 +69,6 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //    ----------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (addr >= LOG_CORE_0 && addr <= LOG_CORE_3) {
-        kprintf("Virtual Address: %p --> %p\n", addr, addr & (~0xfffff));
-        kprintf("Frame Location: %p --> %p\n", loc, loc & (~0xfffff));
-    }
-
     addr &= (~0xfffff);
     loc &= (~0xfffff);
     flags |= 0x03;
@@ -82,7 +77,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
@@ -126,7 +121,7 @@ void MmuBootCleanup(void)
     // -- The 64K block at address 0x00000 to 0x30000 can now be freed
     pfn_t pfn;
 
-    pfn.pfn = 0x00000;
+    pfn.frameBlock = 0x00000;
     PmmFree(pfn, 6);
 }
 

@@ -96,18 +96,18 @@ PMM_t pmm = {0};
 //
 // -- Some helper functions for Page Frame Numbers
 //    --------------------------------------------
-inline bool IsNullPfn(pfn_t pfn) { return pfn.pfn == UINT32_MAX; }
-inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.pfn = pa >> 12; return rv; }
-inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.pfn) << 12; }
+inline bool IsNullPfn(pfn_t pfn) { return pfn.frameBlock == UINT32_MAX; }
+inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.frameBlock = pa >> 12; return rv; }
+inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.frameBlock) << 12; }
 inline PageFrame_t *PfnToPageFrame(pfn_t pfn) {
-    if (pfn.pfn >= PMM_MAX_FRAMES && pfn.pfn != UINT32_MAX) {
-        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.pfn, PMM_MAX_FRAMES);
+    if (pfn.frameBlock >= PMM_MAX_FRAMES && pfn.frameBlock != UINT32_MAX) {
+        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.frameBlock, PMM_MAX_FRAMES);
         Halt();
     }
-    return &pmm.pageFrames[pfn.pfn];
+    return &pmm.pageFrames[pfn.frameBlock];
 }
-inline pfn_t PageFrameToPfn(PageFrame_t *pf) { pfn_t rv; rv.pfn = (pf - pmm.pageFrames); return rv; }
-inline pfn_t BuddyOf(pfn_t pfn, int order) { pfn_t rv; rv.pfn = pfn.pfn ^ (1u << order); return rv; }
+inline pfn_t PageFrameToPfn(PageFrame_t *pf) { pfn_t rv; rv.frameBlock = (pf - pmm.pageFrames); return rv; }
+inline pfn_t BuddyOf(pfn_t pfn, int order) { pfn_t rv; rv.frameBlock = pfn.frameBlock ^ (1u << order); return rv; }
 
 
 
@@ -146,8 +146,8 @@ static void PmmFreeListRemove(int order, pfn_t pfn)
 
     if (!IsNullPfn(prev)) PfnToPageFrame(prev)->next = next;
     if (!IsNullPfn(next)) PfnToPageFrame(next)->prev = prev;
-    if (pmm.buddies[order].pfn == pfn.pfn) pmm.buddies[order] = next;
-    if (pmm.dirties[order].pfn == pfn.pfn) pmm.dirties[order] = next;
+    if (pmm.buddies[order].frameBlock == pfn.frameBlock) pmm.buddies[order] = next;
+    if (pmm.dirties[order].frameBlock == pfn.frameBlock) pmm.dirties[order] = next;
 
     pf->prev = pf->next = NULL_PFN;
 
@@ -182,13 +182,13 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
 
     for (int o = from_order - 1; o >= to_order; --o) {
         pfn_t buddy;
-        buddy.pfn = pfn.pfn ^ (1U << o);
+        buddy.frameBlock = pfn.frameBlock ^ (1U << o);
 
         // -- the two halves: keep lower pfn as the candidate, insert the buddy into free list o
         PmmFreeListInsert(o, buddy);
 
         // -- pfn remains the lower-aligned block (if buddy < pfn swap; but XOR ensures lower/upper)
-        pfn.pfn = (pfn.pfn & ~((1U << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
+        pfn.frameBlock = (pfn.frameBlock & ~((1U << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
     }
 
     // -- pfn is now the block of to_order available for allocation (but not inserted)
@@ -251,7 +251,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
     if (unlikely(!pmm.initialized)) {
         // -- if we get to this point, only core0 is running; no lock required
         pfn_t rv;
-        rv.pfn = (uint32_t)(earlyPmmLoc & 0xffffffff);
+        rv.frameBlock = (uint32_t)(earlyPmmLoc & 0xffffffff);
         earlyPmmLoc += (4096 << order);
         return rv;
     }
@@ -269,7 +269,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
         if (!IsNullPfn(rv)) {
             // -- clear the frame(s) since it is dirty
-            uint64_t *ptr = (uint64_t *)PhysicalToVirtual((void *)((addr64_t)rv.pfn << 12));
+            uint64_t *ptr = (uint64_t *)PhysicalToVirtual((void *)((addr64_t)rv.frameBlock << 12));
 
             for (uint64_t i = 0; i < ((4096u << order) / 8); i ++) ptr[i] = 0;
         }
@@ -277,9 +277,8 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
     SpinlockUnlock(&pmm.lock);
 
-    rv.pfn <<= 12;
+    rv.frameBlock <<= 12;
 
-    kprintf("PMM allocated 2M Block at %p\n", rv.pfn);
     return rv;
 }
 
@@ -305,7 +304,7 @@ void PmmFree(pfn_t pfn, PmmOrder_t order)
         // -- remove buddy from free list and merge
         PmmFreeListRemove(cur_order, buddy);
 
-        if (buddy.pfn < cur_pfn.pfn) cur_pfn = buddy;
+        if (buddy.frameBlock < cur_pfn.frameBlock) cur_pfn = buddy;
 
         cur_order++;
     }

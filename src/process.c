@@ -204,7 +204,7 @@ void ProcessInit(void)
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
     //-----------------------------------------------------------------------------
-    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).pfn,
+    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock,
             ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
 
 
