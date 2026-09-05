@@ -24,25 +24,31 @@
 void IrqHandler(void)
 {
     extern void UartPutC_NoLock(unsigned char);
+    logprintf(GetCpuCore(), "IRQ Entry - SPSR: %p\n", cpu[GetCpuCore()].curThread->context.spsr_el1);
+    logprintf(GetCpuCore(), "          - DAIF: %p\n", ReadDaif());
 
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
+    logprintf(GetCpuCore(), "IRQ Source: 0x%x\n", source);
 //    cpu[core].irqDepth ++;
 
     // handle a timer tick (broader than it needs to be)
-    if (source & (0xf) && cpu[core].curThread) {
-        cpu[core].timerTicks ++;
-        cpu[core].curThread->runTime ++;
-        cpu[core].curThread->timeSlice --;
+    if ((source & 0xf) && cpu[core].curThread) {
+        if (cpu[core].curThread) {
+            cpu[core].timerTicks ++;
+            cpu[core].curThread->runTime ++;
+            cpu[core].curThread->timeSlice --;
 
-        if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-            UartPutC_NoLock(core + '0');
-            cpu[core].needResched = true;
+            if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
+                UartPutC_NoLock(core + '0');
+                cpu[core].needResched = true;
+            }
         }
 
         WriteCntpTval_EL0(1000000);
         WriteCntpCtl_EL0(1);
+        ISB();
     }
 
     if (source & (1 << 4)) {
@@ -62,6 +68,9 @@ void IrqHandler(void)
     }
 
 //    cpu[core].irqDepth --;
+    logprintf(GetCpuCore(), "IRQ Exit - SPSR: %p\n", cpu[GetCpuCore()].curThread->context.spsr_el1);
+    logprintf(GetCpuCore(), "         - DAIF: %p\n", ReadDaif());
+    logprintf(GetCpuCore(), "IRQ Source: 0x%x\n", MmioRead32(ARM_CORE_IRQ_SOURCE(core)));
 }
 
 

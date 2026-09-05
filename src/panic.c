@@ -841,8 +841,10 @@ void Panic(void)
 
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
+    logprintf(GetCpuCore(), "Panic 00: DAIF = %x\n", ReadDaif());
     DisableInterrupts();
     SpinlockLock(&panicLock);
+    logprintf(GetCpuCore(), "Panic 01: DAIF = %x\n", ReadDaif());
 
     scheduleEnable = false;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
@@ -861,12 +863,14 @@ void Panic(void)
         DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
     }
 
+    logprintf(GetCpuCore(), "Panic 02: DAIF = %x\n", ReadDaif());
 
     // -- force unlock the uart so we can output to it
     const char *err = cpu[GetCpuCore()].panicMsg;
     spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
+    logprintf(GetCpuCore(), "Panic 03: DAIF = %x\n", ReadDaif());
 
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
     kprintf("Error message located at %p\n", err);
@@ -877,9 +881,11 @@ void Panic(void)
     kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
     kprintf("\n");
 
+    logprintf(GetCpuCore(), "Panic 04: DAIF = %x\n", ReadDaif());
+
     MmuPrintKernelMapping(LOG_CORE_0);
-    kprintf("\n\nCore 0 Log:\n");
-    UartPutS_NoLock((const char *)(LOG_CORE_0));
+    kprintf("\n\nCore %d Log:\n", GetCpuCore());
+    UartPutS_NoLock((const char *)((LOG_CORE_0) + (2 * 1024 * 1024 * GetCpuCore())));
 
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
@@ -942,7 +948,7 @@ void Panic(void)
         if (sp[i] == 0) if (++ cnt > 20) break;
     }
 
-    uint64_t *esp = (uint64_t *)CurrentProcess()->context.sp_el1;
+    uint64_t *esp = (uint64_t *)cpu[GetCpuCore()].curThread->context.sp_el1;
     kprintf("\nSaved stack dump at: %p\n", esp);
 
     cnt = 0;

@@ -162,7 +162,9 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 {
-    if (pcb->waitNode.next != &(pcb->waitNode)) DequeueProcess(pcb);
+    assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
+
+    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);
 
     // -- work backwards on the queue to see if there is one of the same or higher priority
     //    insert this process after that one
@@ -342,6 +344,8 @@ void DumpReadyQueue(void)
 //---------------------------------------------------------------------------------------------
 void Reschedule(void)
 {
+    logprintf(GetCpuCore(), "Resched Entry - SPSR: %p\n", cpu[GetCpuCore()].curThread->context.spsr_el1);
+    logprintf(GetCpuCore(), "              - DAIF: %p\n", ReadDaif());
     MemoryVisibilityBarrier();                  // make sure all updates are visible before reading
     if (unlikely(!scheduleEnable)) return;
 
@@ -390,6 +394,9 @@ void Reschedule(void)
 
         SpinlockUnlock(&schedulerLock);
     }
+
+    logprintf(GetCpuCore(), "Resched Exit - SPSR: %p\n", cpu[GetCpuCore()].curThread->context.spsr_el1);
+    logprintf(GetCpuCore(), "             - DAIF: %p\n", ReadDaif());
 }
 
 
@@ -492,6 +499,7 @@ exit:
 //------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
+    logprintf(GetCpuCore(), "Readying %s\n", pcb->name);
     if (unlikely(!pcb)) return NULL;
 
     SpinlockLock(&schedulerLock);

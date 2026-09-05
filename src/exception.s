@@ -101,6 +101,7 @@ ent3:
 //    ---------------------------------------------------------------------
     .align      7
 vectorSyncEL1h:                     // -- Offset 0x200
+    msr     daifset, #0xf           // disbale all interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
