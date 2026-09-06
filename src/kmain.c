@@ -139,11 +139,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
-
-    DelayMs(1000);
-    DumpProcTable();
-
-
+    //  At this point, this becomes the idle process for CPU 0
     while (true) { WFE(); }
 }
 
@@ -218,10 +214,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    BlockProcess(PROCESS_STATE_HELD);
-    SavePanicEl1("Init() passed the BLOCK procedure");
-
-    while (true) {}
+    EndProcess();
 }
 
 

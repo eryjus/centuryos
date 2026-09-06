@@ -542,3 +542,28 @@ void BlockProcess(ProcessState_t state)
 
 
 
+//--------------------------------------------------------------------------------------------------------
+//! Quit the current process running.
+//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
+//! queue.  The process must be the currently running process.
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+void EndProcess(void)
+{
+    SpinlockLock(&schedulerLock);
+    ProcessControlBlock_t *pcb = CurrentProcess();
+
+    //  here are some sanity checks while I am debugging
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("EndProcess(); trying to block the idle thread");
+    if (pcb->state != PROCESS_STATE_RUNNING) SavePanicEl1("EndProcess(): process is not in the running state");
+    if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("EndProcess(): running process is on a queue");
+
+    pcb->state = PROCESS_STATE_TERMINATED;
+    DequeueProcess(pcb);            // take this process off any queue
+    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
+    SaveYieldEl1();
+}
+
+
+

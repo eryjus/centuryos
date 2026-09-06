@@ -39,6 +39,7 @@ void dummy(void) {
     //    -------------------------------------------------------
     asm volatile(".equ SVC_YIELD, %0" :: "i" (SVC_YIELD));
     asm volatile(".equ SVC_PANIC, %0" :: "i" (SVC_PANIC));
+    asm volatile(".equ SVC_QUIT, %0" :: "i" (SVC_QUIT));
 
 
 
