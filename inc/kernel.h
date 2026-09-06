@@ -4,6 +4,11 @@
 //
 //        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //
+//  Here are some commands which might be of interest:
+//  -- make; for i in {1..5}; do timeout 1m make run > `date +%Y%m%d%H%M%S`.log; done
+//  -- grep "Century-OS Crash Report" *.log
+//  -- for file in *.log; do util/check.sh $file; done
+//
 // -----------------------------------------------------------------------------------------------------------------
 //
 //     Date      Tracker  Version  Pgmr  Description

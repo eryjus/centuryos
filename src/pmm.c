@@ -354,9 +354,7 @@ void PmmInit(void)
     //  This section will free individual pages until we get to a 2M boundary
     //-----------------------------------------------------------------------
     addr64_t addr = firstBuddyAddr;
-    kprintf("PMM Init: Working to a 2M boundary\n");
     while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
-        kprintf(".", addr);
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
 
         pf->flags = 0;
@@ -373,10 +371,8 @@ void PmmInit(void)
     //--------------------------------------------------------------------------------------
     //  Now for all the 2M blocks (which are the highest order), insert those into the table
     //--------------------------------------------------------------------------------------
-    kprintf("\nPMM Init: Working 2M blocks\n");
     while (addr < framesEnd) {
         if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
-        kprintf(".", addr);
 
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
 
@@ -394,9 +390,7 @@ void PmmInit(void)
     //------------------------------------------------------------------------
     //  now, scavange the rest of the memory until we get to the end of memory
     //------------------------------------------------------------------------
-    kprintf("\nPMM Init: Scavenging any additional pages\n");
     while (addr < framesEnd) {
-        kprintf(".", addr);
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
 
         pf->flags = 0;
@@ -413,7 +407,6 @@ void PmmInit(void)
     //-------------------------------------------------------------------------------------------
     //  finally for the lower memory, allocate all the used Page Frames and release anything left
     //-------------------------------------------------------------------------------------------
-    kprintf("\nPMM Init: Low memory reclaim\n");
     for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a));
 
@@ -423,14 +416,11 @@ void PmmInit(void)
         pf->zone = PMM_ZONE_NORMAL;
 
         if (a >= (earlyPmmLoc)) {
-            kprintf(".", addr);
             PmmFree(PhysicalToPfn(a), 0);
         }
     }
 
     pmm.initialized = true;
-
-    PmmPrintStat();
 }
 
 

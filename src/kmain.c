@@ -96,7 +96,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     IpiInit();
 
 
-    kprintf("Setting up logs\n");
     //-----------------------------------------------------------------------------------------------
     //  These allocations can only be done after PMM Init, because we need properly aligned 2M blocks
     //-----------------------------------------------------------------------------------------------
@@ -105,15 +104,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
-    kprintf("Logging the startup\n");
-
-    logprintf(GetCpuCore(), "core %d started; daif = 0x%x\n", GetCpuCore(), ReadDaif());
-
-
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
     //---------------------------------------------------------------------------------------------------------------
-    kprintf("Starting Core 1\n");
     startLoc[1] = (addr64_t)Core1;
     SEV();
 
@@ -132,21 +125,24 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     // -- complete the late initialization
     MmuBootCleanup();
-    logprintf(GetCpuCore(), "After MmuBootCleanup()\n");
 
 
     //
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
-    kprintf("Enabling OS\n");
+    kprintf("Enabling OS@\n");
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
-    MmuPrintKernelMapping(LOG_CORE_0);
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     EnableInterrupts();         // -- delay enabling interrupts as long as possible
+
+
+    DelayMs(1000);
+    DumpProcTable();
+
 
     while (true) { WFE(); }
 }
@@ -261,7 +257,6 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    DumpProcTable();
     BlockProcess(PROCESS_STATE_HELD);
     SavePanicEl1("Init() passed the BLOCK procedure");
 
@@ -390,18 +385,9 @@ void PrintM(void) {
 
 
 void PrintN(void) {
-    static int count = 0;
     while (true) {
-        ReadDaif();
-        logprintf(GetCpuCore(), "PrintN(%d) Increment - DAIF: %p\n", count, ReadDaif());
-        logprintf(GetCpuCore(), "PrintN(%d) After log - DAIF: %p\n", count, ReadDaif());
-        if (++ count > 50) SavePanicEl1("That's enough");
-
-        logprintf(GetCpuCore(), "PrintN(%d) Print - DAIF: %p\n", count, ReadDaif());
         kprintf("N");
-        logprintf(GetCpuCore(), "PrintN(%d) Delay - DAIF: %p\n", count, ReadDaif());
         DelayMs(100);
-        logprintf(GetCpuCore(), "PrintN(%d) Loop - DAIF: %p\n", count, ReadDaif());
     }
 }
 
