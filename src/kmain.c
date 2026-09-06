@@ -158,20 +158,7 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[1].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(1);
 
     while (true) { WFE(); }
 }
@@ -187,20 +174,7 @@ void Core2Main(void)
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[2].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(2);
 
     while (true) { WFE(); }
 }
@@ -216,20 +190,7 @@ void Core3Main(void)
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[3].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(3);
 
     while (true) { WFE(); }
 }
