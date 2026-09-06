@@ -1,5 +1,6 @@
 # AArch64 Page Walker
 #  by @Digital_Cold
+# load using: `source util/mmu_walk.py`
 import math
 import gdb
 
@@ -286,7 +287,7 @@ class PageWalk(gdb.Command):
                 print('EL1 User Page Size: %dKB' % (2**TG0_BITS >> 10))
 
                 print('User Mode Page Tables')
-                self.print_table(TTBR0_EL1, TG0_BITS, T0SZ, pt_va_base=KERNEL_BASE)
+#                self.print_table(TTBR0_EL1, TG0_BITS, T0SZ, pt_va_base=KERNEL_BASE)
 
                 print()
                 print('Kernel Mode Page Tables')

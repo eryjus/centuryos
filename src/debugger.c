@@ -594,6 +594,7 @@ void DebugCpu(void)
         if (MATCH("help")) {
             kprintf("Query the status of the selected cpu structure\n");
             kprintf("   stat\n");
+            kprintf("   log\n");
 
             continue;
         }
@@ -619,6 +620,12 @@ void DebugCpu(void)
 
             kprintf("No Response from core %d\n", target);
 
+            continue;
+        }
+
+
+        if (MATCH("log")) {
+            PrintLog(core);
             continue;
         }
     }

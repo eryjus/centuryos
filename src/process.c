@@ -162,7 +162,9 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 {
-    if (pcb->waitNode.next != &(pcb->waitNode)) DequeueProcess(pcb);
+    assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
+
+    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);
 
     // -- work backwards on the queue to see if there is one of the same or higher priority
     //    insert this process after that one
@@ -204,7 +206,7 @@ void ProcessInit(void)
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
     //-----------------------------------------------------------------------------
-    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).pfn,
+    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock,
             ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
 
 
@@ -406,8 +408,8 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     static uint32_t nextPid = 0;
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
-    kprintf("The address of the new PCB for %s is %p (size %x)\n", name, rv, sizeof(ProcessControlBlock_t));
-    kprintf("   The entry point is %p\n", entry);
+//    kprintf("The address of the new PCB for %s is %p (size %x)\n", name, rv, sizeof(ProcessControlBlock_t));
+//    kprintf("   The entry point is %p\n", entry);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
 

@@ -170,6 +170,17 @@ void UartPutS(const char *str)
 
 
 //
+// -- Write a string to the serial port
+//    ---------------------------------
+void UartPutS_NoLock(const char *str)
+{
+    for (size_t i = 0; str[i] != '\0'; i++)
+        UartPutC_NoLock((unsigned char)str[i]);
+}
+
+
+
+//
 // -- write a buffer of bytes to the port
 //    -----------------------------------
 static int Uart0Write(CharDriver_t */*driver*/, const uint8_t *data, uint32_t len)

@@ -96,18 +96,18 @@ PMM_t pmm = {0};
 //
 // -- Some helper functions for Page Frame Numbers
 //    --------------------------------------------
-inline bool IsNullPfn(pfn_t pfn) { return pfn.pfn == UINT32_MAX; }
-inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.pfn = pa >> 12; return rv; }
-inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.pfn) << 12; }
+inline bool IsNullPfn(pfn_t pfn) { return pfn.frameBlock == UINT32_MAX; }
+inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.frameBlock = pa >> 12; return rv; }
+inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.frameBlock) << 12; }
 inline PageFrame_t *PfnToPageFrame(pfn_t pfn) {
-    if (pfn.pfn >= PMM_MAX_FRAMES && pfn.pfn != UINT32_MAX) {
-        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.pfn, PMM_MAX_FRAMES);
+    if (pfn.frameBlock >= PMM_MAX_FRAMES && pfn.frameBlock != UINT32_MAX) {
+        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.frameBlock, PMM_MAX_FRAMES);
         Halt();
     }
-    return &pmm.pageFrames[pfn.pfn];
+    return &pmm.pageFrames[pfn.frameBlock];
 }
-inline pfn_t PageFrameToPfn(PageFrame_t *pf) { pfn_t rv; rv.pfn = (pf - pmm.pageFrames); return rv; }
-inline pfn_t BuddyOf(pfn_t pfn, int order) { pfn_t rv; rv.pfn = pfn.pfn ^ (1u << order); return rv; }
+inline pfn_t PageFrameToPfn(PageFrame_t *pf) { pfn_t rv; rv.frameBlock = (pf - pmm.pageFrames); return rv; }
+inline pfn_t BuddyOf(pfn_t pfn, int order) { pfn_t rv; rv.frameBlock = pfn.frameBlock ^ (1u << order); return rv; }
 
 
 
@@ -146,8 +146,8 @@ static void PmmFreeListRemove(int order, pfn_t pfn)
 
     if (!IsNullPfn(prev)) PfnToPageFrame(prev)->next = next;
     if (!IsNullPfn(next)) PfnToPageFrame(next)->prev = prev;
-    if (pmm.buddies[order].pfn == pfn.pfn) pmm.buddies[order] = next;
-    if (pmm.dirties[order].pfn == pfn.pfn) pmm.dirties[order] = next;
+    if (pmm.buddies[order].frameBlock == pfn.frameBlock) pmm.buddies[order] = next;
+    if (pmm.dirties[order].frameBlock == pfn.frameBlock) pmm.dirties[order] = next;
 
     pf->prev = pf->next = NULL_PFN;
 
@@ -182,13 +182,13 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
 
     for (int o = from_order - 1; o >= to_order; --o) {
         pfn_t buddy;
-        buddy.pfn = pfn.pfn ^ (1U << o);
+        buddy.frameBlock = pfn.frameBlock ^ (1U << o);
 
         // -- the two halves: keep lower pfn as the candidate, insert the buddy into free list o
         PmmFreeListInsert(o, buddy);
 
         // -- pfn remains the lower-aligned block (if buddy < pfn swap; but XOR ensures lower/upper)
-        pfn.pfn = (pfn.pfn & ~((1U << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
+        pfn.frameBlock = (pfn.frameBlock & ~((1U << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
     }
 
     // -- pfn is now the block of to_order available for allocation (but not inserted)
@@ -251,7 +251,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
     if (unlikely(!pmm.initialized)) {
         // -- if we get to this point, only core0 is running; no lock required
         pfn_t rv;
-        rv.pfn = (uint32_t)(earlyPmmLoc & 0xffffffff);
+        rv.frameBlock = (uint32_t)(earlyPmmLoc & 0xffffffff);
         earlyPmmLoc += (4096 << order);
         return rv;
     }
@@ -269,7 +269,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
         if (!IsNullPfn(rv)) {
             // -- clear the frame(s) since it is dirty
-            uint64_t *ptr = (uint64_t *)PhysicalToVirtual((void *)((addr64_t)rv.pfn << 12));
+            uint64_t *ptr = (uint64_t *)PhysicalToVirtual((void *)((addr64_t)rv.frameBlock << 12));
 
             for (uint64_t i = 0; i < ((4096u << order) / 8); i ++) ptr[i] = 0;
         }
@@ -277,7 +277,8 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
     SpinlockUnlock(&pmm.lock);
 
-    rv.pfn <<= 12;
+    rv.frameBlock <<= 12;
+
     return rv;
 }
 
@@ -303,7 +304,7 @@ void PmmFree(pfn_t pfn, PmmOrder_t order)
         // -- remove buddy from free list and merge
         PmmFreeListRemove(cur_order, buddy);
 
-        if (buddy.pfn < cur_pfn.pfn) cur_pfn = buddy;
+        if (buddy.frameBlock < cur_pfn.frameBlock) cur_pfn = buddy;
 
         cur_order++;
     }
@@ -344,27 +345,68 @@ void PmmInit(void)
 
     // -- get the early PMM allocation location (64-bit address in physical memory)
     extern uint64_t earlyPmmLoc;
-    addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
+//    addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
+    addr64_t firstBuddyAddr = earlyPmmLoc;
     framesEnd -= 0x400000;
 
 
-
-    // -- Now for all the 2M blocks (which are the highest order), insert those into the table
-    for (volatile addr64_t buddy = firstBuddyAddr; buddy < framesEnd; buddy += (4096 << PMM_MAX_ORDER)) {
-        if (framesEnd - buddy < (4096 << PMM_MAX_ORDER)) break;
-
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(buddy));
+    //-----------------------------------------------------------------------
+    //  This section will free individual pages until we get to a 2M boundary
+    //-----------------------------------------------------------------------
+    addr64_t addr = firstBuddyAddr;
+    while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
-        pf->order = 9;
+        pf->order = ORD_4K;
         pf->zone = PMM_ZONE_NORMAL;
 
-        PmmFree(PhysicalToPfn(buddy), PMM_MAX_ORDER);
+        PmmFree(PhysicalToPfn(addr), ORD_4K);
+
+        addr += 4096;
     }
 
 
-    // -- finally for the lower memory, allocate all the used Page Frames and release anything left
+    //--------------------------------------------------------------------------------------
+    //  Now for all the 2M blocks (which are the highest order), insert those into the table
+    //--------------------------------------------------------------------------------------
+    while (addr < framesEnd) {
+        if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
+
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+
+        pf->flags = 0;
+        pf->next = pf->prev = NULL_PFN;
+        pf->order = ORD_2M;
+        pf->zone = PMM_ZONE_NORMAL;
+
+        PmmFree(PhysicalToPfn(addr), PMM_MAX_ORDER);
+
+        addr += (4096 << PMM_MAX_ORDER);
+    }
+
+
+    //------------------------------------------------------------------------
+    //  now, scavange the rest of the memory until we get to the end of memory
+    //------------------------------------------------------------------------
+    while (addr < framesEnd) {
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+
+        pf->flags = 0;
+        pf->next = pf->prev = NULL_PFN;
+        pf->order = ORD_4K;
+        pf->zone = PMM_ZONE_NORMAL;
+
+        PmmFree(PhysicalToPfn(addr), ORD_4K);
+
+        addr += 4096;
+    }
+
+
+    //-------------------------------------------------------------------------------------------
+    //  finally for the lower memory, allocate all the used Page Frames and release anything left
+    //-------------------------------------------------------------------------------------------
     for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
         PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a));
 
@@ -396,24 +438,29 @@ void PmmPrintStat(void)
 
     int cleanCount[PMM_MAX_ORDER + 1];
     int dirtyCount[PMM_MAX_ORDER + 1];
+    int failedAlign[PMM_MAX_ORDER + 1];
     uint32_t memAvail = 0;
 
     SpinlockLock(&pmm.lock);
 
     for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
-        cleanCount[i] = dirtyCount[i] = 0;
+        cleanCount[i] = dirtyCount[i] = failedAlign[i] = 0;
 
         pfn_t nextClean = pmm.buddies[i];
         pfn_t nextDirty = pmm.dirties[i];
 
         while (!IsNullPfn(nextClean) || !IsNullPfn(nextDirty)) {
             if (!IsNullPfn(nextClean)) {
+                if (PfnToPhysical(nextClean) & ((4096 << i) - 1)) failedAlign[i] ++;
+
                 cleanCount[i] ++;
                 nextClean = PfnToPageFrame(nextClean)->next;
                 memAvail += (4096 << i);
             }
 
             if (!IsNullPfn(nextDirty)) {
+                if (PfnToPhysical(nextDirty) & ((4096 << i) - 1)) failedAlign[i] ++;
+
                 dirtyCount[i] ++;
                 nextDirty = PfnToPageFrame(nextDirty)->next;
                 memAvail += (4096 << i);
@@ -429,17 +476,17 @@ void PmmPrintStat(void)
 
     kprintf("Free memory: %u MB (%d%%)\n", memAvail, pct);
     kprintf("\n");
-    kprintf("   Order  | Clean | Dirty\n");
-    kprintf("-------------------------\n");
-    kprintf(" 0   (4K) | %3d   | %3d\n", cleanCount[0], dirtyCount[0]);
-    kprintf(" 1   (8K) | %3d   | %3d\n", cleanCount[1], dirtyCount[1]);
-    kprintf(" 2  (16K) | %3d   | %3d\n", cleanCount[2], dirtyCount[2]);
-    kprintf(" 3  (32K) | %3d   | %3d\n", cleanCount[3], dirtyCount[3]);
-    kprintf(" 4  (64K) | %3d   | %3d\n", cleanCount[4], dirtyCount[4]);
-    kprintf(" 5 (128K) | %3d   | %3d\n", cleanCount[5], dirtyCount[5]);
-    kprintf(" 6 (256K) | %3d   | %3d\n", cleanCount[6], dirtyCount[6]);
-    kprintf(" 7 (512K) | %3d   | %3d\n", cleanCount[7], dirtyCount[7]);
-    kprintf(" 8   (1M) | %3d   | %3d\n", cleanCount[8], dirtyCount[8]);
-    kprintf(" 9   (2M) | %3d   | %3d\n", cleanCount[9], dirtyCount[9]);
+    kprintf("   Order  | Clean | Dirty | !Align\n");
+    kprintf("----------------------------------\n");
+    kprintf(" 0   (4K) | %3d   | %3d   | %3d\n", cleanCount[0], dirtyCount[0], failedAlign[0]);
+    kprintf(" 1   (8K) | %3d   | %3d   | %3d\n", cleanCount[1], dirtyCount[1], failedAlign[1]);
+    kprintf(" 2  (16K) | %3d   | %3d   | %3d\n", cleanCount[2], dirtyCount[2], failedAlign[2]);
+    kprintf(" 3  (32K) | %3d   | %3d   | %3d\n", cleanCount[3], dirtyCount[3], failedAlign[3]);
+    kprintf(" 4  (64K) | %3d   | %3d   | %3d\n", cleanCount[4], dirtyCount[4], failedAlign[4]);
+    kprintf(" 5 (128K) | %3d   | %3d   | %3d\n", cleanCount[5], dirtyCount[5], failedAlign[5]);
+    kprintf(" 6 (256K) | %3d   | %3d   | %3d\n", cleanCount[6], dirtyCount[6], failedAlign[6]);
+    kprintf(" 7 (512K) | %3d   | %3d   | %3d\n", cleanCount[7], dirtyCount[7], failedAlign[7]);
+    kprintf(" 8   (1M) | %3d   | %3d   | %3d\n", cleanCount[8], dirtyCount[8], failedAlign[8]);
+    kprintf(" 9   (2M) | %3d   | %3d   | %3d\n", cleanCount[9], dirtyCount[9], failedAlign[9]);
 }
 

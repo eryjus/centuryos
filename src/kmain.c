@@ -65,10 +65,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
-    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
@@ -94,7 +94,15 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     ProcessInit();
     TimerInit();
     IpiInit();
-    EnableInterrupts();
+
+
+    //-----------------------------------------------------------------------------------------------
+    //  These allocations can only be done after PMM Init, because we need properly aligned 2M blocks
+    //-----------------------------------------------------------------------------------------------
+    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
 
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
@@ -122,12 +130,19 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //
     // -- IPI cannot be enabled until all 4 cores are online
     //    --------------------------------------------------
-    kprintf("Enabling OS\n");
+    kprintf("Enabling OS@\n");
     ipiEnabled = true;
     scheduleEnable = true;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+
+
+    DelayMs(1000);
+    DumpProcTable();
+
 
     while (true) { WFE(); }
 }
@@ -143,7 +158,6 @@ void Core1Main(void)
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -157,6 +171,7 @@ void Core1Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[1].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -172,7 +187,6 @@ void Core2Main(void)
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -186,6 +200,7 @@ void Core2Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[2].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -201,7 +216,6 @@ void Core3Main(void)
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();
-    EnableInterrupts();
 
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
@@ -215,6 +229,7 @@ void Core3Main(void)
 
     // only online when we can respond to IPI and Panic()s
     cpu[3].online = true;
+    EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
     while (true) { WFE(); }
 }
@@ -242,7 +257,6 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    DumpProcTable();
     BlockProcess(PROCESS_STATE_HELD);
     SavePanicEl1("Init() passed the BLOCK procedure");
 

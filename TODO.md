@@ -271,4 +271,16 @@ There are several things which are not right yet.  These may or may not be trigg
 ~~14. 'A' is not being held properly (it remains on the ready queue)~~
 ~~15. Something is still faulting -- maybe change to the SVC stack on voluntary yield?~~
 ~~16. After blocking a process, it may get CPU again~~
+17. In reverse order, it is observed that N can be left running but the core is not executing code
+18. Something is still faulting
+19. Debugging core/cpu may fault (maybe in conjunction with 17)
+20. After faulting, interrupts are still enabled for 1 core
+21. Logs are getting lost somehow
+22. Is the Page Frame Addr correct for a 2M block?
+23. Perhaps write a script/pgm to wrap the program, providing the input and capturing/organizing the output?
+24. Overall, the kernel feels very fragile, with small changes significantly shifting behavior
+25. Add `halt` and `resume` debugger commands to halt the other cores temporarily for evaluation
+26. Add a `Halt()` function to perform the same function as the `halt` debugger command
+27. Check the MMU mapping for 2M frames (47:21 = frame number; 20:12 = res0) -- PMM is not handing out aligned addresses
+
 

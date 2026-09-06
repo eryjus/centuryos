@@ -31,18 +31,21 @@ void IrqHandler(void)
 //    cpu[core].irqDepth ++;
 
     // handle a timer tick (broader than it needs to be)
-    if (source & (0xf) && cpu[core].curThread) {
-        cpu[core].timerTicks ++;
-        cpu[core].curThread->runTime ++;
-        cpu[core].curThread->timeSlice --;
+    if ((source & 0xf) && cpu[core].curThread) {
+        if (cpu[core].curThread) {
+            cpu[core].timerTicks ++;
+            cpu[core].curThread->runTime ++;
+            cpu[core].curThread->timeSlice --;
 
-        if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-            UartPutC_NoLock(core + '0');
-            cpu[core].needResched = true;
+            if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
+                UartPutC_NoLock(core + '0');
+                cpu[core].needResched = true;
+            }
         }
 
         WriteCntpTval_EL0(1000000);
         WriteCntpCtl_EL0(1);
+        ISB();
     }
 
     if (source & (1 << 4)) {
