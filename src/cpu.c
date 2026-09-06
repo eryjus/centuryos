@@ -27,68 +27,52 @@ struct PerCpuData_t cpu[4] = {
         .online = true,
         .curThread = NULL,
         .idleThread = NULL,
-        .kernelStack = 0,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
         .timerTicks = 0,
-//        .tlsBase = NULL,
-//        .features = 0,
-//        .contextSwitches = 0,
-//        .cacheFlushNeeded = false,
     },
     {
         .coreId = 1,
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-        .kernelStack = 0,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
         .timerTicks = 0,
-//        .tlsBase = NULL,
-//        .features = 0,
-//        .contextSwitches = 0,
-//        .cacheFlushNeeded = false,
     },
     {
         .coreId = 2,
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-        .kernelStack = 0,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
         .timerTicks = 0,
-//        .tlsBase = NULL,
-//        .features = 0,
-//        .contextSwitches = 0,
-//        .cacheFlushNeeded = false,
     },
     {
         .coreId = 3,
         .online = false,
         .curThread = NULL,
         .idleThread = NULL,
-        .kernelStack = 0,
+        .svcStack = NULL,
         .irqStack = 0,
         .fiqStack = 0,
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
         .timerTicks = 0,
-//        .tlsBase = NULL,
-//        .features = 0,
-//        .contextSwitches = 0,
-//        .cacheFlushNeeded = false,
     },
 };
 
@@ -96,5 +80,23 @@ struct PerCpuData_t cpu[4] = {
 //
 // -- Halt the cpu
 //    ------------
-void Halt(void) { while (true) {} }
+void Halt(void) { DisableInterrupts(); while (true) { WFE(); } }
+
+
+
+//
+// -- Per Core Initialization
+//    -----------------------
+void PerCoreInit(int c)
+{
+    struct PerCpuData_t *core = &(cpu[c]);
+
+    // -- allocate stacks for this core
+    core->irqStack = (void *)AllocateKernelStack();
+    core->fiqStack = (void *)AllocateKernelStack();
+    core->svcStack = (void *)AllocateKernelStack();
+    WriteTPIDR_EL1((addr64_t)core);
+}
+
+
 

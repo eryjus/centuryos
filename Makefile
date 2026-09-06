@@ -24,6 +24,7 @@
 .PHONY: all
 all: init
 	tup
+	cd doc && doxygen Doxygen && cd ..
 
 
 ##
@@ -70,6 +71,7 @@ run: rpi3b
 .PHONY: log
 log: rpi3b
 	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec,page -kernel bin/kernel8.img
+	util/split-log qemu.log
 
 
 
@@ -79,6 +81,6 @@ log: rpi3b
 ##    -----------------------------
 .PHONY: debug
 debug: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s -S
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s
 
 

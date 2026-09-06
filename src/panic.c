@@ -835,27 +835,49 @@ static void DumpESR_EL1(uint64_t esr)
 //
 // -- This function will panic stop the kernel, halting all the cores
 //    ---------------------------------------------------------------
-void Panic(const char *err, Exception_t *reg)
+void Panic(void)
 {
+    extern void UartPutS_NoLock(const char *str);
+
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
+    DisableInterrupts();
     SpinlockLock(&panicLock);
 
-    DisableFiq();
+    scheduleEnable = false;
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
-    if (GetCpuCore() != 0) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
-    if (GetCpuCore() != 1) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
-    if (GetCpuCore() != 2) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
-    if (GetCpuCore() != 3) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
+    if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
+    if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
+    if (GetCpuCore() != 2 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
+    if (GetCpuCore() != 3 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
+
+    DataSynchronizationBarrier();           // make sure the mailbox writes are visible
 
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
-            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) { }
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) {
+        DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
+    }
 
-    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
+    // -- force unlock the uart so we can output to it
+    const char *err = cpu[GetCpuCore()].panicMsg;
+    spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
+
+    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
+    kprintf("Error message located at %p\n", err);
     kprintf("%s\n\n", err);
-    kprintf("Exception Core %d\n\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception Core %d\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception PCB at %p:\n", cpu[GetCpuCore()].curThread);
+    kprintf("   Process name: %s\n", cpu[GetCpuCore()].curThread->name);
+    kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
+    kprintf("\n");
+
+    MmuPrintKernelMapping(LOG_CORE_0);
+    kprintf("\n\nCore %d Log:\n", GetCpuCore());
+    UartPutS_NoLock((const char *)((LOG_CORE_0) + (2 * 1024 * 1024 * GetCpuCore())));
 
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
@@ -872,67 +894,98 @@ void Panic(const char *err, Exception_t *reg)
     DumpSPSR_EL1();
     kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
 
-    if (!reg) {
-        kprintf("(no register dump)\n");
-        goto halt;
-    }
+    AArch64Context_t *ctx = &(cpu[GetCpuCore()].curThread->context);
 
     kprintf("General Purpose Registers\n");
-    kprintf(" X0: %p\t", reg->x0);
-    kprintf(" X1: %p\t", reg->x1);
-    kprintf(" X2: %p\t", reg->x2);
-    kprintf(" X3: %p\n", reg->x3);
-    kprintf(" X4: %p\t", reg->x4);
-    kprintf(" X5: %p\t", reg->x5);
-    kprintf(" X6: %p\t", reg->x6);
-    kprintf(" X7: %p\n", reg->x7);
-    kprintf(" X8: %p\t", reg->x8);
-    kprintf(" X9: %p\t", reg->x9);
-    kprintf("X10: %p\t", reg->x10);
-    kprintf("X11: %p\n", reg->x11);
-    kprintf("X12: %p\t", reg->x12);
-    kprintf("X13: %p\t", reg->x13);
-    kprintf("X14: %p\t", reg->x14);
-    kprintf("X15: %p\n", reg->x15);
-    kprintf("X16: %p\t", reg->x16);
-    kprintf("X17: %p\t", reg->x17);
-    kprintf("X18: %p\t", reg->x18);
-    kprintf("X19: %p\n", reg->x19);
-    kprintf("X20: %p\t", reg->x20);
-    kprintf("X21: %p\t", reg->x21);
-    kprintf("X22: %p\t", reg->x22);
-    kprintf("X23: %p\n", reg->x23);
-    kprintf("X24: %p\t", reg->x24);
-    kprintf("X25: %p\t", reg->x25);
-    kprintf("X26: %p\t", reg->x26);
-    kprintf("X27: %p\n", reg->x27);
-    kprintf("X28: %p\t", reg->x28);
-    kprintf("X29: %p\t", reg->x29);
-    kprintf("X30: %p\n\n", reg->x30);
+    kprintf(" X0: %p\t", ctx->x0);
+    kprintf(" X1: %p\t", ctx->x1);
+    kprintf(" X2: %p\t", ctx->x2);
+    kprintf(" X3: %p\n", ctx->x3);
+    kprintf(" X4: %p\t", ctx->x4);
+    kprintf(" X5: %p\t", ctx->x5);
+    kprintf(" X6: %p\t", ctx->x6);
+    kprintf(" X7: %p\n", ctx->x7);
+    kprintf(" X8: %p\t", ctx->x8);
+    kprintf(" X9: %p\t", ctx->x9);
+    kprintf("X10: %p\t", ctx->x10);
+    kprintf("X11: %p\n", ctx->x11);
+    kprintf("X12: %p\t", ctx->x12);
+    kprintf("X13: %p\t", ctx->x13);
+    kprintf("X14: %p\t", ctx->x14);
+    kprintf("X15: %p\n", ctx->x15);
+    kprintf("X16: %p\t", ctx->x16);
+    kprintf("X17: %p\t", ctx->x17);
+    kprintf("X18: %p\t", ctx->x18);
+    kprintf("X19: %p\n", ctx->x19);
+    kprintf("X20: %p\t", ctx->x20);
+    kprintf("X21: %p\t", ctx->x21);
+    kprintf("X22: %p\t", ctx->x22);
+    kprintf("X23: %p\n", ctx->x23);
+    kprintf("X24: %p\t", ctx->x24);
+    kprintf("X25: %p\t", ctx->x25);
+    kprintf("X26: %p\t", ctx->x26);
+    kprintf("X27: %p\n", ctx->x27);
+    kprintf("X28: %p\t", ctx->x28);
+    kprintf("X29: %p\t", ctx->x29);
+    kprintf("X30: %p\t", ctx->x30);
+    kprintf(" SP: %p\n\n", ctx->sp_el1);
 
-    uint64_t sp = ReadSP();
-    kprintf("Stack Pointer: %p\n", sp);
+    uint64_t *sp = (uint64_t *)ReadSP();
+    int cnt = 0;
+    kprintf("Currnet stack dump at: %p\n", sp);
+
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(sp[i]), sp[i]);
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
+    }
+
+    uint64_t *esp = (uint64_t *)cpu[GetCpuCore()].curThread->context.sp_el1;
+    kprintf("\nSaved stack dump at: %p\n", esp);
+
+    cnt = 0;
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(esp[i]), esp[i]);
+        if (((uint64_t)(&(esp[i])) & 0xfff) == 0xff0) break;
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
+    }
+    kprintf("\n");
 
     // Basic stack trace
-    uint64_t fp = ReadX29();
-    kprintf("Stack Trace:\n");
-    while (fp && fp < 0x80000) {
+    uint64_t fp = ctx->x29;
+    kprintf("Stack Traceback for %p\n", fp);
+    while (fp) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);
         fp = *(uint64_t *)fp; // Next frame
     }
     kprintf("\n");
 
-    extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
-    extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
-    kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
-    kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
-    kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
-    kprintf("BSS   : %p-%p\n\n", &__bss_start_virt, &__bss_end_virt);
+//    extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
+//    extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+//
+//    kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
+//    kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
+//    kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
+//    kprintf("BSS   : %p-%p\n", &__bss_start_virt, &__bss_end_virt);
+//    kprintf("Heap  : %p-%p\n\n", kHeap->strAddr, kHeap->endAddr);
+//
+//    kprintf(ATTR_NORMAL);
 
-    kprintf(ATTR_NORMAL);
+    extern void UartPutS_NoLock(const char *str);
 
-halt:
+    kprintf("\n\nCore 0 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_0));
+    kprintf("\n\nCore 1 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_1));
+    kprintf("\n\nCore 2 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_2));
+    kprintf("\n\nCore 3 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_3));
+
+    kprintf("=== Dump complete ===\n\n");
+
     Halt();
 }
 

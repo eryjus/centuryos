@@ -4,6 +4,7 @@ REDMINE.md
 
 tuprules.inc
 Tuprules.tup
+split-log
 
 *.log
 
@@ -12,6 +13,7 @@ bin/*.elf
 bin/*.map
 bin/*.sym
 bin/*.dis
+bin/*.str
 
 obj/*.o
 

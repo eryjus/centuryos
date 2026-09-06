@@ -21,20 +21,31 @@
 //
 // -- This function will determine which IRQ has happened and dispatch to its handler
 //    -------------------------------------------------------------------------------
-void IrqHandler(const char */*err*/, Exception_t */*reg*/)
+void IrqHandler(void)
 {
+    extern void UartPutC_NoLock(unsigned char);
+
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
-//    kprintf("%d ", core);
+//    cpu[core].irqDepth ++;
 
     // handle a timer tick (broader than it needs to be)
-    if (source & (0xf)) {
-        cpu[core].timerTicks ++;
-        cpu[core].irqDepth ++;
+    if ((source & 0xf) && cpu[core].curThread) {
+        if (cpu[core].curThread) {
+            cpu[core].timerTicks ++;
+            cpu[core].curThread->runTime ++;
+            cpu[core].curThread->timeSlice --;
+
+            if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
+                UartPutC_NoLock(core + '0');
+                cpu[core].needResched = true;
+            }
+        }
 
         WriteCntpTval_EL0(1000000);
         WriteCntpCtl_EL0(1);
+        ISB();
     }
 
     if (source & (1 << 4)) {
@@ -53,7 +64,7 @@ void IrqHandler(const char */*err*/, Exception_t */*reg*/)
         IpiHandle(core, 3);
     }
 
-    cpu[core].irqDepth --;
+//    cpu[core].irqDepth --;
 }
 
 
@@ -61,8 +72,42 @@ void IrqHandler(const char */*err*/, Exception_t */*reg*/)
 //
 // -- This function will handle a Fast Interrupt Request (FIQ), which will come only from Panic()
 //    -------------------------------------------------------------------------------------------
-void FiqHandler(const char */*err*/, Exception_t */*reg*/)
+void FiqHandler(void)
 {
     IpiAck(GetCpuCore());
     Halt();
 }
+
+
+
+//
+// -- Handle an `svc` call or an error
+//    --------------------------------
+void SvcHandler(void)
+{
+    extern void UartPutC_NoLock(unsigned char c);
+
+    unsigned service = ReadESR_EL1() & 0xffff;
+
+    UartPutC_NoLock('S');
+
+    switch (service) {
+    case SVC_YIELD:
+        SvcYield();
+        break;
+
+    case SVC_PANIC:
+        cpu[GetCpuCore()].panicMsg = (const char *)(CurrentProcess()->context.x0);
+        SvcPanic();
+        break;
+
+    default: {
+            char msg[128];
+            sprintf(msg, "Unknown or Unsupported Service call: %x", service);
+            SavePanicEl1(msg);
+        }
+    }
+}
+
+
+

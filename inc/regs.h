@@ -18,13 +18,22 @@
 //
 // -- Memory Barrier instructions
 //    ---------------------------
+inline void DMB_ISH(void) { __asm__ volatile("dmb ish" ::: "memory"); }
+inline void DMB_SY(void) { __asm__ volatile("dmb sy" ::: "memory"); }
 inline void DSB_ISH(void) { __asm__ volatile("dsb ish" ::: "memory"); }
 inline void DSB_ISHST(void) { __asm__ volatile("dsb ishst" ::: "memory"); }
 inline void DSB_SY(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 inline void ISB(void) { __asm__ volatile("isb" ::: "memory"); }
+inline void SEV(void) { __asm__ volatile("dmb sy\n sev" ::: "memory"); }
 inline void TLBI_ALLE1(void) { __asm__ volatile("tlbi alle1" ::: "memory"); }
 inline void TLBI_VAELIS(uint64_t a) { __asm__ volatile("tlbi vaae1, %0" :: "r"(a) : "memory"); }
 inline void TLBI_VMALLE1IS(void) { __asm__ volatile("tlbi    vmalle1is" ::: "memory"); }
+inline void WFE(void) { __asm__ volatile("dmb sy\n wfe" ::: "memory"); }
+
+
+inline void MemoryVisibilityBarrier(void) { DMB_SY(); }
+inline void DataSynchronizationBarrier(void) { DSB_SY(); }
+inline void InstructionSynchronizationBarrier(void) { ISB(); }
 
 
 
@@ -90,18 +99,18 @@ inline uint64_t ReadX29(void) {
     uint64_t rv; __asm__ volatile("mov %0, x29" : "=r"(rv) :: "memory"); return rv;
 }
 inline uint64_t ReadDaif(void) {
-    uint64_t rv; __asm__ volatile("msr daif, %0" : "=r"(rv) :: "memory"); return rv;
+    uint64_t rv; __asm__ volatile("mrs %0, daif" : "=r"(rv) :: "memory"); return (rv >> 6);
 }
-inline void DisableIrq(void) { __asm__ volatile ("msr daifset, #2" ::: "memory"); }
-inline void DisableFiq(void) { __asm__ volatile ("msr daifset, #1" ::: "memory"); }
-inline void EnableIrq(void) { __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
-inline void EnableFiq(void) { __asm__ volatile ("msr daifclr, #1" ::: "memory"); }
-inline void UnmaskIrq(void) {
-    uint64_t spsr;
-    __asm__ volatile("mrs %0, SPSR_EL1" : "=r"(spsr) :: "memory");
-    spsr &= (~(1<<7));
-    __asm__ volatile("msr SPSR_EL1, %0" :: "r"(spsr) : "memory");
-}
+
+
+inline uint64_t DisableIRQ(void) { uint64_t rv; __asm__ volatile ("mrs %0, daif\n isb\n msr daifset, #2" : "=r"(rv) :: "memory"); return (rv >> 6) & 2; }
+inline void RestoreIRQ(uint64_t v) { if ((v & 2) == 0) __asm__ volatile ("msr daifclr, #2" ::: "memory"); }
+
+inline uint64_t DisableFIQ(void) { uint64_t rv; __asm__ volatile ("mrs %0, daif\n msr daifset, #1" : "=r"(rv) :: "memory"); return (rv >> 6) & 1; }
+inline void RestoreFIQ(uint64_t v) { if ((v & 1) == 0) __asm__ volatile ("msr daifclr, #1" ::: "memory"); }
+
+inline void DisableInterrupts(void) { __asm__ volatile ("msr daifset, #0xf" ::: "memory"); }
+inline void EnableInterrupts(void) { __asm__ volatile ("msr daifclr, #0xf" ::: "memory"); }
 
 
 
@@ -137,5 +146,6 @@ inline void WriteTTBR1_EL1(uint64_t v) {
 //    ------------------------------------------------
 typedef struct {
     uint64_t tpidr_el1;
+    uint64_t spsr_el1;
 } CpuReg_t;
 

@@ -464,6 +464,7 @@ void DebugHeap(void)
 
         if (MATCH("help")) {
             kprintf("Query the status of the kernel heap\n");
+            kprintf("   info\n");
             kprintf("   stat\n");
 
             continue;
@@ -472,6 +473,11 @@ void DebugHeap(void)
         if (MATCH("stat")) {
             kprintf("Check the health of the Heap (no response is clean)\n");
             HeapCheckHealth();
+            return;
+        }
+
+        if (MATCH("info")) {
+            DumpHeapInfo();
             return;
         }
     }
@@ -563,6 +569,11 @@ void DebugProc(void)
             DumpProcTable();
             continue;
         }
+
+        if (MATCH("ready")) {
+            DumpReadyQueue();
+            continue;
+        }
     }
 }
 
@@ -583,6 +594,7 @@ void DebugCpu(void)
         if (MATCH("help")) {
             kprintf("Query the status of the selected cpu structure\n");
             kprintf("   stat\n");
+            kprintf("   log\n");
 
             continue;
         }
@@ -610,6 +622,12 @@ void DebugCpu(void)
 
             continue;
         }
+
+
+        if (MATCH("log")) {
+            PrintLog(core);
+            continue;
+        }
     }
 
     //
@@ -625,13 +643,14 @@ exit:
     kprintf("Online.............: %s\n", payload->online ? "yes" : "no");
     kprintf("Current Thread name: %-32.32s\n", payload->curThread->name);
     kprintf("Idle Thread name...: %-32.32s\n", payload->idleThread->name);
-    kprintf("Kernel Svc Stack...: %p\n", payload->kernelStack);
     kprintf("IRQ Stack..........: %p\n", payload->irqStack);
     kprintf("FIQ Stack..........: %p\n", payload->fiqStack);
     kprintf("Preempt Count......: %d\n", payload->preemptCount);
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
+    kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
+    kprintf("Idle Process %s at %p\n", payload->idleThread->name, payload->idleThread);
 }
 
 
@@ -662,6 +681,7 @@ void DebugReg(void)
                 IpiComm_t *tgt = ipiToCore[GetCpuCore()];
                 CpuReg_t *reg = (CpuReg_t *)tgt->buffer;
                 reg->tpidr_el1 = ReadTPIDR_EL1();
+                reg->spsr_el1 = ReadSPSR_EL1();
                 goto exit;
             }
 
@@ -691,6 +711,7 @@ exit:
 
     CpuReg_t *payload = (CpuReg_t *)reply->buffer;
     kprintf("tpidr_el1.......: %p\n", payload->tpidr_el1);
+    kprintf("spsr_el1........: %p\n", payload->spsr_el1);
 }
 
 
@@ -701,6 +722,9 @@ exit:
 //    ---------------------------------------------
 void Debugger(void)
 {
+    extern void UartPutC_NoLock(unsigned char c);
+    UartPutC_NoLock('Z');
+
     kprintf("Century-OS Integeated Debugger\n");
 
     while (true) {
@@ -720,7 +744,7 @@ void Debugger(void)
         else if (MATCH("proc"))         DebugProc();
         else if (MATCH("cpu"))          DebugCpu();
         else if (MATCH("reg"))          DebugReg();
-        else if (MATCH("panic"))        Panic("Debugger Panic", NULL);
+        else if (MATCH("panic"))        SavePanicEl1("Debugger Panic");
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

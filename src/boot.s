@@ -319,6 +319,7 @@ StartAllCores:
     sev
 
     str     x2, [x1, 0x18]              // set the start address at 0xf0
+    dmb     sy
     sev                                 // -- wake up the cores
 
     // -- then check the mailboxes to see if we can wake up the cores
@@ -417,7 +418,7 @@ el3_entry:
     // -- configure the state for EL2
     mov     x1, xzr                     // clear x3 (endianness)
     mov     x1, #0b1001                 // set EL2 return state
-    orr     x1, x1, #0b0111000000       // mask interrupts
+    orr     x1, x1, #0b1111000000       // mask interrupts
     msr     SPSR_EL3, x1                // return state
 
     mov     x1, xzr
@@ -456,6 +457,7 @@ el2_entry:
     orr     x1, x1, #(1 << 6)           // Mask FIQ
     orr     x1, x1, #(1 << 7)           // Mask IRQ
     orr     x1, x1, #(1 << 8)           // Mask SError
+    orr     x1, x1, #(1 << 9)           // Mask Debug
     msr     SPSR_EL2, x1
     msr     SPSR_EL1, x1                // update EL1 as well
 
