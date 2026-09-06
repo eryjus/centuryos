@@ -86,7 +86,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     extern bool debug;
     debug = true;
 
-    PerCoreInit(0);
+    EarlyPerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
@@ -154,7 +154,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 //    -----------------
 void Core1Main(void)
 {
-    PerCoreInit(1);
+    EarlyPerCoreInit(1);
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
@@ -170,7 +170,7 @@ void Core1Main(void)
 //    -----------------
 void Core2Main(void)
 {
-    PerCoreInit(2);
+    EarlyPerCoreInit(2);
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
@@ -186,7 +186,7 @@ void Core2Main(void)
 //    -----------------
 void Core3Main(void)
 {
-    PerCoreInit(3);
+    EarlyPerCoreInit(3);
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();

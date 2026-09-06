@@ -72,7 +72,7 @@ extern struct PerCpuData_t cpu[4];
 //
 // -- Per core dynamic initialization
 //    -------------------------------
-void PerCoreInit(int c);
+void EarlyPerCoreInit(int c);
 void LatePerCoreInit(int c);
 
 

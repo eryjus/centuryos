@@ -7,11 +7,21 @@
 //!  @details       Many of the concept here are presented by Grok.  The resemblence to what Grok suggested wanes
 //!                 as things are updated and made to work properly.
 //!
-//!     Date     | Tracker | Version | Pgmr | Description
-//!  ----------- | ------- | ------- | ---- | ----------------------------------------------------------------------
-//!  2025-Aug-05 |  (R7)   |  0.0.0  | ADCL | Initial version
+//!  |    Date     | Tracker | Version | Pgmr | Description                                                     |
+//!  | ----------- | ------- | ------- | ---- | --------------------------------------------------------------- |
+//!  | 2025-Aug-05 |  (R7)   |  0.0.0  | ADCL | Initial version                                                 |
 //
 //===================================================================================================================
+
+
+
+#ifdef DOXYGEN_GEN
+//---------------------------------------------------------------------------------------------------
+//! @fn     void RestoreTask(void)         Restore a task's context giving CPU control to a new task.
+//! @note   @ref RestoreTask is a jump target, not a proper function.  @see `exception.s`.
+//---------------------------------------------------------------------------------------------------
+extern void RestoreTask(void);
+#endif
 
 
 
@@ -84,7 +94,7 @@ typedef enum {
 //-----------------------------------------------------
 //! This structure holds the AArch64 state information.
 //! This is the compelte context saved during a task swap.  The sequence here is critical, and must be restored via @ref RestoreTask.
-//! @context    Only accessible when interrupts are disabled.
+//! @note    "IntDisable"        "Only accessible when interrupts are disabled."
 //-----------------------------------------------------
 typedef struct AArch64Context_t {
     addr64_t x0;                        //!< x0 register saved value
@@ -130,17 +140,20 @@ typedef struct AArch64Context_t {
 
 
 
-//-----------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------
 //! Wait queue link for process queues.
 //! This doubly linked list is used as a ring to hold a list of proesses.  The actual start of the list
-//! is one of these structures where @ref pcb points to `NULL`.  @ref prev and @ref next always point
-//! to something valid, which in the case of an empty list, the list structure itself.
+//! is one of these structures where @ref WaitQueueNode_t::pcb points to `NULL`.  @ref WaitQueueNode_t::prev and
+//! @ref WaitQueueNode_t::next always point to something valid, which in the case of an empty list, the list
+//! structure itself.
 //!
 //! This is a critical data structure which can be updated at any time by any core.  Any read of the
-//! @ref prev or @ref next member needs to be prefaces with a call to @ref MemoryVisibilityBarrier() and any
-//! update to @ref prev or @ref next needs to be followed by a call to @ref MemoryVisibilityBarrier().
-//! @spinlock   @ref schedulerLock
-//-----------------------------------------------------------------------------------------------------
+//! @ref WaitQueueNode_t::prev or @ref WaitQueueNode_t::next member needs to be prefaces with a call to
+//! @ref MemoryVisibilityBarrier() and any update to @ref WaitQueueNode_t::prev or @ref WaitQueueNode_t::next
+//! needs to be followed by a call to @ref MemoryVisibilityBarrier().
+//!
+//! @note   @ref schedulerLock      @ref schedulerLock must be held to access
+//--------------------------------------------------------------------------------------------------------------
 typedef struct WaitQueueNode_t {
     struct ProcessControlBlock_t *pcb;          //!< Pointer to the PCB
     volatile struct WaitQueueNode_t *next;      //!< Next node in the wait queue; be sure to call @ref MemoryVisibilityBarrier()
@@ -152,7 +165,7 @@ typedef struct WaitQueueNode_t {
 //---------------------------------------------------------------------------
 //! This is a process control block.
 //! Each process in the system is abstracted as a instance of this structure.
-//! @spinlock       @ref schedulerLock
+//! @note       @ref schedulerLock  @ref schedulerLock must be held to access
 //---------------------------------------------------------------------------
 typedef struct ProcessControlBlock_t {
     AArch64Context_t context;           //!< CPU state for preemption

@@ -24,7 +24,7 @@
 //! @note The @ref processTable variable is an array, but is mapped into virtual memory directly.  Therefore,
 //!       this pointer is really an array of pointers (each element will be allocated from the kernel heap).
 //! @see    ProcessInit()
-//! @spinlock   Guarded by @ref schedulerLock
+//! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
 //-----------------------------------------------------------------------------------------------------------
 volatile ProcessControlBlock_t * *processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
 
@@ -67,7 +67,7 @@ static const char *stsDesc[] = {
 //! This structure will be a queue of processes.
 //! This queue is used in several places, such as a list of process ready to get CPU time and a list of processes
 //! which are blocked.
-//! @spinlock       Guarded by @ref schedulerLock
+//! @note       Guarded by @ref schedulerLock
 //---------------------------------------------------------------------------------------------------------------
 typedef struct ProcQueue_t {
     WaitQueueNode_t ring;
@@ -81,7 +81,7 @@ typedef struct ProcQueue_t {
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @spinlock       Guarded by @ref schedulerLock
+//! @note       Guarded by @ref schedulerLock
 //----------------------------------------------------------------------------------------------------------------
 ProcQueue_t readyQueue;
 
@@ -93,7 +93,7 @@ ProcQueue_t readyQueue;
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @spinlock       Guarded by @ref schedulerLock
+//! @note       Guarded by @ref schedulerLock
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t blockedQueue;
 
@@ -104,7 +104,7 @@ ProcQueue_t blockedQueue;
 //! The @ref Idle() processes exists to give the CPU something to do when there is nothing else looking for CPU time.
 //! Its intent is to give the CPU a break using the `wfe` nmemonic, which I believe is intended to give the CPU a
 //! chance to enter a low power state.
-//! @context    Kernel process
+//! @note    Kernel process
 //-------------------------------------------------------------------------------------------------------------------
 static void Idle(void)
 {
@@ -121,8 +121,8 @@ static void Idle(void)
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param   q      The queue to check if empty
 //! @return         Whether the queue is empty (`true`) or not (`false`)
-//! @spinlock       Caller must hold @ref schedulerLock
-//! @context        Kernel process
+//! @note       Caller must hold @ref schedulerLock
+//! @note        Kernel process
 //-------------------------------------------------------------------------------------------------
 static bool QueueEmpty(ProcQueue_t *q)
 {
@@ -136,8 +136,8 @@ static bool QueueEmpty(ProcQueue_t *q)
 //! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @spinlock       Caller must hold @ref schedulerLock
-//! @context        Kernel process
+//! @note       Caller must hold @ref schedulerLock
+//! @note        Kernel process
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
@@ -157,8 +157,8 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @spinlock       Caller must hold @ref schedulerLock
-//! @context        Kernel process
+//! @note       Caller must hold @ref schedulerLock
+//! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 {
@@ -189,7 +189,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
 //! This initialization procedure initializes all the required process structures,
 //! allocates frames for the process pointer table, creates the 4 @ref Idle() processes,
 //! initializes the @ref readyQueue and the @ref blockedQueue.
-//! @context    Initialization
+//! @note    Initialization
 //--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
@@ -262,8 +262,8 @@ void ProcessInit(void)
 //!     5   Debugger                           5    4    3   RUN         1
 //!     6   PrintA                             3    3    1   HLD         0
 //! @endcode
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Debugger
+//! @note       Obtains @ref schedulerLock
+//! @note        Debugger
 //------------------------------------------------------------------------------------
 void DumpProcTable(void)
 {
@@ -314,8 +314,8 @@ void DumpProcTable(void)
 //!     8   PrintC                             3
 //!     9   PrintD                             3
 //! @endcode
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Debugger
+//! @note       Obtains @ref schedulerLock
+//! @note        Debugger
 //------------------------------------------------------------------------------------------------------
 void DumpReadyQueue(void)
 {
@@ -339,8 +339,8 @@ void DumpReadyQueue(void)
 //! Identify a new task to be given control.
 //! This function will determine the next process to get some time on the CPU.  It does this by
 //! updating @ref curThread to the proper process to get the CPU.
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Interrupt, Kernel Process
+//! @note       Obtains @ref schedulerLock
+//! @note        Interrupt, Kernel Process
 //---------------------------------------------------------------------------------------------
 void Reschedule(void)
 {
@@ -400,8 +400,8 @@ void Reschedule(void)
 //! Create a new Process in the @ref PROCESS_STATE_STARTING status.
 //! Creates a nre process, adding it to the @ref processTable in the @ref PROCESS_STATE_STARTING
 //! status.  All of the register values in @ref ProcessControlBlock_t will be set to 0.
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Kernel Process
+//! @note       Obtains @ref schedulerLock
+//! @note        Kernel Process
 //----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
 {
@@ -489,8 +489,8 @@ exit:
 //! to the @ref readyQueue.
 //! @param  pcb     The process to move to the @ref readyQueue
 //! @return         The value passed in the pcb parameter
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Kernel Process
+//! @note       Obtains @ref schedulerLock
+//! @note        Kernel Process
 //------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
@@ -512,9 +512,9 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //! Block a process from running.
 //! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
 //! process must be the currently running process.
-//! @param  pcb     The process to move to the @ref readyQueue
-//! @spinlock       Obtains @ref schedulerLock
-//! @context        Kernel Process
+//! @param  state   The new state of the process after this call
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 void BlockProcess(ProcessState_t state)
 {

@@ -1,14 +1,14 @@
 //===================================================================================================================
 //
-//  cpu.c -- This file implements the CPU cores structures and related functions
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Aug-31    R10     0.0.0   ADCL  Initial version
+//! @file   cpu.c           This file implements the CPU cores structures and related functions
+//!
+//! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! @details        This file contains the code to abstract the CPU.
+//!
+//!  |    Date     | Tracker | Version | Pgmr | Description                                                     |
+//!  | ----------- | ------- | ------- | ---- | --------------------------------------------------------------- |
+//!  | 2025-Aug-31 |   R10   |  0.0.0  | ADCL | Initial version                                                 |
 //
 //===================================================================================================================
 
@@ -18,9 +18,11 @@
 
 
 
-//
-// -- The CPU structure initialization data
-//    -------------------------------------
+//-----------------------------------------------------------------------------------
+//! The CPU structure initialization data.
+//! The @ref cpu structure is initialized here.  All of the elements are read only or
+//! protected by per-core interrupt and not accessed from normal code.
+//-----------------------------------------------------------------------------------
 struct PerCpuData_t cpu[4] = {
     {
         .coreId = 0,
@@ -77,17 +79,26 @@ struct PerCpuData_t cpu[4] = {
 };
 
 
-//
-// -- Halt the cpu
-//    ------------
-void Halt(void) { DisableInterrupts(); while (true) { WFE(); } }
+
+//------------------------------------------------------------------------------------
+//! Halt the cpu.
+//! Disable interrupts and enter a low-power busy wait.  This functions never returns.
+//------------------------------------------------------------------------------------
+void Halt(void) {
+    DisableInterrupts();
+    while (true) {
+        WFE();
+    }
+}
 
 
 
-//
-// -- Per Core Initialization
-//    -----------------------
-void PerCoreInit(int c)
+// --------------------------------------------------------------------
+//! Perform the Early Per Core Initialization.
+//! As the name implies, there is also a @ref LatePerCoreInit function.
+//! @param      c       This i the core in question to be initializaed.
+// --------------------------------------------------------------------
+void EarlyPerCoreInit(int c)
 {
     struct PerCpuData_t *core = &(cpu[c]);
 
@@ -102,7 +113,8 @@ void PerCoreInit(int c)
 
 //---------------------------------------------------------------------------------
 //! Late Per Core Initialization.
-//! This initialization takes place after all the other initialization is complete.
+//! As the name implies, there is also an @ref EarlyPerCoreInit function.  This
+//! initialization takes place after all the other initialization is complete.
 //! It is the final tasks to be completed as it also enables interrupts, starting
 //! the operating system running.
 //---------------------------------------------------------------------------------
