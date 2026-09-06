@@ -100,3 +100,26 @@ void PerCoreInit(int c)
 
 
 
+//---------------------------------------------------------------------------------
+//! Late Per Core Initialization.
+//! This initialization takes place after all the other initialization is complete.
+//! It is the final tasks to be completed as it also enables interrupts, starting
+//! the operating system running.
+//---------------------------------------------------------------------------------
+void LatePerCoreInit(int c)
+{
+    //  disable TTBR0
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000010100101;
+    WriteTCR_EL1(tcr);
+
+    //  clear the Starting address
+    WriteTTBR0_EL1(0);
+
+    //  only online when we can respond to IPI and Panic()s
+    cpu[c].online = true;
+    EnableInterrupts();         //  delay enabling interrupts as long as possible
+}
+
+
