@@ -47,7 +47,7 @@ inline uint64_t ReadCntpCtl_EL0(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CNTP_CTL_EL0" : "=r"(rv) :: "memory"); return rv;
 }
 inline uint64_t ReadCntpCt_EL0(void) {
-    uint64_t rv; __asm__ volatile("mrs %0, CNTPCT_EL0" : "=r"(rv) :: "memory"); return rv;
+    uint64_t rv; DSB_SY(); __asm__ volatile("mrs %0, CNTPCT_EL0" : "=r"(rv) :: "memory"); return rv;
 }
 inline uint64_t ReadCurrentEL(void) {
     uint64_t rv; __asm__ volatile("mrs %0, CurrentEL" : "=r"(rv) :: "memory"); return rv;

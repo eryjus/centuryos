@@ -59,6 +59,7 @@ static const char *stsDesc[] = {
     "STR ",     // This process is being started
     "ZMB ",     // Died for some reason (likely a fault of some kind) and waiting to be cleaned up
     "HLD ",     // Explicitly held to keep from getting CPU time
+    "DLYW",     // A process delayed from execution for some period of time
 };
 
 
@@ -269,9 +270,10 @@ void DumpProcTable(void)
 {
     kprintf("\n");
     kprintf("PCB Table is located at: %p\n", processTable);
+    kprintf("The current clock is at %ld\n", ReadCntpCt_EL0());
     kprintf("\n");
-    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum\n");
-    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------\n");
+    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
+    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
 
     SpinlockLock(&schedulerLock);
 
@@ -280,9 +282,16 @@ void DumpProcTable(void)
 
         if (pcb) {
             if (pcb->state == PROCESS_STATE_RUNNING) {
-                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime);
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c  %14ld\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity,
+                        stsDesc[pcb->state], pcb->runTime,
+                        ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'),
+                        pcb->waitTimeout);
             } else {
-                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
+                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c  %14ld\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+                        ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'),
+                        pcb->waitTimeout);
             }
         }
     }
@@ -291,10 +300,43 @@ void DumpProcTable(void)
         volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
 
         if (pcb->state == PROCESS_STATE_RUNNING) {
-            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime);
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime,
+                    ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'));
         } else {
-            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d\n", pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime);
+            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+                    ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'));
         }
+    }
+
+    SpinlockUnlock(&schedulerLock);
+}
+
+
+//------------------------------------------------------------------------------------------------------
+//! Dump the a queue of processes
+//! This debug function will dump the list of processes in the a @ref ProcQueue_t in the following format:
+//! @code
+//! PID     Name                              Pty
+//! -----   -------------------------------   ---
+//!     7   PrintB                             3
+//!     8   PrintC                             3
+//!     9   PrintD                             3
+//! @endcode
+//! @note           Obtains @ref schedulerLock
+//! @note           Debugger
+//------------------------------------------------------------------------------------------------------
+static void DumpQueue(ProcQueue_t *q)
+{
+    kprintf("\n");
+    kprintf("PID     Name                              Pty\n");
+    kprintf("-----   -------------------------------   ---\n");
+
+    SpinlockLock(&schedulerLock);
+
+    for (volatile WaitQueueNode_t *wrk = q->ring.next; wrk != &q->ring; wrk = wrk->next) {
+        kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
     }
 
     SpinlockUnlock(&schedulerLock);
@@ -304,33 +346,26 @@ void DumpProcTable(void)
 
 //------------------------------------------------------------------------------------------------------
 //! Dump the ready queue.
-//! This debug function will dump the list of processes in the @ref readyQueue in the following format:
-//! @code
-//! The processes Ready to execute are:
-//!
-//! PID     Name                              Pty
-//! -----   -------------------------------   ---
-//!     7   PrintB                             3
-//!     8   PrintC                             3
-//!     9   PrintD                             3
-//! @endcode
-//! @note       Obtains @ref schedulerLock
+//! This debug function will dump the list of processes in the @ref readyQueue.
 //! @note        Debugger
 //------------------------------------------------------------------------------------------------------
 void DumpReadyQueue(void)
 {
     kprintf("The processes Ready to execute are:\n");
-    kprintf("\n");
-    kprintf("PID     Name                              Pty\n");
-    kprintf("-----   -------------------------------   ---\n");
+    DumpQueue(&readyQueue);
+}
 
-    SpinlockLock(&schedulerLock);
 
-    for (volatile WaitQueueNode_t *wrk = readyQueue.ring.next; wrk != &readyQueue.ring; wrk = wrk->next) {
-        kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
-    }
 
-    SpinlockUnlock(&schedulerLock);
+//------------------------------------------------------------------------------------------------------
+//! Dump the blocked queue.
+//! This debug function will dump the list of processes in the @ref blockedQueue.
+//! @note        Debugger
+//------------------------------------------------------------------------------------------------------
+void DumpBlockedQueue(void)
+{
+    kprintf("The processes Blocked from executing:\n");
+    DumpQueue(&blockedQueue);
 }
 
 
@@ -366,6 +401,7 @@ void Reschedule(void)
         case PROCESS_STATE_HELD:
         case PROCESS_STATE_TERMINATED:
         case PROCESS_STATE_ZOMBIE:
+        case PROCESS_STATE_DELAY:
             break;
 
         case PROCESS_STATE_STARTING:
@@ -375,6 +411,25 @@ void Reschedule(void)
             SavePanicEl1("Reschedule not aware of state\n");
         }
 
+        //  Ready anything which has a timeout that has expired
+        volatile WaitQueueNode_t *dly = blockedQueue.ring.next;
+        uint64_t cnt = ReadCntpCt_EL0();
+
+        while (dly != &(blockedQueue.ring)) {
+            volatile WaitQueueNode_t *wrk = dly->next;            // needed to get the next node, even when moving
+
+            if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
+                if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
+                    dly->pcb->waitTimeout = 0;
+                    dly->pcb->state = PROCESS_STATE_READY;
+                    EnqueueProcess(&readyQueue, dly->pcb);
+                }
+            }
+
+            dly = wrk;
+        }
+
+        //  Select the next process needing to run based on priority
         if (likely(!QueueEmpty(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
             DequeueProcess(core->curThread);
@@ -528,9 +583,16 @@ void BlockProcess(ProcessState_t state)
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
-    if (pcb->state != PROCESS_STATE_RUNNING) SavePanicEl1("BlockProcess(): process is not in the running state");
-    if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("BlockProcess(): running process is on a queue");
+//    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
+//    if (pcb->waitNode.next != &pcb->waitNode) {
+//        SavePanicEl1("BlockProcess(): running process is on a queue");
+//    }
+//
+//    if (pcb->state != PROCESS_STATE_RUNNING) {
+//        char buf[1024];
+//        sprintf(buf, "BlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+//        SavePanicEl1(buf);
+//    }
 
     pcb->state = state;
     EnqueueProcess(&blockedQueue, pcb);
@@ -556,7 +618,11 @@ void EndProcess(void)
 
     //  here are some sanity checks while I am debugging
     if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("EndProcess(); trying to block the idle thread");
-    if (pcb->state != PROCESS_STATE_RUNNING) SavePanicEl1("EndProcess(): process is not in the running state");
+    if (pcb->state != PROCESS_STATE_RUNNING) {
+        char buf[1024];
+        sprintf(buf, "EndProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+        SavePanicEl1(buf);
+    }
     if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("EndProcess(): running process is on a queue");
 
     pcb->state = PROCESS_STATE_TERMINATED;

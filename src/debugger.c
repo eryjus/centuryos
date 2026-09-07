@@ -560,7 +560,9 @@ void DebugProc(void)
 
         if (MATCH("help")) {
             kprintf("Query the status of know processes\n");
-            kprintf("   stat\n");
+            kprintf("   stat        dump all processes in the process table\n");
+            kprintf("   ready       dump the processes in the ready queue\n");
+            kprintf("   blocked     dump the processes in the blocked queue\n");
 
             continue;
         }
@@ -572,6 +574,11 @@ void DebugProc(void)
 
         if (MATCH("ready")) {
             DumpReadyQueue();
+            continue;
+        }
+
+        if (MATCH("blocked")) {
+            DumpBlockedQueue();
             continue;
         }
     }
@@ -722,9 +729,6 @@ exit:
 //    ---------------------------------------------
 void Debugger(void)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-    UartPutC_NoLock('Z');
-
     kprintf("Century-OS Integeated Debugger\n");
 
     while (true) {

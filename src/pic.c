@@ -109,11 +109,13 @@ void TimerInit(void)
 //    ---------------------------
 void DelayMs(int ms)
 {
-    DataSynchronizationBarrier();
     uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
 
-    DataSynchronizationBarrier();
-    while (ReadCntpCt_EL0() < target) { DataSynchronizationBarrier(); }
+    CurrentProcess()->waitTimeout = target;
+
+    do {
+        BlockProcess(PROCESS_STATE_DELAY);
+    } while (ReadCntpCt_EL0() < target);
 }
 
 

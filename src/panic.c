@@ -875,10 +875,6 @@ void Panic(void)
     kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
     kprintf("\n");
 
-    MmuPrintKernelMapping(LOG_CORE_0);
-    kprintf("\n\nCore %d Log:\n", GetCpuCore());
-    UartPutS_NoLock((const char *)((LOG_CORE_0) + (2 * 1024 * 1024 * GetCpuCore())));
-
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
 

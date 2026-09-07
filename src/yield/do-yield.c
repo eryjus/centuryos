@@ -31,11 +31,8 @@
 //------------------------------------------------------------------------------------------------------------
 void DoYield(void)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
     core->needResched = true;
-    UartPutC_NoLock('Y');
     Reschedule();
 }
 

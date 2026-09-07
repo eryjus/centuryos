@@ -61,6 +61,7 @@ typedef enum {
     PROCESS_STATE_STARTING,             //!< creating a new process
     PROCESS_STATE_ZOMBIE,               //!< a dead process that needs to be cleaned up
     PROCESS_STATE_HELD,                 //!< A held process waiting for release
+    PROCESS_STATE_DELAY,                //!< A process delaying for some period of time
 } ProcessState_t;
 
 
@@ -215,6 +216,7 @@ inline ProcessControlBlock_t *CurrentProcess(void) {
 void ProcessInit(void);
 void DumpProcTable(void);
 void DumpReadyQueue(void);
+void DumpBlockedQueue(void);
 void Reschedule(void);
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
