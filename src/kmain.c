@@ -83,9 +83,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
 
 
-    extern bool debug;
-    debug = true;
-
     EarlyPerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
@@ -212,7 +209,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 
     EndProcess();
 }

@@ -51,7 +51,7 @@ volatile bool scheduleEnable = false;
 //! Status descriptions.
 //! Thse descriptions are used to output the status to the debugger interface
 //---------------------------------------------------------------------------
-static const char *stsDesc[] = {
+const char *stsDesc[] = {
     "TERM",     // Terminated (including self-terminated)
     "RDY ",     // Ready to CPU time
     "RUN ",     // Currently running on the CPU
@@ -61,18 +61,6 @@ static const char *stsDesc[] = {
     "HLD ",     // Explicitly held to keep from getting CPU time
     "DLYW",     // A process delayed from execution for some period of time
 };
-
-
-
-//---------------------------------------------------------------------------------------------------------------
-//! This structure will be a queue of processes.
-//! This queue is used in several places, such as a list of process ready to get CPU time and a list of processes
-//! which are blocked.
-//! @note       Guarded by @ref schedulerLock
-//---------------------------------------------------------------------------------------------------------------
-typedef struct ProcQueue_t {
-    WaitQueueNode_t ring;
-} ProcQueue_t;
 
 
 
@@ -270,31 +258,12 @@ void DumpProcTable(void)
 {
     kprintf("\n");
     kprintf("PCB Table is located at: %p\n", processTable);
-    kprintf("The current clock is at %ld\n", ReadCntpCt_EL0());
+    kprintf("The current clock is at %luu\n", ReadCntpCt_EL0());
     kprintf("\n");
     kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
     kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
 
     SpinlockLock(&schedulerLock);
-
-    for (int i = 0; i < MAX_PROCESSES; i ++) {
-        volatile ProcessControlBlock_t *pcb = processTable[i];
-
-        if (pcb) {
-            if (pcb->state == PROCESS_STATE_RUNNING) {
-                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c  %14ld\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity,
-                        stsDesc[pcb->state], pcb->runTime,
-                        ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'),
-                        pcb->waitTimeout);
-            } else {
-                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c  %14ld\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
-                        ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'),
-                        pcb->waitTimeout);
-            }
-        }
-    }
 
     for (int i = 0; i < 4; i ++) {
         volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
@@ -307,6 +276,25 @@ void DumpProcTable(void)
             kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c\n",
                     pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
                     ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'));
+        }
+    }
+
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        volatile ProcessControlBlock_t *pcb = processTable[i];
+
+        if (pcb) {
+            if (pcb->state == PROCESS_STATE_RUNNING) {
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity,
+                        stsDesc[pcb->state], pcb->runTime,
+                        ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'),
+                        pcb->waitTimeout);
+            } else {
+                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+                        ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'),
+                        pcb->waitTimeout);
+            }
         }
     }
 
@@ -374,13 +362,17 @@ void DumpBlockedQueue(void)
 //! Identify a new task to be given control.
 //! This function will determine the next process to get some time on the CPU.  It does this by
 //! updating @ref curThread to the proper process to get the CPU.
+//! @returns    Whether @ref Reschedule was able to obtain the lock and complete selecting
+//!             the new process.
+//! @retval     true    when the reschedule was successful or a reschedule was not required
+//! @retval     false   when the reschedule was not successful and needs a retry
 //! @note       Obtains @ref schedulerLock
-//! @note        Interrupt, Kernel Process
+//! @note       Interrupt, Kernel Process
 //---------------------------------------------------------------------------------------------
-void Reschedule(void)
+bool Reschedule(void)
 {
     MemoryVisibilityBarrier();                  // make sure all updates are visible before reading
-    if (unlikely(!scheduleEnable)) return;
+    if (unlikely(!scheduleEnable)) return false;
 
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
     ProcessControlBlock_t *pcb = core->curThread;
@@ -388,11 +380,16 @@ void Reschedule(void)
     assert_msg((core->curThread != NULL), "Current Process is NULL");
 
     if (unlikely(core->needResched)) {
-        if (!SpinlockTry(&schedulerLock)) return;
+        if (!SpinlockTry(&schedulerLock)) {
+            return false;
+        }
+
+        if (core->noResched) goto exit;
 
         switch(pcb->state) {
         case PROCESS_STATE_READY:
         case PROCESS_STATE_RUNNING:
+
             pcb->state = PROCESS_STATE_READY;
             if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb);
             break;
@@ -411,6 +408,11 @@ void Reschedule(void)
             SavePanicEl1("Reschedule not aware of state\n");
         }
 
+        if (core->idle) {
+            core->curThread = core->idleThread;
+            goto exit;
+        }
+
         //  Ready anything which has a timeout that has expired
         volatile WaitQueueNode_t *dly = blockedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
@@ -420,9 +422,11 @@ void Reschedule(void)
 
             if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
                 if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
+                    DequeueProcess(dly->pcb);
                     dly->pcb->waitTimeout = 0;
                     dly->pcb->state = PROCESS_STATE_READY;
                     EnqueueProcess(&readyQueue, dly->pcb);
+                    MemoryVisibilityBarrier();
                 }
             }
 
@@ -437,6 +441,7 @@ void Reschedule(void)
             core->curThread = core->idleThread;
         }
 
+exit:
         core->curThread->state = PROCESS_STATE_RUNNING;
         core->curThread->core_affinity = core->coreId;
 
@@ -446,7 +451,11 @@ void Reschedule(void)
         while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
 
         SpinlockUnlock(&schedulerLock);
+
+        return true;
     }
+
+    return true;        // though technically no rescheudle occurred, it was not needed either.
 }
 
 
@@ -463,8 +472,6 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     static uint32_t nextPid = 0;
 
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
-//    kprintf("The address of the new PCB for %s is %p (size %x)\n", name, rv, sizeof(ProcessControlBlock_t));
-//    kprintf("   The entry point is %p\n", entry);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
 
@@ -573,8 +580,6 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //--------------------------------------------------------------------------------------------------------
 void BlockProcess(ProcessState_t state)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-
     if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
         return;
     }
@@ -583,16 +588,51 @@ void BlockProcess(ProcessState_t state)
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
-//    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
-//    if (pcb->waitNode.next != &pcb->waitNode) {
-//        SavePanicEl1("BlockProcess(): running process is on a queue");
-//    }
-//
-//    if (pcb->state != PROCESS_STATE_RUNNING) {
-//        char buf[1024];
-//        sprintf(buf, "BlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
-//        SavePanicEl1(buf);
-//    }
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
+    if (pcb->waitNode.next != &pcb->waitNode) {
+        kprintf("\nBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
+        extern const char *stsDesc[];
+        extern ProcQueue_t readyQueue;
+        extern ProcQueue_t blockedQueue;
+        bool onQ = pcb->waitNode.next != &(pcb->waitNode);
+        uint32_t pid = pcb->pid;
+
+        kprintf("Dumping Process %-8d on core %d\n", pid, GetCpuCore());
+        kprintf("------------------------\n");
+        kprintf("PID . . . . . . . : %d\n", pcb->pid);
+        kprintf("Name  . . . . . . : %-32s\n", pcb->name);
+        kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
+        kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
+        kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
+
+        if (onQ) {
+            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
+
+            while (wrk != &(pcb->waitNode)) {
+                if (wrk == &readyQueue.ring) {
+                    kprintf("   Ready Queue\n");
+                    goto more;
+                } else if (wrk == &blockedQueue.ring) {
+                    kprintf("   Blocked Queue\n");
+                    goto more;
+                }
+                wrk = wrk->next;
+            }
+
+            kprintf("   Unknown\n");
+        }
+
+more:
+        kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
+
+        SavePanicEl1("BlockProcess(): running process is on a queue");
+    }
+
+    if (pcb->state != PROCESS_STATE_RUNNING) {
+        char buf[1024];
+        sprintf(buf, "BlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+        SavePanicEl1(buf);
+    }
 
     pcb->state = state;
     EnqueueProcess(&blockedQueue, pcb);
@@ -632,4 +672,32 @@ void EndProcess(void)
 }
 
 
+
+//--------------------------------------------------------------------------------------------------------
+//! Get the @ref ProcessControlBlock_t structure for a pid
+//! This function will search for and obtain the @ref ProcessControlBlock_t structure for the pid
+//! provided in the parameter.  If none is found `NULL` is returned.
+//! @param  pid     The PID for which to find its @ref ProcessControlBlock_t.
+//! @returns        The associated @ref ProcessControlBlock_t for the pid.
+//! @retval     NULL    when the pid is not found.
+//! @note           Obtains @ref schedulerLock
+//--------------------------------------------------------------------------------------------------------
+volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
+{
+    volatile ProcessControlBlock_t *rv = NULL;
+
+    SpinlockLock(&schedulerLock);
+
+    // -- add this process to the to the global table
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        if (processTable[i] == NULL) continue;
+        if (processTable[i]->pid == pid) {
+            rv = processTable[i];
+            break;
+        }
+    }
+
+    SpinlockUnlock(&schedulerLock);
+    return rv;
+}
 
