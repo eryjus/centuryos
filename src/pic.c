@@ -111,7 +111,7 @@ void DelayMs(int ms)
 {
     uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
 
-    CurrentProcess()->waitTimeout = target;
+    cpu[GetCpuCore()].curThread->waitTimeout = target;
 
     do {
         BlockProcess(PROCESS_STATE_DELAY);
@@ -240,7 +240,7 @@ void IpiHandle(int core, int sender)
         addr64_t addr = ipiToCore[GetCpuCore()]->command;
 
         DSB_ISHST();
-        TLBI_VAELIS(addr);
+        TLBI_VAAE1(addr);
         DSB_ISH();
         ISB();
 
