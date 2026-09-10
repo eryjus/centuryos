@@ -40,9 +40,21 @@ typedef bool (*ProcessCompare)(ProcessControlBlock_t *lhs, ProcessControlBlock_t
 //! @param      rhs         the right hand side of the comparison
 //! @returns    whether `lhs->priority <= rhs->priority`
 //------------------------------------------------------------------------------------------------
-bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+static bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 {
     return lhs->priority <= rhs->priority;
+}
+
+
+
+//------------------------------------------------------------------------------------------------
+//! Compare nothing of 2 PCBs; return true
+//! Compares nothing of 2 Process Control Blocks (PCBs) and returns 'true'.
+//! @returns    `true`
+//------------------------------------------------------------------------------------------------
+static bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
+{
+    return true;
 }
 
 
@@ -679,7 +691,7 @@ more:
     }
 
     pcb->state = state;
-    EnqueueProcess(&blockedQueue, pcb, CmpPty);
+    EnqueueProcess(&blockedQueue, pcb, CmpNone);
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
     SaveYieldEl1();
     RestoreIRQ(CurrentProcess()->daif);
