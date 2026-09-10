@@ -18,20 +18,6 @@
 
 
 
-//-------------------------------------------------------------------------------------------------------------
-//! Function definition used for creating several comparisons for maintaining order in a queue.
-//! This function definition will be used to provide several compare functions to @ref EnqueueProcess.
-//! This will allow 1 function to be able to maintain several different sequences in different queues.
-//! @see        @ref blockedQueue which needs no order, so every compare can pass
-//! @see        @ref readyQueue which needs to be sorted in priority order with new iserts happening at the end
-//!             of the same priority
-//! @see        @ref delayedQueue which needs to be sorted in timeout order with new iserts happening at the end
-//!             of the same timeout
-//-------------------------------------------------------------------------------------------------------------
-typedef bool (*ProcessCompare)(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
-
-
-
 //------------------------------------------------------------------------------------------------
 //! Compare the priorities of 2 PCBs
 //! Compares the priorities of 2 Process Control Blocks (PCBs) and returns if the priority of the
@@ -40,7 +26,7 @@ typedef bool (*ProcessCompare)(ProcessControlBlock_t *lhs, ProcessControlBlock_t
 //! @param      rhs         the right hand side of the comparison
 //! @returns    whether `lhs->priority <= rhs->priority`
 //------------------------------------------------------------------------------------------------
-static bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 {
     return lhs->priority <= rhs->priority;
 }
@@ -67,7 +53,7 @@ bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 //! Compares nothing of 2 Process Control Blocks (PCBs) and returns 'true'.
 //! @returns    `true`
 //------------------------------------------------------------------------------------------------
-static bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
+bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
 {
     return true;
 }
@@ -652,7 +638,7 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //! @note           Obtains @ref schedulerLock
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
-static void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
+void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
 {
     if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
         return;
@@ -717,64 +703,6 @@ more:
 }
 
 
-
-//--------------------------------------------------------------------------------------------------------
-//! Block a process from running.
-//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
-//! process must be the currently running process.
-//! @param  state   The new state of the process after this call
-//! @note           Obtains @ref schedulerLock
-//! @note           Kernel Process
-//--------------------------------------------------------------------------------------------------------
-void BlockProcess(ProcessState_t state)
-{
-    DoBlockProcess(state, &blockedQueue, CmpNone);
-}
-
-
-
-
-//--------------------------------------------------------------------------------------------------------
-//! Delay a process from running until timeout
-//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref delayedQueue.  The
-//! process must be the currently running process.
-//! @param  state   The new state of the process after this call
-//! @note           Obtains @ref schedulerLock
-//! @note           Kernel Process
-//--------------------------------------------------------------------------------------------------------
-void DelayProcess(ProcessState_t state)
-{
-    DoBlockProcess(state, &delayedQueue, CmpTimeout);
-}
-
-
-
-//--------------------------------------------------------------------------------------------------------
-//! Quit the current process running.
-//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
-//! queue.  The process must be the currently running process.
-//! @note           Obtains @ref schedulerLock
-//! @note           Kernel Process
-//--------------------------------------------------------------------------------------------------------
-void EndProcess(void)
-{
-    SpinlockLock(&schedulerLock);
-    ProcessControlBlock_t *pcb = CurrentProcess();
-
-    //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("EndProcess(); trying to block the idle thread");
-    if (pcb->state != PROCESS_STATE_RUNNING) {
-        char buf[1024];
-        sprintf(buf, "EndProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
-        SavePanicEl1(buf);
-    }
-    if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("EndProcess(): running process is on a queue");
-
-    pcb->state = PROCESS_STATE_TERMINATED;
-    DequeueProcess(pcb);            // take this process off any queue
-    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
-    SaveYieldEl1();
-}
 
 
 

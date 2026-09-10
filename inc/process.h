@@ -208,6 +208,12 @@ typedef struct ProcQueue_t {
 extern volatile bool scheduleEnable;
 
 
+extern ProcQueue_t readyQueue;
+extern ProcQueue_t blockedQueue;
+extern ProcQueue_t delayedQueue;
+
+
+
 
 //-------------------------------------------------------------------------------------------------------------
 //! Retrieve the pointer to the current processes @ref ProcessControlBlock_t struture.
@@ -223,6 +229,21 @@ inline ProcessControlBlock_t *CurrentProcess(void) {
 }
 
 
+
+//-------------------------------------------------------------------------------------------------------------
+//! Function definition used for creating several comparisons for maintaining order in a queue.
+//! This function definition will be used to provide several compare functions to @ref EnqueueProcess.
+//! This will allow 1 function to be able to maintain several different sequences in different queues.
+//! @see        @ref blockedQueue which needs no order, so every compare can pass
+//! @see        @ref readyQueue which needs to be sorted in priority order with new iserts happening at the end
+//!             of the same priority
+//! @see        @ref delayedQueue which needs to be sorted in timeout order with new iserts happening at the end
+//!             of the same timeout
+//-------------------------------------------------------------------------------------------------------------
+typedef bool (*ProcessCompare)(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
+
+
+
 //--------------------------------------
 //  API Functions for handling processes
 //--------------------------------------
@@ -233,8 +254,49 @@ void DumpBlockedQueue(void);
 bool Reschedule(void);
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
-void BlockProcess(ProcessState_t state);
-void DelayProcess(ProcessState_t state);
-void EndProcess(void);
+//void EndProcess(void);
 volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid);
+void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp);
+
+
+bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
+bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
+bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *);
+
+
+
+//--------------------------------------------------------------------------------------------------------
+//! Block a process from running.
+//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
+//! process must be the currently running process.
+//! @param  state   The new state of the process after this call
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+inline void BlockProcess(ProcessState_t state) { DoBlockProcess(state, &blockedQueue, CmpNone); }
+
+
+
+//--------------------------------------------------------------------------------------------------------
+//! Delay a process from running until timeout
+//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref delayedQueue.  The
+//! process must be the currently running process.
+//! @param  state   The new state of the process after this call
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQueue, CmpTimeout); }
+
+
+
+//--------------------------------------------------------------------------------------------------------
+//! Quit the current process running.
+//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
+//! queue.  The process must be the currently running process.
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+inline void EndProcess(void) { DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone); }
+
+
 
