@@ -486,13 +486,14 @@ bool Reschedule(void)
         }
 
         //  Ready anything which has a timeout that has expired
-        volatile WaitQueueNode_t *dly = blockedQueue.ring.next;
+        volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
-        while (dly != &(blockedQueue.ring)) {
+        while (dly != &(delayedQueue.ring)) {
             volatile WaitQueueNode_t *wrk = dly->next;            // needed to get the next node, even when moving
 
             if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
+                if (dly->pcb->waitTimeout > cnt) break;
                 if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
                     DequeueProcess(dly->pcb);
                     dly->pcb->waitTimeout = 0;
@@ -663,9 +664,7 @@ void BlockProcess(ProcessState_t state)
     if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
     if (pcb->waitNode.next != &pcb->waitNode) {
         kprintf("\nBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
-        extern const char *stsDesc[];
-        extern ProcQueue_t readyQueue;
-        extern ProcQueue_t blockedQueue;
+
         bool onQ = pcb->waitNode.next != &(pcb->waitNode);
         uint32_t pid = pcb->pid;
 
@@ -686,6 +685,9 @@ void BlockProcess(ProcessState_t state)
                     goto more;
                 } else if (wrk == &blockedQueue.ring) {
                     kprintf("   Blocked Queue\n");
+                    goto more;
+                } else if (wrk == &delayedQueue.ring) {
+                    kprintf("   Delayed Queue\n");
                     goto more;
                 }
                 wrk = wrk->next;
@@ -713,6 +715,80 @@ more:
     RestoreIRQ(CurrentProcess()->daif);
 }
 
+
+
+
+//--------------------------------------------------------------------------------------------------------
+//! Delay a process from running until timeout
+//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref delayedQueue.  The
+//! process must be the currently running process.
+//! @param  state   The new state of the process after this call
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+void DelayProcess(ProcessState_t state)
+{
+    if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
+        return;
+    }
+
+    SpinlockLock(&schedulerLock);
+    ProcessControlBlock_t *pcb = CurrentProcess();
+
+    //  here are some sanity checks while I am debugging
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("DelayProcess(); trying to block the idle thread");
+    if (pcb->waitNode.next != &pcb->waitNode) {
+        kprintf("\nDelayProcess(): running process %32s is on a queue\n\n", pcb->name);
+
+        bool onQ = pcb->waitNode.next != &(pcb->waitNode);
+        uint32_t pid = pcb->pid;
+
+        kprintf("Dumping Process %-8d on core %d\n", pid, GetCpuCore());
+        kprintf("------------------------\n");
+        kprintf("PID . . . . . . . : %d\n", pcb->pid);
+        kprintf("Name  . . . . . . : %-32s\n", pcb->name);
+        kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
+        kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
+        kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
+
+        if (onQ) {
+            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
+
+            while (wrk != &(pcb->waitNode)) {
+                if (wrk == &readyQueue.ring) {
+                    kprintf("   Ready Queue\n");
+                    goto more;
+                } else if (wrk == &blockedQueue.ring) {
+                    kprintf("   Blocked Queue\n");
+                    goto more;
+                } else if (wrk == &delayedQueue.ring) {
+                    kprintf("   Delayed Queue\n");
+                    goto more;
+                }
+                wrk = wrk->next;
+            }
+
+            kprintf("   Unknown\n");
+        }
+
+more:
+        kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
+
+        SavePanicEl1("DelayProcess(): running process is on a queue");
+    }
+
+    if (pcb->state != PROCESS_STATE_RUNNING) {
+        char buf[1024];
+        sprintf(buf, "DelayProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+        SavePanicEl1(buf);
+    }
+
+    pcb->state = state;
+    EnqueueProcess(&delayedQueue, pcb, CmpTimeout);
+    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
+    SaveYieldEl1();
+    RestoreIRQ(CurrentProcess()->daif);
+}
 
 
 

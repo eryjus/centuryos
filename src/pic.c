@@ -114,7 +114,7 @@ void DelayMs(int ms)
     cpu[GetCpuCore()].curThread->waitTimeout = target;
 
     do {
-        BlockProcess(PROCESS_STATE_DELAY);
+        DelayProcess(PROCESS_STATE_DELAY);
     } while (ReadCntpCt_EL0() < target);
 }
 
