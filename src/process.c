@@ -17,6 +17,36 @@
 #include "kernel.h"
 
 
+
+//-------------------------------------------------------------------------------------------------------------
+//! Function definition used for creating several comparisons for maintaining order in a queue.
+//! This function definition will be used to provide several compare functions to @ref EnqueueProcess.
+//! This will allow 1 function to be able to maintain several different sequences in different queues.
+//! @see        @ref blockedQueue which needs no order, so every compare can pass
+//! @see        @ref readyQueue which needs to be sorted in priority order with new iserts happening at the end
+//!             of the same priority
+//! @see        @ref delayedQueue which needs to be sorted in timeout order with new iserts happening at the end
+//!             of the same timeout
+//-------------------------------------------------------------------------------------------------------------
+typedef bool (*ProcessCompare)(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
+
+
+
+//------------------------------------------------------------------------------------------------
+//! Compare the priorities of 2 PCBs
+//! Compares the priorities of 2 Process Control Blocks (PCBs) and returns if the priority of the
+//! lhs is less than or equal to that of the rhs.
+//! @param      lhs         the left hand side of the comparison
+//! @param      rhs         the right hand side of the comparison
+//! @returns    whether `lhs->priority <= rhs->priority`
+//------------------------------------------------------------------------------------------------
+bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+{
+    return lhs->priority <= rhs->priority;
+}
+
+
+
 //-----------------------------------------------------------------------------------------------------------
 //! Global process table.
 //! This table holds all the process in the system.  The hard limit for the number of processes is 1024.
@@ -26,7 +56,7 @@
 //! @see    ProcessInit()
 //! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
 //-----------------------------------------------------------------------------------------------------------
-volatile ProcessControlBlock_t * *processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
+volatile ProcessControlBlock_t **processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
 
 
 
@@ -85,6 +115,18 @@ ProcQueue_t readyQueue;
 //! @note       Guarded by @ref schedulerLock
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t blockedQueue;
+
+
+
+//---------------------------------------------------------------------------------------------------------------------------
+//! The list of processes delayed waiting for a timer timeout.
+//! This is the list of proceses blocked from getting CPU time, waiting for a timeer timeout.  During initialilzation, this
+//! queue will be set up so that @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev
+//! and @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
+//! @see ProcessInit().
+//! @note       Guarded by @ref schedulerLock
+//---------------------------------------------------------------------------------------------------------------------------
+ProcQueue_t delayedQueue;
 
 
 
@@ -149,7 +191,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @note       Caller must hold @ref schedulerLock
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
-static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare)
 {
     assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
 
@@ -233,6 +275,8 @@ void ProcessInit(void)
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
     blockedQueue.ring.pcb = NULL;
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
+    delayedQueue.ring.pcb = NULL;
+    delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
 }
@@ -391,7 +435,7 @@ bool Reschedule(void)
         case PROCESS_STATE_RUNNING:
 
             pcb->state = PROCESS_STATE_READY;
-            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb);
+            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb, CmpPty);
             break;
 
         case PROCESS_STATE_BLOCKED:
@@ -425,7 +469,7 @@ bool Reschedule(void)
                     DequeueProcess(dly->pcb);
                     dly->pcb->waitTimeout = 0;
                     dly->pcb->state = PROCESS_STATE_READY;
-                    EnqueueProcess(&readyQueue, dly->pcb);
+                    EnqueueProcess(&readyQueue, dly->pcb, CmpPty);
                     MemoryVisibilityBarrier();
                 }
             }
@@ -561,7 +605,7 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
     SpinlockLock(&schedulerLock);
 
     pcb->state = PROCESS_STATE_READY;
-    EnqueueProcess(&readyQueue, pcb);
+    EnqueueProcess(&readyQueue, pcb, CmpPty);
 
     SpinlockUnlock(&schedulerLock);
 
@@ -635,7 +679,7 @@ more:
     }
 
     pcb->state = state;
-    EnqueueProcess(&blockedQueue, pcb);
+    EnqueueProcess(&blockedQueue, pcb, CmpPty);
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
     SaveYieldEl1();
     RestoreIRQ(CurrentProcess()->daif);
