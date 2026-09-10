@@ -644,14 +644,15 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 
 
 //--------------------------------------------------------------------------------------------------------
-//! Block a process from running.
-//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
-//! process must be the currently running process.
+//! Delay a process
+//! This function will move a @ref ProcessControlBlock_t entry from running to the proper queue.
 //! @param  state   The new state of the process after this call
+//! @param  q       The queue on which to place the process; if NULL, do not queue the process
+//! @param  cmp     The compare function used to determine queue order
 //! @note           Obtains @ref schedulerLock
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
-void BlockProcess(ProcessState_t state)
+static void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
 {
     if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
         return;
@@ -661,9 +662,9 @@ void BlockProcess(ProcessState_t state)
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("DoBlockProcess(); trying to block the idle thread");
     if (pcb->waitNode.next != &pcb->waitNode) {
-        kprintf("\nBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
+        kprintf("\nDoBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
 
         bool onQ = pcb->waitNode.next != &(pcb->waitNode);
         uint32_t pid = pcb->pid;
@@ -699,20 +700,35 @@ void BlockProcess(ProcessState_t state)
 more:
         kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
 
-        SavePanicEl1("BlockProcess(): running process is on a queue");
+        SavePanicEl1("DoBlockProcess(): running process is on a queue");
     }
 
     if (pcb->state != PROCESS_STATE_RUNNING) {
         char buf[1024];
-        sprintf(buf, "BlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+        sprintf(buf, "DoBlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
         SavePanicEl1(buf);
     }
 
     pcb->state = state;
-    EnqueueProcess(&blockedQueue, pcb, CmpNone);
+    if (q) EnqueueProcess(q, pcb, cmp);
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
-    SaveYieldEl1();
+    SaveYieldEl1();                 // if we are ending a process, this will be the last thing done here
     RestoreIRQ(CurrentProcess()->daif);
+}
+
+
+
+//--------------------------------------------------------------------------------------------------------
+//! Block a process from running.
+//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
+//! process must be the currently running process.
+//! @param  state   The new state of the process after this call
+//! @note           Obtains @ref schedulerLock
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+void BlockProcess(ProcessState_t state)
+{
+    DoBlockProcess(state, &blockedQueue, CmpNone);
 }
 
 
@@ -728,66 +744,7 @@ more:
 //--------------------------------------------------------------------------------------------------------
 void DelayProcess(ProcessState_t state)
 {
-    if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
-        return;
-    }
-
-    SpinlockLock(&schedulerLock);
-    ProcessControlBlock_t *pcb = CurrentProcess();
-
-    //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("DelayProcess(); trying to block the idle thread");
-    if (pcb->waitNode.next != &pcb->waitNode) {
-        kprintf("\nDelayProcess(): running process %32s is on a queue\n\n", pcb->name);
-
-        bool onQ = pcb->waitNode.next != &(pcb->waitNode);
-        uint32_t pid = pcb->pid;
-
-        kprintf("Dumping Process %-8d on core %d\n", pid, GetCpuCore());
-        kprintf("------------------------\n");
-        kprintf("PID . . . . . . . : %d\n", pcb->pid);
-        kprintf("Name  . . . . . . : %-32s\n", pcb->name);
-        kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
-        kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
-        kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
-
-        if (onQ) {
-            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
-
-            while (wrk != &(pcb->waitNode)) {
-                if (wrk == &readyQueue.ring) {
-                    kprintf("   Ready Queue\n");
-                    goto more;
-                } else if (wrk == &blockedQueue.ring) {
-                    kprintf("   Blocked Queue\n");
-                    goto more;
-                } else if (wrk == &delayedQueue.ring) {
-                    kprintf("   Delayed Queue\n");
-                    goto more;
-                }
-                wrk = wrk->next;
-            }
-
-            kprintf("   Unknown\n");
-        }
-
-more:
-        kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
-
-        SavePanicEl1("DelayProcess(): running process is on a queue");
-    }
-
-    if (pcb->state != PROCESS_STATE_RUNNING) {
-        char buf[1024];
-        sprintf(buf, "DelayProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
-        SavePanicEl1(buf);
-    }
-
-    pcb->state = state;
-    EnqueueProcess(&delayedQueue, pcb, CmpTimeout);
-    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
-    SaveYieldEl1();
-    RestoreIRQ(CurrentProcess()->daif);
+    DoBlockProcess(state, &delayedQueue, CmpTimeout);
 }
 
 
