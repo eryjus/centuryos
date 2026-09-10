@@ -48,6 +48,21 @@ static bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 
 
 //------------------------------------------------------------------------------------------------
+//! Compare the timeouts of 2 PCBs
+//! Compares the timeouts of 2 Process Control Blocks (PCBs) and returns if the timeouts of the
+//! lhs is less than or equal to that of the rhs.
+//! @param      lhs         the left hand side of the comparison
+//! @param      rhs         the right hand side of the comparison
+//! @returns    whether `lhs->waitTimeout <= rhs->waitTimeoutpriority`
+//------------------------------------------------------------------------------------------------
+bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+{
+    return lhs->waitTimeout <= rhs->waitTimeout;
+}
+
+
+
+//------------------------------------------------------------------------------------------------
 //! Compare nothing of 2 PCBs; return true
 //! Compares nothing of 2 Process Control Blocks (PCBs) and returns 'true'.
 //! @returns    `true`
