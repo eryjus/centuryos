@@ -17,6 +17,49 @@
 #include "kernel.h"
 
 
+
+//------------------------------------------------------------------------------------------------
+//! Compare the priorities of 2 PCBs
+//! Compares the priorities of 2 Process Control Blocks (PCBs) and returns if the priority of the
+//! lhs is less than or equal to that of the rhs.
+//! @param      lhs         the left hand side of the comparison
+//! @param      rhs         the right hand side of the comparison
+//! @returns    whether `lhs->priority <= rhs->priority`
+//------------------------------------------------------------------------------------------------
+bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+{
+    return lhs->priority <= rhs->priority;
+}
+
+
+
+//------------------------------------------------------------------------------------------------
+//! Compare the timeouts of 2 PCBs
+//! Compares the timeouts of 2 Process Control Blocks (PCBs) and returns if the timeouts of the
+//! lhs is less than or equal to that of the rhs.
+//! @param      lhs         the left hand side of the comparison
+//! @param      rhs         the right hand side of the comparison
+//! @returns    whether `lhs->waitTimeout <= rhs->waitTimeoutpriority`
+//------------------------------------------------------------------------------------------------
+bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
+{
+    return lhs->waitTimeout <= rhs->waitTimeout;
+}
+
+
+
+//------------------------------------------------------------------------------------------------
+//! Compare nothing of 2 PCBs; return true
+//! Compares nothing of 2 Process Control Blocks (PCBs) and returns 'true'.
+//! @returns    `true`
+//------------------------------------------------------------------------------------------------
+bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
+{
+    return true;
+}
+
+
+
 //-----------------------------------------------------------------------------------------------------------
 //! Global process table.
 //! This table holds all the process in the system.  The hard limit for the number of processes is 1024.
@@ -26,7 +69,7 @@
 //! @see    ProcessInit()
 //! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
 //-----------------------------------------------------------------------------------------------------------
-volatile ProcessControlBlock_t * *processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
+volatile ProcessControlBlock_t **processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
 
 
 
@@ -88,6 +131,18 @@ ProcQueue_t blockedQueue;
 
 
 
+//---------------------------------------------------------------------------------------------------------------------------
+//! The list of processes delayed waiting for a timer timeout.
+//! This is the list of proceses blocked from getting CPU time, waiting for a timeer timeout.  During initialilzation, this
+//! queue will be set up so that @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev
+//! and @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
+//! @see ProcessInit().
+//! @note       Guarded by @ref schedulerLock
+//---------------------------------------------------------------------------------------------------------------------------
+ProcQueue_t delayedQueue;
+
+
+
 //-------------------------------------------------------------------------------------------------------------------
 //! This is the idle process.
 //! The @ref Idle() processes exists to give the CPU something to do when there is nothing else looking for CPU time.
@@ -146,10 +201,11 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//! @param  cmp     The @ref ProcessCompare function to use.
 //! @note       Caller must hold @ref schedulerLock
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
-static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
     assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
 
@@ -161,7 +217,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb)
     assert(wrk != NULL);
 
     while (wrk != &q->ring) {
-        if (pcb->priority <= wrk->pcb->priority) break;
+        if (cmp(pcb, wrk->pcb)) break;
         wrk = wrk->prev;
     }
 
@@ -233,6 +289,8 @@ void ProcessInit(void)
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
     blockedQueue.ring.pcb = NULL;
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
+    delayedQueue.ring.pcb = NULL;
+    delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
 }
@@ -391,7 +449,7 @@ bool Reschedule(void)
         case PROCESS_STATE_RUNNING:
 
             pcb->state = PROCESS_STATE_READY;
-            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb);
+            if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb, CmpPty);
             break;
 
         case PROCESS_STATE_BLOCKED:
@@ -414,18 +472,19 @@ bool Reschedule(void)
         }
 
         //  Ready anything which has a timeout that has expired
-        volatile WaitQueueNode_t *dly = blockedQueue.ring.next;
+        volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
-        while (dly != &(blockedQueue.ring)) {
+        while (dly != &(delayedQueue.ring)) {
             volatile WaitQueueNode_t *wrk = dly->next;            // needed to get the next node, even when moving
 
             if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
+                if (dly->pcb->waitTimeout > cnt) break;
                 if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
                     DequeueProcess(dly->pcb);
                     dly->pcb->waitTimeout = 0;
                     dly->pcb->state = PROCESS_STATE_READY;
-                    EnqueueProcess(&readyQueue, dly->pcb);
+                    EnqueueProcess(&readyQueue, dly->pcb, CmpPty);
                     MemoryVisibilityBarrier();
                 }
             }
@@ -561,7 +620,7 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
     SpinlockLock(&schedulerLock);
 
     pcb->state = PROCESS_STATE_READY;
-    EnqueueProcess(&readyQueue, pcb);
+    EnqueueProcess(&readyQueue, pcb, CmpPty);
 
     SpinlockUnlock(&schedulerLock);
 
@@ -571,14 +630,15 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 
 
 //--------------------------------------------------------------------------------------------------------
-//! Block a process from running.
-//! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
-//! process must be the currently running process.
+//! Delay a process
+//! This function will move a @ref ProcessControlBlock_t entry from running to the proper queue.
 //! @param  state   The new state of the process after this call
+//! @param  q       The queue on which to place the process; if NULL, do not queue the process
+//! @param  cmp     The compare function used to determine queue order
 //! @note           Obtains @ref schedulerLock
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
-void BlockProcess(ProcessState_t state)
+void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
 {
     if ((state == PROCESS_STATE_READY) || (state == PROCESS_STATE_RUNNING) || (state == PROCESS_STATE_STARTING)) {
         return;
@@ -588,12 +648,10 @@ void BlockProcess(ProcessState_t state)
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("BlockProcess(); trying to block the idle thread");
+    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("DoBlockProcess(); trying to block the idle thread");
     if (pcb->waitNode.next != &pcb->waitNode) {
-        kprintf("\nBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
-        extern const char *stsDesc[];
-        extern ProcQueue_t readyQueue;
-        extern ProcQueue_t blockedQueue;
+        kprintf("\nDoBlockProcess(): running process %32s is on a queue\n\n", pcb->name);
+
         bool onQ = pcb->waitNode.next != &(pcb->waitNode);
         uint32_t pid = pcb->pid;
 
@@ -615,6 +673,9 @@ void BlockProcess(ProcessState_t state)
                 } else if (wrk == &blockedQueue.ring) {
                     kprintf("   Blocked Queue\n");
                     goto more;
+                } else if (wrk == &delayedQueue.ring) {
+                    kprintf("   Delayed Queue\n");
+                    goto more;
                 }
                 wrk = wrk->next;
             }
@@ -625,51 +686,23 @@ void BlockProcess(ProcessState_t state)
 more:
         kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
 
-        SavePanicEl1("BlockProcess(): running process is on a queue");
+        SavePanicEl1("DoBlockProcess(): running process is on a queue");
     }
 
     if (pcb->state != PROCESS_STATE_RUNNING) {
         char buf[1024];
-        sprintf(buf, "BlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
+        sprintf(buf, "DoBlockProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
         SavePanicEl1(buf);
     }
 
     pcb->state = state;
-    EnqueueProcess(&blockedQueue, pcb);
+    if (q) EnqueueProcess(q, pcb, cmp);
     CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
-    SaveYieldEl1();
+    SaveYieldEl1();                 // if we are ending a process, this will be the last thing done here
     RestoreIRQ(CurrentProcess()->daif);
 }
 
 
-
-
-//--------------------------------------------------------------------------------------------------------
-//! Quit the current process running.
-//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
-//! queue.  The process must be the currently running process.
-//! @note           Obtains @ref schedulerLock
-//! @note           Kernel Process
-//--------------------------------------------------------------------------------------------------------
-void EndProcess(void)
-{
-    SpinlockLock(&schedulerLock);
-    ProcessControlBlock_t *pcb = CurrentProcess();
-
-    //  here are some sanity checks while I am debugging
-    if (pcb == cpu[GetCpuCore()].idleThread) SavePanicEl1("EndProcess(); trying to block the idle thread");
-    if (pcb->state != PROCESS_STATE_RUNNING) {
-        char buf[1024];
-        sprintf(buf, "EndProcess(): process is not in the running state: %s", stsDesc[pcb->state]);
-        SavePanicEl1(buf);
-    }
-    if (pcb->waitNode.next != &pcb->waitNode) SavePanicEl1("EndProcess(): running process is on a queue");
-
-    pcb->state = PROCESS_STATE_TERMINATED;
-    DequeueProcess(pcb);            // take this process off any queue
-    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
-    SaveYieldEl1();
-}
 
 
 
