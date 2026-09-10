@@ -200,10 +200,11 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//! @param  cmp     The @ref ProcessCompare function to use.
 //! @note       Caller must hold @ref schedulerLock
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
-static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare)
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
     assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
 
@@ -215,7 +216,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
     assert(wrk != NULL);
 
     while (wrk != &q->ring) {
-        if (pcb->priority <= wrk->pcb->priority) break;
+        if (cmp(pcb, wrk->pcb)) break;
         wrk = wrk->prev;
     }
 
