@@ -266,6 +266,14 @@ void HeapCheckHealth(void);
 #endif
 
 
+
+//
+// -- Dump the Heap information
+//    -------------------------
+void DumpHeapInfo(void);
+
+
+
 //
 // -- Panic error function when the heap has a problem
 //    ------------------------------------------------

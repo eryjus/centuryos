@@ -1,6 +1,6 @@
 //===================================================================================================================
 //
-//  heap.cc -- the implementation of the heap
+//  heap.c -- the implementation of the heap
 //
 //        Copyright (c)  2017-2026 -- Adam Clark
 //        Licensed under "THE BEER-WARE LICENSE"
@@ -459,7 +459,7 @@ void HeapCheckHealth(void)
 //    ----------------------------------------------
 void HeapError(const char *from, const char *desc)
 {
-    DisableIrq();
+    DisableIRQ();
     kprintf("Heap Error!!! %s - %s\n", from, desc);
     while (true) {}
 }
@@ -484,7 +484,7 @@ size_t HeapExpand(void)
 
     while (kHeap->endAddr < newEnd) {
         pfn_t pfn = PmmAlloc(ORD_4K);
-        MmuMapPage((addr64_t)kHeap->endAddr, pfn.pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+        MmuMapPage((addr64_t)kHeap->endAddr, pfn.frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
         kHeap->endAddr += PAGE_SIZE;
         rv += PAGE_SIZE;
     }
@@ -495,9 +495,11 @@ size_t HeapExpand(void)
     ftr->_magicUnion.magicHole = hdr->_magicUnion.magicHole = HEAP_MAGIC;
     ftr->_magicUnion.isHole = hdr->_magicUnion.isHole = true;
     ftr->hdr = hdr;
-    hdr->entry = HeapNewListEntry(hdr, 1);
+    hdr->entry = HeapNewListEntry(hdr, true);
 
     HeapMergeLeft(hdr);
+
+    HeapCheckHealth();
 
     return rv;
 }
@@ -638,11 +640,13 @@ void HeapInit(void)
     addr64_t vAddr = heapStart;
     addr64_t vLimit = vAddr + INITIAL_HEAP;
 
+#if DEBUG_HEAP == 1
     kprintf("Heap Start Address: %p\n", vAddr);
     kprintf("Heap End Address  : %p\n", vLimit);
+#endif
 
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
-        MmuMapPage(vAddr, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+        MmuMapPage(vAddr, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
     }
 
     // -- Set up the heap structure and list of open blocks
@@ -1043,4 +1047,26 @@ void HeapValidatePtr(const char *from)
 
 
 #endif
+
+
+
+//
+// -- Dump the heap information
+//    -------------------------
+void DumpHeapInfo(void)
+{
+    kprintf("Critical Heap Information:\n");
+    kprintf("  Heap Start Location: %p\n", kHeap->strAddr);
+    kprintf("  Current Heap Size..: %p\n", kHeap->endAddr - kHeap->strAddr);
+    kprintf("  Heap End Location..: %p\n", kHeap->endAddr);
+    kprintf("  Heap Max Size......: %p\n", kHeap->maxAddr - kHeap->strAddr);
+
+    for (int i = 0; i < ORDERED_LIST_STATIC; i ++) {
+        if (fixedList[i].block && fixedList[i].block->_magicUnion.isHole == 1) {
+            kprintf("    Hole %d at %p is 0x%x bytes\n", i, fixedList[i].block, fixedList[i].block->size);
+        }
+    }
+}
+
+
 

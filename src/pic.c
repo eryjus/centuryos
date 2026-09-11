@@ -20,7 +20,7 @@
 //
 // -- Flag whether global IPI is enabled (never disabled again)
 //    ---------------------------------------------------------
-bool ipiEnabled = false;
+volatile bool ipiEnabled = false;
 
 
 
@@ -64,6 +64,8 @@ void ArmPicGlobalInit(void)
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(1), 0xffffffff);
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(2), 0xffffffff);
     MmioWrite32(ARM_CORE3_MBOX_RD_CLR(3), 0xffffffff);
+
+    DataSynchronizationBarrier();               // make sure all the writes are visible
 }
 
 
@@ -79,6 +81,8 @@ void ArmPicPerCoreInit(int core)
     MmioWrite32(ARM_CORE_MBOX_INT_CTL(core), intCtrl);          // select IRQ handling for IPI
     MmioWrite32(ARM_CORE_IRQ_SOURCE(core), 0x00000002);         // select IRQ Source for the timer
     MmioWrite32(ARM_CORE_FIQ_SOURCE(core), 1 << (core + 4));    // FIQ for self-mailbox goes to FIQ
+
+    DataSynchronizationBarrier();               // make sure all the writes are visible
 }
 
 
@@ -94,6 +98,8 @@ void TimerInit(void)
     WriteCntpCtl_EL0(1);
 
     if (GetCpuCore() == 0) kprintf("Interrupt clock frequency %ld\n", ReadCntFreq_EL0() / INT_DIVISOR);
+
+    DataSynchronizationBarrier();               // make sure all the writes are visible
 }
 
 
@@ -105,7 +111,11 @@ void DelayMs(int ms)
 {
     uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
 
-    while (ReadCntpCt_EL0() < target) {}
+    cpu[GetCpuCore()].curThread->waitTimeout = target;
+
+    do {
+        DelayProcess(PROCESS_STATE_DELAY);
+    } while (ReadCntpCt_EL0() < target);
 }
 
 
@@ -116,6 +126,7 @@ void DelayMs(int ms)
 void IpiAck(int sender)
 {
     MmioWrite32(ARM_CORE_MBOX_RD_CLR(GetCpuCore(), sender), 0xffffffff);
+    DataSynchronizationBarrier();               // make sure all the writes are visible
 }
 
 
@@ -135,13 +146,17 @@ void IpiInit(void)
 //    ---------------------------
 IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, IpiComm_t *payload)
 {
+    MemoryVisibilityBarrier();
     if (!ipiEnabled || !cpu[targetCore].online) return (IpiComm_t *)(-1);
 
     IpiComm_t *tgt = ipiToCore[targetCore];
     tgt->command = cmd;
     tgt->subCmd = sub;
     if (payload) memcpy(tgt->buffer, payload->buffer, sizeof(tgt->buffer));
+    MemoryVisibilityBarrier();
+
     MmioWrite32(ARM_CORE_MBOX_SET(targetCore, GetCpuCore()), msg);
+    DataSynchronizationBarrier();               // make sure all the writes are visible
 
     return tgt;
 }
@@ -153,6 +168,7 @@ IpiComm_t *IpiSend(int targetCore, uint32_t msg, uint64_t cmd, uint64_t sub, Ipi
 //    --------------------------------
 int IpiWaitForAck(int targetCore, int timeout)
 {
+    MemoryVisibilityBarrier();
     if (!ipiEnabled) return -1;
 
     uint64_t target = (timeout * INT_DIVISOR) + ReadCntpCt_EL0();
@@ -178,6 +194,7 @@ void DebuggerIpi(void)
     switch(tgt->command) {
     case DBG_PING:  return;
     case DBG_CPU_STATE: {
+        MemoryVisibilityBarrier();
         memcpy(tgt->buffer, &cpu[GetCpuCore()], sizeof(struct PerCpuData_t));
         return;
     }
@@ -223,7 +240,7 @@ void IpiHandle(int core, int sender)
         addr64_t addr = ipiToCore[GetCpuCore()]->command;
 
         DSB_ISHST();
-        TLBI_VAELIS(addr);
+        TLBI_VAAE1(addr);
         DSB_ISH();
         ISB();
 

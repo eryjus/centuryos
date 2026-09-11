@@ -1,0 +1,4 @@
+include_rules
+
+
+: src/split-log.cc |> g++ -O2 -std=c++17 %f -o %o |> split-log

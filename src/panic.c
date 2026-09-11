@@ -1,14 +1,12 @@
 //===================================================================================================================
 //
-//  panic.c -- Panic stop the kernel from an unrecoverable error
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Jul-04   #595     0.0.0   ADCL  Initial version
+//! @file       panic.c         Panic stop the kernel from an unrecoverable error
+//!
+//! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2025-Jul-04 |  #595   |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -17,23 +15,27 @@
 
 
 
-//
-// -- Spinlock used to prevent race conditions in Panic()
-//    ---------------------------------------------------
-Spinlock_t panicLock;
+//--------------------------------------------------------------------------------------
+//! Spinlock used to prevent race conditions in Panic().
+//! The @ref panicLock spinlock is used to mitigate a race condition when multiple cores
+//! fault at exactly the same moment.
+//--------------------------------------------------------------------------------------
+static Spinlock_t panicLock;
 
 
 
-//
-// -- used in multiple places
-//    -----------------------
+//---------------------------------------------------------------
+//! This is a common array of strings.
+//! This array of strings are used in several internal functions.
+//---------------------------------------------------------------
 static const char *set[] = { "Recoverable (UER)", "", "Uncontainable (UC)", "Restartable (UEO)" };
 
 
 
-//
-// -- handle interpreting the SPSR_EL1 register for the panic dump
-//    ------------------------------------------------------------
+//------------------------------------------------------------------------------
+//! Interpret the `SPSR_EL1` register for the panic dump.
+//! This function parses and interprets the contents of the `SPSR_EL1` register.
+//------------------------------------------------------------------------------
 static void DumpSPSR_EL1(void)
 {
     uint64_t spsr_el1;
@@ -87,9 +89,10 @@ static void DumpSPSR_EL1(void)
 
 
 
-//
-// -- Dump the exception class and interpret its meaning
-//    --------------------------------------------------
+//----------------------------------------------------------
+//! Interpret the exception class for the panic dump.
+//! This function parses and interprets the exception class.
+//----------------------------------------------------------
 static void DumpExceptionClass(uint32_t ec)
 {
     const char *ecString[] = {
@@ -163,10 +166,10 @@ static void DumpExceptionClass(uint32_t ec)
 }
 
 
-
-//
-// -- Dump the contents of ISS when handling an exception from a WF* instruction
-//    --------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------
+//! For a WF* instruction, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a WF* instruction.
+//--------------------------------------------------------------------------------------------------
 static void WfInstructionException(uint32_t iss)
 {
     kprintf("      COND Valid? . : %s\t", iss & (1 << 24) ? "yes" : "no");
@@ -178,9 +181,10 @@ static void WfInstructionException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from MCR/MRC access
-//    -----------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------
+//! For a MCR/MRC access, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to MCR/MRC access.
+//--------------------------------------------------------------------------------------------------
 static void McrMrcAccessException(uint32_t iss)
 {
     kprintf("      COND Valid? . : %s\t", iss & (1 << 24) ? "yes" : "no");
@@ -195,9 +199,10 @@ static void McrMrcAccessException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from MCRR/MRRC access
-//    -------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------
+//! For a MCRR/MRRC access, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to MCRR/MRRC access.
+//--------------------------------------------------------------------------------------------------
 static void McrrMrrcAccessException(uint32_t iss)
 {
     kprintf("      COND Valid? . : %s\t", iss & (1 << 24) ? "yes" : "no");
@@ -211,9 +216,10 @@ static void McrrMrrcAccessException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from LDC/STC
-//    ----------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------
+//! For a LDC/STC access, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to LDC/STC.
+//--------------------------------------------------------------------------------------------------
 static void LdcStcException(uint32_t iss)
 {
     const char *am[] = {
@@ -238,9 +244,10 @@ static void LdcStcException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a floating point exception
-//    -----------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------
+//! For a Floating Point Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Floating Point Exception.
+//-----------------------------------------------------------------------------------------------------------
 static void FloatingPointException(uint32_t iss)
 {
     kprintf("      COND Valid? . : %s\t", iss & (1 << 24) ? "yes" : "no");
@@ -249,9 +256,10 @@ static void FloatingPointException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a branch exception
-//    ---------------------------------------------------------
+//---------------------------------------------------------------------------------------------------
+//! For a Branch Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a branch exception.
+//---------------------------------------------------------------------------------------------------
 static void BranchException(uint32_t iss)
 {
     kprintf("      BTYPE . . . . : %x\n", iss & 0x3);
@@ -259,9 +267,10 @@ static void BranchException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from SVC/HVC
-//    ----------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------
+//! For an SVC/HVC, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to an SVC/HVC.
+//--------------------------------------------------------------------------------------------------
 static void SvcHvcException(uint32_t iss)
 {
     kprintf("      imm16 . . . . : %x\n", iss & 0xffff);
@@ -269,9 +278,10 @@ static void SvcHvcException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from MCRR/MRRC 128
-//    ----------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For a MCRR/MRRC 128 access, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to MCRR/MRRC 128 access.
+//-----------------------------------------------------------------------------------------------------
 static void McrrMrrc128Exception(uint32_t iss)
 {
     kprintf("      OP0 . . . . . : %x\n", (iss >> 20) & 0x3);
@@ -285,9 +295,10 @@ static void McrrMrrc128Exception(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from MCR/MRC 128
-//    --------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For a MCR/MRC 128 access, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to MCR/MRC 128 access.
+//-----------------------------------------------------------------------------------------------------
 static void McrMrc128Exception(uint32_t iss)
 {
     kprintf("      OP0 . . . . . : %x\n", (iss >> 20) & 0x3);
@@ -301,9 +312,10 @@ static void McrMrc128Exception(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from TSTART
-//    ---------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For a TSTART Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a TSTART exception.
+//-----------------------------------------------------------------------------------------------------
 static void TstartException(uint32_t iss)
 {
     kprintf("      Rd  . . . . . : %x\n", (iss >>  5) & 0x1f);
@@ -314,6 +326,10 @@ static void TstartException(uint32_t iss)
 //
 // -- Dump the contents of ISS when handling an exception from a PAC fail
 //    -------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For a PAC fail, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a PAC fail.
+//-----------------------------------------------------------------------------------------------------
 static void PacFailException(uint32_t iss)
 {
     kprintf("      Data not Instr: %s\n", iss & 2 ? "Data" : "Instruction");
@@ -322,9 +338,10 @@ static void PacFailException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from SME
-//    ------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For an SME Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to an SME exception.
+//-----------------------------------------------------------------------------------------------------
 static void SmeException(uint32_t iss)
 {
     kprintf("      SMTC  . . . . : %x\n", iss & 0x7);
@@ -332,9 +349,10 @@ static void SmeException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an Instruction Abort
-//    -----------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+//! For an Instruction Abort, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to an Instruction Abort.
+//-----------------------------------------------------------------------------------------------------
 static void InstructionAbort(uint32_t iss)
 {
     const char *ifsc[] = {
@@ -414,9 +432,10 @@ static void InstructionAbort(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an Data Abort
-//    ----------------------------------------------------
+//---------------------------------------------------------------------------------------------
+//! For a Data Abort, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Data Abort.
+//---------------------------------------------------------------------------------------------
 static void DataAbort(uint32_t iss)
 {
     const char *sas[] = { "byte", "halfword", "word", "doubleword" };
@@ -511,9 +530,10 @@ static void DataAbort(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from MEMCPY/SET
-//    -------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------
+//! For a MEMCPY/SET Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a MEMCPY/SET Exception.
+//-------------------------------------------------------------------------------------------------------
 static void MemCpySetException(uint32_t iss)
 {
     kprintf("      Mem Instr . . : %s\n", iss & (1 << 24) ? "SET*" : "CPY*");
@@ -529,9 +549,10 @@ static void MemCpySetException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from a Trapped Floating Point Exception
-//    -------------------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------------------
+//! For a Trapped Floating Point Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Trapped Floating Point Exception.
+//-------------------------------------------------------------------------------------------------------------------
 static void TrappedFloatingPointException(uint32_t iss)
 {
     uint32_t tfv = iss & (1 << 23);
@@ -551,9 +572,10 @@ static void TrappedFloatingPointException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from a GCS Exception
-//    ------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------------
+//! For a GCS Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a GCS Exception.
+//------------------------------------------------------------------------------------------------
 static void GcsException(uint32_t iss)
 {
     const char *iTyp [] = {
@@ -616,9 +638,10 @@ static void GcsException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling an exception from an SError
-//    ------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------
+//! For an SError Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to an SError Exception.
+//----------------------------------------------------------------------------------------------------
 static void Serror(uint32_t iss)
 {
     uint32_t ids = iss & (1 << 24);
@@ -663,9 +686,10 @@ static void Serror(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a Breakpoint Exception
-//    -------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------
+//! For a Breakpoint Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Breakpoint Exception.
+//-------------------------------------------------------------------------------------------------------
 static void BreakpointException(uint32_t iss)
 {
     kprintf("      IFSC  . . . . : %s\n", iss & 0x3f);
@@ -673,9 +697,10 @@ static void BreakpointException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a Software Step
-//    ------------------------------------------------------
+//-------------------------------------------------------------------------------------------------------
+//! For a Software Step, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Software Step.
+//-------------------------------------------------------------------------------------------------------
 static void SoftwareStep(uint32_t iss)
 {
     kprintf("      EX Valid  . . : %s\n", iss & (1 << 24) ? "yes" : "no");
@@ -685,9 +710,10 @@ static void SoftwareStep(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a Watchpoint
-//    ---------------------------------------------------
+//---------------------------------------------------------------------------------------------
+//! For a Watchpoint, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Watchpoint.
+//---------------------------------------------------------------------------------------------
 static void Watchpoint(uint32_t iss)
 {
     kprintf("      Watchpoint #  : %x\n", (iss >> 18) & 0x3f);
@@ -705,9 +731,10 @@ static void Watchpoint(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when executing a Breakpoint Instruction
-//    ----------------------------------------------------------------
+//---------------------------------------------------------------------------------------------------------
+//! For a Breakpoint Instruction, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Breakpoint Instruction.
+//---------------------------------------------------------------------------------------------------------
 static void BreakpointInstruction(uint32_t iss)
 {
     kprintf("      Comment . . . : %x\n", iss);
@@ -715,9 +742,10 @@ static void BreakpointInstruction(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of ISS when handling a Profiling Exception
-//    ------------------------------------------------------------
+//------------------------------------------------------------------------------------------------------
+//! For a Profiling Exception, interpret the `ISS` contents.
+//! This function parses and interprets the contents of the `ISS` when related to a Profiling Exception.
+//------------------------------------------------------------------------------------------------------
 static void ProfilingException(uint32_t iss)
 {
     kprintf("      Sync  . . . . : %s\n", iss & 1 ? "yes" : "no");
@@ -725,9 +753,10 @@ static void ProfilingException(uint32_t iss)
 
 
 
-//
-// -- Dump the contents of the ESR (Exception Symdrome Register)
-//    ----------------------------------------------------------
+//-----------------------------------------------------------------------
+//! Dump the contents of the `ESR_EL1` (Exception Symdrome Register)
+//! Interpret the contents of the `ESR_EL1` (Exception Symdrome Register)
+//-----------------------------------------------------------------------
 static void DumpESR_EL1(uint64_t esr)
 {
     uint32_t ec = (esr >> 26) & 0x3f;
@@ -832,30 +861,57 @@ static void DumpESR_EL1(uint64_t esr)
 
 
 
-//
-// -- This function will panic stop the kernel, halting all the cores
-//    ---------------------------------------------------------------
-void Panic(const char *err)
+//---------------------------------------------------------------------------------
+//! Panic stop the kernel, halting all the cores
+//! This function will halt the enture OS, panic-stopping all cores from executing.
+//! Debugging information is dumped to the UART.
+//---------------------------------------------------------------------------------
+void Panic(void)
 {
+    extern void UartPutS_NoLock(const char *str);
+
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
+    DisableInterrupts();
     SpinlockLock(&panicLock);
 
-    DisableFiq();
+    scheduleEnable = false;
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
     if (GetCpuCore() != 0 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(0, 0), 0xffffffff);
     if (GetCpuCore() != 1 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(1, 1), 0xffffffff);
     if (GetCpuCore() != 2 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(2, 2), 0xffffffff);
     if (GetCpuCore() != 3 && cpu[GetCpuCore()].online) MmioWrite32(ARM_CORE_MBOX_SET(3, 3), 0xffffffff);
 
+    DataSynchronizationBarrier();           // make sure the mailbox writes are visible
+
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
-            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) { }
+            MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) {
+        DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
+    }
 
-    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report\n" ATTR_NORMAL);
+    MemoryVisibilityBarrier();
+
+    kprintf("Core 0: %32s\n", cpu[0].curThread->name);
+    kprintf("Core 1: %32s\n", cpu[1].curThread->name);
+    kprintf("Core 2: %32s\n", cpu[2].curThread->name);
+    kprintf("Core 3: %32s\n", cpu[3].curThread->name);
+
+    // -- force unlock the uart so we can output to it
+    const char *err = cpu[GetCpuCore()].panicMsg;
+    spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
+    MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
+
+    kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");
+    kprintf("Error message located at %p\n", err);
     kprintf("%s\n\n", err);
-    kprintf("Exception Core %d\n\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception Core %d\n", ReadMPIDR_EL1() & 0x03);
+    kprintf("Exception PCB at %p:\n", cpu[GetCpuCore()].curThread);
+    kprintf("   Process name: %s\n", cpu[GetCpuCore()].curThread->name);
+    kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
+    kprintf("\n");
 
     uint64_t esr = ReadESR_EL1();
     kprintf("Raw ESR_EL1: %p\n", esr);
@@ -905,15 +961,36 @@ void Panic(const char *err)
     kprintf("X27: %p\n", ctx->x27);
     kprintf("X28: %p\t", ctx->x28);
     kprintf("X29: %p\t", ctx->x29);
-    kprintf("X30: %p\n\n", ctx->x30);
+    kprintf("X30: %p\t", ctx->x30);
+    kprintf(" SP: %p\n\n", ctx->sp_el1);
 
-    uint64_t sp = ReadSP();
-    kprintf("Stack Pointer: %p\n", sp);
+    uint64_t *sp = (uint64_t *)ReadSP();
+    int cnt = 0;
+    kprintf("Currnet stack dump at: %p\n", sp);
+
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(sp[i]), sp[i]);
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
+    }
+
+    uint64_t *esp = (uint64_t *)cpu[GetCpuCore()].curThread->context.sp_el1;
+    kprintf("\nSaved stack dump at: %p\n", esp);
+
+    cnt = 0;
+    for (int i = 0; i < 20; i ++) {
+        kprintf(" [%3d] (%p): %p\n", i, &(esp[i]), esp[i]);
+        if (((uint64_t)(&(esp[i])) & 0xfff) == 0xff0) break;
+        if (((uint64_t)(&(sp[i])) & 0xffff) == 0xfff0) break;
+        if (sp[i] == 0) if (++ cnt > 20) break;
+    }
+    kprintf("\n");
 
     // Basic stack trace
     uint64_t fp = ctx->x29;
-    kprintf("Stack Trace:\n");
-    while (fp && fp < 0x80000) {
+    int count = 0;
+    kprintf("Stack Traceback for %p\n", fp);
+    while (fp && ++count < 50) {
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);
         fp = *(uint64_t *)fp; // Next frame
@@ -922,12 +999,27 @@ void Panic(const char *err)
 
     extern uint64_t __text_start_virt, __text_end_virt, __rodata_start_virt, __rodata_end_virt;
     extern uint64_t __data_start_virt, __data_end_virt, __bss_start_virt, __bss_end_virt;
+
     kprintf("Text  : %p-%p\n", &__text_start_virt, &__text_end_virt);
     kprintf("ROData: %p-%p\n", &__rodata_start_virt, &__rodata_end_virt);
     kprintf("Data  : %p-%p\n", &__data_start_virt, &__data_end_virt);
-    kprintf("BSS   : %p-%p\n\n", &__bss_start_virt, &__bss_end_virt);
+    kprintf("BSS   : %p-%p\n", &__bss_start_virt, &__bss_end_virt);
+    kprintf("Heap  : %p-%p\n\n", kHeap->strAddr, kHeap->endAddr);
 
     kprintf(ATTR_NORMAL);
+
+    extern void UartPutS_NoLock(const char *str);
+
+    kprintf("\n\nCore 0 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_0));
+    kprintf("\n\nCore 1 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_1));
+    kprintf("\n\nCore 2 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_2));
+    kprintf("\n\nCore 3 Log:\n");
+    UartPutS_NoLock((const char *)(LOG_CORE_3));
+
+    kprintf("=== Dump complete ===\n\n");
 
     Halt();
 }

@@ -1,14 +1,12 @@
 //===================================================================================================================
 //
-//  mmu.c -- Implementation for the MMU functions for the kernel
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Sep-10   #615     0.0.0   ADCL  Initial version
+//! @file   mmu.c       Implementation for the MMU functions for the kernel
+//!
+//! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2025-Sep-10 |  #615   |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -17,12 +15,16 @@
 #include "kernel.h"
 
 
-bool debug = false;
 
 
-//
-// -- Map a page to the frame provided
-//    --------------------------------
+//-------------------------------------------------------------------------------------
+//! Map a 4K page to the frame provided.
+//! Create a mapping for a virtual address to a frame address using the flags provided.
+//! This mapping is a 4K page and will develop tables to L3 mappings.
+//! @param      addr        The virtual address to map in memory
+//! @param      loc         The frame location (address) for the mapping
+//! @param      flags       The flags which determine the behavior of the mapping
+//-------------------------------------------------------------------------------------
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 {
     addr &= (~0xfff);
@@ -33,14 +35,14 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
     uint64_t o2 = MmuL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = PmmAlloc(ORD_4K).pfn | flags;
+        t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t3 = (uint64_t *)MmuL3Table(addr);
@@ -51,7 +53,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     }
 
     DSB_ISHST();
-    TLBI_VAELIS(addr);
+    TLBI_VAAE1(addr);
     DSB_ISH();
     ISB();
 
@@ -64,20 +66,26 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 }
 
 
-//
-// -- Map a block to the frames provided
-//    ----------------------------------
+
+//-------------------------------------------------------------------------------------
+//! Map a 2M page to the frame provided.
+//! Create a mapping for a virtual address to a frame address using the flags provided.
+//! This mapping is a 2M page block and will develop tables to L2 mappings.
+//! @param      addr        The virtual address to map in memory
+//! @param      loc         The frame location (address) for the mapping
+//! @param      flags       The flags which determine the behavior of the mapping
+//-------------------------------------------------------------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    addr &= (~0xfff);
-    loc &= (~0xfff);
+    addr &= (~0xfffff);
+    loc &= (~0xfffff);
     flags |= 0x03;
 
     uint64_t *t1 = (uint64_t *)MmuL1Table();
     uint64_t o1 = MmuL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).pfn | flags;
+        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
@@ -89,7 +97,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 
 
     DSB_ISHST();
-    TLBI_VAELIS(addr);
+    TLBI_VAAE1(addr);
     DSB_ISH();
     ISB();
 
@@ -103,9 +111,12 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 
 
 
-//
-// -- perform cleanup of the MMU from the boot loader
-//    -----------------------------------------------
+//------------------------------------------------------------------------------------
+//! Perform cleanup of the MMU from the boot loader.
+//! Once the boot loader is complete, several bootstrap mappings are no longer needed.
+//! This function cleans those up.
+//! @todo   This function needs to be revisited once the MmuUnmap function is created.
+//------------------------------------------------------------------------------------
 void MmuBootCleanup(void)
 {
     // -- disable TTBR0
@@ -121,14 +132,18 @@ void MmuBootCleanup(void)
     // -- The 64K block at address 0x00000 to 0x30000 can now be freed
     pfn_t pfn;
 
-    pfn.pfn = 0x00000;
+    pfn.frameBlock = 0x00000;
     PmmFree(pfn, 6);
 }
 
 
-//
-// -- Print the location of a kernel page
-//    -----------------------------------
+
+//--------------------------------------------------------------------
+//! Print the location of a kernel page
+//! This debugging function will print the location of a page, without
+//! generating a page fault.
+//! @param  addr    The address for which to print the page mappings
+//--------------------------------------------------------------------
 void MmuPrintKernelMapping(addr64_t addr)
 {
     uint64_t entry;

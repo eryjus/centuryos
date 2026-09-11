@@ -20,7 +20,7 @@
 //
 // -- 128 bytes / 8 bytes per qword = 16 qwords for the array length
 //    --------------------------------------------------------------
-#define STACK_ARRAY_SIZE 16
+#define STACK_ARRAY_SIZE 128
 const addr64_t STACK_START = 0xffffff9000000000;
 
 
@@ -47,7 +47,7 @@ void *AllocateKernelStack(void)
     for (int i = 0; i < STACK_ARRAY_SIZE; i ++) {
         if (kStackMgr.map[i] == (~((uint64_t)0))) continue;
 
-        for (int j = 0; j < 64; j ++) {
+        for (int j = 0; j < (int)sizeof(uint64_t) * 8; j ++) {
             if (!(kStackMgr.map[i] & (1 << j))) {
                 kStackMgr.map[i] |= (1 << j);
 
@@ -58,13 +58,13 @@ void *AllocateKernelStack(void)
                 // -- now we have the base of the stack, skip the guard page and then map the other pages
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).pfn, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
                 stack += PAGE_SIZE;
 
                 return (void *)stack;
@@ -72,7 +72,7 @@ void *AllocateKernelStack(void)
         }
     }
 
-    Panic("Out of memory allocating a kernel stack");
+    SavePanicEl1("Out of memory allocating a kernel stack");
 }
 
 
@@ -82,7 +82,7 @@ void *AllocateKernelStack(void)
 //    -------------------
 void FreeKernelStack(void* stackTop)
 {
-    Panic("The `FreeKernelStack()` function is not fully implemented!\n");
+    SavePanicEl1("The `FreeKernelStack()` function is not fully implemented!\n");
     // TODO: Redmine #693
     addr64_t stack = (addr64_t)stackTop;
 

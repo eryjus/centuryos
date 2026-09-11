@@ -1,4 +1,4 @@
-***About Century-OS***
+# About Century-OS
 
 This is yet another iteration of the Century-OS, this one targeting a RaspberryPi 3b running in `aarch64` (64-bit) mode.  Like all the other iterations prior to this one, I have no clue what I am doing.  So, I'm just making crap up as I go along.
 

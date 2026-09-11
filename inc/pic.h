@@ -67,7 +67,7 @@ extern IpiComm_t *ipiToCore[4];
 //
 // -- For IPI enabled for all cores -- enabled when startup is complete and then never disabled
 //    -----------------------------------------------------------------------------------------
-extern bool ipiEnabled;
+extern volatile bool ipiEnabled;
 
 
 
@@ -103,12 +103,14 @@ int IpiWaitForAck(int targetCore, int timeout);
 //    ---------------
 void IrqHandler(void);
 void FiqHandler(void);
-
+void SvcHandler(void);
 
 
 //
-// -- panic the kernel and halt all processing
-//    ----------------------------------------
-void Panic(const char *err) __attribute__((noreturn));
+// -- specific handlers for different service requests
+//    ------------------------------------------------
+void SvcYield(void);
+void SvcPanic(void);
+
 
 

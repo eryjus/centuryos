@@ -1,14 +1,12 @@
 //===================================================================================================================
 //
-//  vsnprintf.c -- This file implements the `vsnprintf()` function compliant with standard C
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Sep-22   #638     0.0.0   ADCL  Initial version
+//! @file   vsnprintf.c         This file implements the `vsnprintf()` function compliant with standard C
+//!
+//! @copyright          Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2025-Sep-22 |  #638   |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -18,22 +16,39 @@
 
 
 
-//
-// -- helper function to append the character to the string
-//    -----------------------------------------------------
+//--------------------------------------------------------
+//! Helper function to append the character to the buffer.
+//! This function will write the output to the buffer.
+//! @param  buf     The buffer position to which to write the char.
+//! @param  c       The character which is to be written.
+//--------------------------------------------------------
 static void AddChar(char *buf, char c)
 {
     *buf = c;
 }
 
 
-//
-// -- helper function to do nothing
-//    -----------------------------
+//------------------------------------------------------------------------------------------------
+//! Helper function to do nothing.
+//! This is a companion function to @ref AddChar which does nothing.
+//! It is used when the funciton is called simply to calculate the number of characters to output.
+//------------------------------------------------------------------------------------------------
 static void Skip(char *, char)
 {
 }
 
+
+
+//---------------------------------------------------------------------------------------------
+//! Output a character.
+//! This macro is used to output a character using the helper functions.  When the buffer
+//! fills, the helper function is changed to do nothing.
+//! @param      b       buffer
+//! @param      l       the index to which to write the char
+//! @param      c       the char to write
+//! @note       This macro has some side effects.   I twill increment `l`.  It will also update
+//!             `OutChar` when the buffer fills.
+//---------------------------------------------------------------------------------------------
 
 #define OUTPUT(b,l,c) do {                          \
         OutChar(&b[l ++], (char)c);                 \
@@ -45,9 +60,13 @@ static void Skip(char *, char)
     } while (0)                                     \
 
 
-//
-// -- with a variable argument list managed externally, construct the formatted string and output it to the buffer
-//    ------------------------------------------------------------------------------------------------------------
+
+
+//--------------------------------------------------------------------------------------------
+//! Construct the formatted string and output it to the buffer
+//! This function is the internal worker function for all the C-style `printf`-like functions.
+//! It is intended to be compliand with C.
+//--------------------------------------------------------------------------------------------
 int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist)
 {
     size_t rv = 0;
@@ -324,15 +343,6 @@ int vsnprintf(char *buffer, size_t bufsz, const char *format, va_list vlist)
 
             spaces = printWidth - (precision > pos ? precision : pos) - (signChar ? 1 : 0);
             zeros = (precision > pos ? precision : pos) - pos;
-#if 0
-kprintf("printWidth = %d\n", printWidth);
-kprintf("width = %d\n", width);
-kprintf("precision = %d\n", precision);
-kprintf("sign chars = %d\n", signChar ? 1 : 0);
-kprintf("digits = %d\n", pos);
-kprintf("spacing = %d\n", spaces);
-kprintf("zeros = %d\n", zeros);
-#endif
 
             if (leftJust) {
                 if (signChar) OUTPUT(buffer, rv, signChar);
@@ -533,9 +543,10 @@ kprintf("zeros = %d\n", zeros);
 
 
 
-//
-// -- snprintf implentation
-//    ---------------------
+//-----------------------------------------------------------------------------------
+//! C `snprintf` implentation
+//! This function is intended to be compliant with the C-style `snprintf()` function.
+//-----------------------------------------------------------------------------------
 int snprintf(char *buf, size_t n, const char *fmt, ...)
 {
     va_list ap;

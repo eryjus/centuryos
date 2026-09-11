@@ -126,7 +126,7 @@ void UartPutC_NoLock(unsigned char c)
 
     // -- 598: when the enter key is pressed, we need a new line.
     if (c == '\r')
-        MmioWrite32(UART0_DR, '\n');
+        UartPutC_NoLock('\n');
 }
 
 
@@ -165,6 +165,17 @@ void UartPutS(const char *str)
     for (size_t i = 0; str[i] != '\0'; i++)
         UartPutC_NoLock((unsigned char)str[i]);
     SpinlockUnlock(spinlockUart0);
+}
+
+
+
+//
+// -- Write a string to the serial port
+//    ---------------------------------
+void UartPutS_NoLock(const char *str)
+{
+    for (size_t i = 0; str[i] != '\0'; i++)
+        UartPutC_NoLock((unsigned char)str[i]);
 }
 
 
