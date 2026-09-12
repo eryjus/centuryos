@@ -61,6 +61,16 @@ bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
 
 
 //-----------------------------------------------------------------------------------------------------------
+//! Global process table structure.
+//! This table structure holds all the process in the system.
+//-----------------------------------------------------------------------------------------------------------
+typedef struct ProcessTable_t {
+    volatile ProcessControlBlock_t **array;
+} ProcessTable_t;
+
+
+
+//-----------------------------------------------------------------------------------------------------------
 //! Global process table.
 //! This table holds all the process in the system.  The hard limit for the number of processes is 1024.
 //! Currently, the OS is limited to 64.
@@ -69,7 +79,7 @@ bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
 //! @see    ProcessInit()
 //! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
 //-----------------------------------------------------------------------------------------------------------
-volatile ProcessControlBlock_t **processTable = (volatile ProcessControlBlock_t * *)PCB_TABLE;
+ProcessTable_t processTable = { (volatile ProcessControlBlock_t **)PCB_TABLE };
 
 
 
@@ -258,17 +268,17 @@ void ProcessInit(void)
     //-------------------------
     //  Clear the process table
     //-------------------------
-    for (int i = 0; i < MAX_PROCESSES; i ++) processTable[i] = NULL;
+    for (int i = 0; i < MAX_PROCESSES; i ++) processTable.array[i] = NULL;
 
 
     //-----------------------
     //  make 4 idle processes
     //-----------------------
     for (int i = 0; i < 4; i ++) {
-        if (processTable[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
+        if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
-        processTable[0] = NULL;                 // take this process out of the process table
+        processTable.array[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
 
@@ -281,7 +291,7 @@ void ProcessInit(void)
     //-------------------------------
     //  Clear the process table again
     //-------------------------------
-    for (int i = 0; i < 4; i ++) processTable[i] = NULL;
+    for (int i = 0; i < 4; i ++) processTable.array[i] = NULL;
 
 
 
@@ -338,7 +348,7 @@ void DumpProcTable(void)
     }
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        volatile ProcessControlBlock_t *pcb = processTable[i];
+        volatile ProcessControlBlock_t *pcb = processTable.array[i];
 
         if (pcb) {
             if (pcb->state == PROCESS_STATE_RUNNING) {
@@ -588,8 +598,8 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     // -- add this process to the to the global table
     SpinlockLock(&schedulerLock);
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        if (processTable[i] == NULL) {
-            processTable[i] = rv;
+        if (processTable.array[i] == NULL) {
+            processTable.array[i] = rv;
             goto exit;
         }
     }
@@ -723,9 +733,9 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 
     // -- add this process to the to the global table
     for (int i = 0; i < MAX_PROCESSES; i ++) {
-        if (processTable[i] == NULL) continue;
-        if (processTable[i]->pid == pid) {
-            rv = processTable[i];
+        if (processTable.array[i] == NULL) continue;
+        if (processTable.array[i]->pid == pid) {
+            rv = processTable.array[i];
             break;
         }
     }
