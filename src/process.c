@@ -65,7 +65,12 @@ bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *)
 //! This table structure holds all the process in the system.
 //-----------------------------------------------------------------------------------------------------------
 typedef struct ProcessTable_t {
-    volatile ProcessControlBlock_t **array;
+    Spinlock_t lock;                            //!< The lock to control access to @ref ProcessTable_t.
+                                                //! @concurrency All access to @ref ProcessTable_t
+                                                //! are guarded by this spinlock.
+    volatile ProcessControlBlock_t **array;     //!< The array of processes.
+                                                //! @concurrency Access to @ref ProcessTable_t::array is
+                                                //! controlled by the @ref ProcessTable_t::lock spinlock.
 } ProcessTable_t;
 
 
@@ -79,7 +84,7 @@ typedef struct ProcessTable_t {
 //! @see    ProcessInit()
 //! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
 //-----------------------------------------------------------------------------------------------------------
-ProcessTable_t processTable = { (volatile ProcessControlBlock_t **)PCB_TABLE };
+ProcessTable_t processTable = { { 0, -1, 0 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
 
 
 
@@ -265,15 +270,15 @@ void ProcessInit(void)
             ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
 
 
-    //-------------------------
-    //  Clear the process table
-    //-------------------------
+    //---------------------------------------------------------------------------------
+    //  Clear the process table -- no spinlock is needed because the OS is not running.
+    //---------------------------------------------------------------------------------
     for (int i = 0; i < MAX_PROCESSES; i ++) processTable.array[i] = NULL;
 
 
-    //-----------------------
-    //  make 4 idle processes
-    //-----------------------
+    //-------------------------------------------------------------------------------
+    //  make 4 idle processes -- no spinlock is needed because the OS is not running.
+    //-------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) {
         if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
@@ -288,9 +293,9 @@ void ProcessInit(void)
     }
 
 
-    //-------------------------------
-    //  Clear the process table again
-    //-------------------------------
+    //---------------------------------------------------------------------------------------
+    //  Clear the process table again -- no spinlock is needed because the OS is not running.
+    //---------------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) processTable.array[i] = NULL;
 
 
@@ -332,6 +337,7 @@ void DumpProcTable(void)
     kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
 
     SpinlockLock(&schedulerLock);
+    SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < 4; i ++) {
         volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
@@ -366,6 +372,7 @@ void DumpProcTable(void)
         }
     }
 
+    SpinlockUnlock(&processTable.lock);
     SpinlockUnlock(&schedulerLock);
 }
 
@@ -597,6 +604,8 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
     // -- add this process to the to the global table
     SpinlockLock(&schedulerLock);
+    SpinlockLock(&processTable.lock);
+
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable.array[i] == NULL) {
             processTable.array[i] = rv;
@@ -608,6 +617,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv = NULL;
 
 exit:
+    SpinlockUnlock(&processTable.lock);
     SpinlockUnlock(&schedulerLock);
     return rv;
 }
@@ -730,6 +740,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
     volatile ProcessControlBlock_t *rv = NULL;
 
     SpinlockLock(&schedulerLock);
+    SpinlockLock(&processTable.lock);
 
     // -- add this process to the to the global table
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -740,6 +751,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
         }
     }
 
+    SpinlockUnlock(&processTable.lock);
     SpinlockUnlock(&schedulerLock);
     return rv;
 }
