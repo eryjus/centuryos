@@ -143,6 +143,7 @@ typedef struct AArch64Context_t {
 
 //--------------------------------------------------------------------------------------------------------------
 //! Wait queue link for process queues.
+//!
 //! This doubly linked list is used as a ring to hold a list of proesses.  The actual start of the list
 //! is one of these structures where @ref WaitQueueNode_t::pcb points to `NULL`.  @ref WaitQueueNode_t::prev and
 //! @ref WaitQueueNode_t::next always point to something valid, which in the case of an empty list, the list
@@ -156,9 +157,32 @@ typedef struct AArch64Context_t {
 //! @note   @ref schedulerLock      @ref schedulerLock must be held to access
 //--------------------------------------------------------------------------------------------------------------
 typedef struct WaitQueueNode_t {
-    struct ProcessControlBlock_t *pcb;          //!< Pointer to the PCB
-    volatile struct WaitQueueNode_t *next;      //!< Next node in the wait queue; be sure to call @ref MemoryVisibilityBarrier()
-    volatile struct WaitQueueNode_t *prev;      //!< Previous node (for doubly-linked list); be sure to call @ref MemoryVisibilityBarrier()
+    struct ProcessControlBlock_t *pcb;          //!< Pointer to the PCB.
+                                                //! @concurrency        @ref WaitQueueNode_t::pcb is set at
+                                                //!                     initialization and then is read-only
+                                                //!                     thereafter.
+    volatile struct WaitQueueNode_t *next;      //!< Next node in the wait queue.
+                                                //! @concurrency        When @ref WaitQueueNode_t::next and
+                                                //!                     @ref WaitQueueNode_t::prev point to the same
+                                                //!                     @ref WaitQueueNode_t, access to
+                                                //!                     @ref WaitQueueNode_t::next is unrestricted.
+                                                //!                     This position is justified by the fact that
+                                                //!                     in this state the task is one of these states:
+                                                //!                     * Running on the CPU
+                                                //!                     * Terminated or Zombied
+                                                //!
+                                                //! @note               be sure to call @ref MemoryVisibilityBarrier()
+    volatile struct WaitQueueNode_t *prev;      //!< Previous node (for doubly-linked list).
+                                                //! @concurrency        When @ref WaitQueueNode_t::next and
+                                                //!                     @ref WaitQueueNode_t::prev point to the same
+                                                //!                     @ref WaitQueueNode_t, access to
+                                                //!                     @ref WaitQueueNode_t::prev is unrestricted.
+                                                //!                     This position is justified by the fact that
+                                                //!                     in this state the task is one of these states:
+                                                //!                     * Running on the CPU
+                                                //!                     * Terminated or Zombied
+                                                //!
+                                                //! @note               be sure to call @ref MemoryVisibilityBarrier()
 } WaitQueueNode_t;
 
 
@@ -169,21 +193,62 @@ typedef struct WaitQueueNode_t {
 //! @note       @ref schedulerLock  @ref schedulerLock must be held to access
 //---------------------------------------------------------------------------
 typedef struct ProcessControlBlock_t {
-    AArch64Context_t context;           //!< CPU state for preemption
-    uint32_t pid;                       //!< Process ID
-    volatile ProcessState_t state;      //!< Current state
-    uint64_t daif;                      //!< Saved Interrupt state
-    ProcessType_t type;                 //!< User or kernel process
-    ProcessPty_t priority;              //!< Scheduling priority
-    uint32_t core_affinity;             //!< Core ID or affinity bitmask
-    uint64_t kernelStackBase;           //!< Base address of kernel stack (0 for kernel processes)
-    uint64_t userStackBase;             //!< Base address of user stack
-    volatile int timeSlice;             //!< Remaining time slice (in ticks)
-    uint64_t runTime;                   //!< Total Quantum running
-    void *waitResource;                 //!< Pointer to resource (e.g., mutex, queue) or 0 if not blocked
-    WaitQueueNode_t waitNode;           //!< Node for linking into wait queues
-    uint64_t waitTimeout;               //!< Timeout for b-locking (0 for no timeout)
-    char name[32];                      //!< process name
+    AArch64Context_t context;           //!< CPU state for preemption.
+                                        //! @concurrency @ref ProcessControlBlock_t::context is only accessed from an
+                                        //! interrupt context when the @ref ProcessControlBlock_t is the current
+                                        //! task for the cpu.
+    uint32_t pid;                       //!< Process ID.
+                                        //! @concurrency @ref ProcessControlBlock_t::pid is set in @ref CreateProcess
+                                        //! and is read-only thereafter.  Races are inconsequential.
+    volatile ProcessState_t state;      //!< Current state.
+                                        //! @concurrency @ref ProcessControlBlock_t::state is questionable.  It
+                                        //! is not explicitly managed in all cases and may be updated without
+                                        //! a lock.  This may be wrong.  That said, when there are controls currently,
+                                        //! the updates are generally done in the interrupt context where the
+                                        //! @ref ProcessControlBlock_t is on a queue and managed by that queue,
+                                        //! or the @ref ProcessControlBlock_t is the current process.
+    uint64_t daif;                      //!< Saved Interrupt state.
+                                        //! @concurrency @ref ProcessControlBlock_t::daif is only updated and read in
+                                        //! an interrupt context when the @ref ProcessControlBlock_t is the current
+                                        //! process.
+    ProcessType_t type;                 //!< User or kernel process.
+                                        //! @concurrency @ref ProcessControlBlock_t::type is set in @ref CreateProcess
+                                        //! and is read-only thereafter.  Races are inconsequential.
+    ProcessPty_t priority;              //!< Scheduling priority.
+                                        //! @concurrency @ref ProcessControlBlock_t::priority is set in
+                                        //! @ref CreateProcess and is read-only thereafter.  Races are inconsequential.
+    uint32_t core_affinity;             //!< Last execution Core ID.
+                                        //! @concurrency @ref ProcessControlBlock_t::core_affinity is updated only in
+                                        //! the interrupt context and is read-only otherwise.  Races are inconsequential.
+    uint64_t kernelStackBase;           //!< Base address of kernel stack (0 for kernel processes).
+                                        //! @concurrency @ref ProcessControlBlock_t::kernelStackBase is set in
+                                        //! @ref CreateProcess and is read-only thereafter.
+                                        //! @todo Clean up the use of @ref ProcessControlBlock_t::kernelStackBase in
+                                        //! preparation for User Mode.
+    uint64_t userStackBase;             //!< Base address of user stack.
+                                        //! @concurrency @ref ProcessControlBlock_t::userStackBase is set in
+                                        //! @ref CreateProcess and is read-only thereafter.
+                                        //! @todo Clean up the use of @ref ProcessControlBlock_t::userStackBase in
+                                        //! preparation for User Mode.
+    volatile int timeSlice;             //!< Remaining time slice (in ticks).
+                                        //! @concurrency @ref ProcessControlBlock_t::timeSlice is updated only in
+                                        //! the interrupt context and is read-only otherwise.  Races are inconsequential.
+    uint64_t runTime;                   //!< Total Quantum running.
+                                        //! @concurrency @ref ProcessControlBlock_t::runTime is updated only in
+                                        //! the interrupt context and is read-only otherwise.  Races are inconsequential.
+    void *waitResource;                 //!< Pointer to resource (e.g., mutex, queue) or 0 if not blocked.
+                                        //! @concurrency Unused at the moment.  Races are inconsequential.
+    WaitQueueNode_t waitNode;           //!< Node for linking into wait queues.
+                                        //! @concurrency The @ref WaitQueueNode_t structure in its entirety are governed
+                                        //! by the rules documented for that structure.
+    uint64_t waitTimeout;               //!< Timeout for b-locking (0 for no timeout).
+                                        //! @concurrency The @ref ProcessControlBlock_t::waitTimeout is set when the
+                                        //! @ref ProcessControlBlock_t is the current process.  Once the
+                                        //! @ref ProcessControlBlock_t is placed on the @ref delayedQueue, the field
+                                        //! is governed by the @ref ProcQueue_t lock.
+    char name[32];                      //!< process name.
+                                        //! @concurrency @ref ProcessControlBlock_t::priority is set in
+                                        //! @ref CreateProcess and is read-only thereafter.  Races are inconsequential.
 } ProcessControlBlock_t;
 
 
@@ -196,18 +261,18 @@ typedef struct ProcessControlBlock_t {
 //! @note       Guarded by @ref schedulerLock
 //---------------------------------------------------------------------------------------------------------------
 typedef struct ProcQueue_t {
-    WaitQueueNode_t ring;
+    WaitQueueNode_t ring;               //!< This is the start of a doubly-linked list.
+                                        //! @concurrency The @ref WaitQueueNode_t structure in its entirety are governed
+                                        //! by the rules documented for that structure.
 } ProcQueue_t;
 
 
 
 
-//-------------------------
-//  Global Scheduler Enable
-//-------------------------
+//------------------
+//  Global Vairables
+//------------------
 extern volatile bool scheduleEnable;
-
-
 extern ProcQueue_t readyQueue;
 extern ProcQueue_t blockedQueue;
 extern ProcQueue_t delayedQueue;
@@ -259,6 +324,10 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid);
 void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp);
 
 
+
+//----------------------
+//  Comparison functions
+//----------------------
 bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
 bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs);
 bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *);
