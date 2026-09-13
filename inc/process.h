@@ -316,6 +316,7 @@ void ProcessInit(void);
 void DumpProcTable(void);
 void DumpReadyQueue(void);
 void DumpBlockedQueue(void);
+void DumpDelayedQueue(void);
 bool Reschedule(void);
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
