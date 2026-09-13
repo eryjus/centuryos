@@ -329,7 +329,7 @@ void ProcessInit(void)
 //------------------------------------------------------------------------------------
 void DumpProcTable(void)
 {
-    kprintf("\n");
+    kprintf("#\n");
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("The current clock is at %llu\n", ReadCntpCt_EL0());
     kprintf("\n");
@@ -371,6 +371,8 @@ void DumpProcTable(void)
             }
         }
     }
+
+    kprintf("@");
 
     SpinlockUnlock(&processTable.lock);
     SpinlockUnlock(&schedulerLock);
