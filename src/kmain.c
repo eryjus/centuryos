@@ -219,7 +219,7 @@ void Init(void)
 
 void TestProcessTable(void) {
     while (true) {
-        DelayMs (1000 * 10);
+        DelayMs (1000 * 30);
         DumpProcTable();
     }
 }

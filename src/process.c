@@ -21,14 +21,14 @@
 //------------------------------------------------------------------------------------------------
 //! Compare the priorities of 2 PCBs
 //! Compares the priorities of 2 Process Control Blocks (PCBs) and returns if the priority of the
-//! lhs is less than or equal to that of the rhs.
+//! lhs is greater than or equal to that of the rhs.
 //! @param      lhs         the left hand side of the comparison
 //! @param      rhs         the right hand side of the comparison
-//! @returns    whether `lhs->priority <= rhs->priority`
+//! @returns    whether `lhs->priority >= rhs->priority`
 //------------------------------------------------------------------------------------------------
 bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 {
-    return lhs->priority <= rhs->priority;
+    return lhs->priority >= rhs->priority;
 }
 
 
@@ -36,14 +36,14 @@ bool CmpPty(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 //------------------------------------------------------------------------------------------------
 //! Compare the timeouts of 2 PCBs
 //! Compares the timeouts of 2 Process Control Blocks (PCBs) and returns if the timeouts of the
-//! lhs is less than or equal to that of the rhs.
+//! lhs is greater than or equal to that of the rhs.
 //! @param      lhs         the left hand side of the comparison
 //! @param      rhs         the right hand side of the comparison
-//! @returns    whether `lhs->waitTimeout <= rhs->waitTimeoutpriority`
+//! @returns    whether `lhs->waitTimeout >= rhs->waitTimeoutpriority`
 //------------------------------------------------------------------------------------------------
 bool CmpTimeout(ProcessControlBlock_t *lhs, ProcessControlBlock_t *rhs)
 {
-    return lhs->waitTimeout <= rhs->waitTimeout;
+    return lhs->waitTimeout >= rhs->waitTimeout;
 }
 
 
@@ -329,7 +329,7 @@ void ProcessInit(void)
 //------------------------------------------------------------------------------------
 void DumpProcTable(void)
 {
-    kprintf("\n");
+    kprintf("#\n");
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("The current clock is at %llu\n", ReadCntpCt_EL0());
     kprintf("\n");
@@ -372,6 +372,8 @@ void DumpProcTable(void)
         }
     }
 
+    kprintf("@");
+
     SpinlockUnlock(&processTable.lock);
     SpinlockUnlock(&schedulerLock);
 }
@@ -393,13 +395,17 @@ void DumpProcTable(void)
 static void DumpQueue(ProcQueue_t *q)
 {
     kprintf("\n");
-    kprintf("PID     Name                              Pty\n");
-    kprintf("-----   -------------------------------   ---\n");
+    kprintf("PID     Name                              Pty    Delay Timeout\n");
+    kprintf("-----   -------------------------------   ---  -------------------\n");
 
     SpinlockLock(&schedulerLock);
 
     for (volatile WaitQueueNode_t *wrk = q->ring.next; wrk != &q->ring; wrk = wrk->next) {
-        kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
+        if (wrk->pcb->waitTimeout) {
+            kprintf("%5d\t%-32.32s   %d   %19llu\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority, wrk->pcb->waitTimeout);
+        } else {
+            kprintf("%5d\t%-32.32s   %d\n", wrk->pcb->pid, wrk->pcb->name, wrk->pcb->priority);
+        }
     }
 
     SpinlockUnlock(&schedulerLock);
@@ -429,6 +435,19 @@ void DumpBlockedQueue(void)
 {
     kprintf("The processes Blocked from executing:\n");
     DumpQueue(&blockedQueue);
+}
+
+
+
+//------------------------------------------------------------------------------------------------------
+//! Dump the delayed queue.
+//! This debug function will dump the list of processes in the @ref delayedQueue.
+//! @note        Debugger
+//------------------------------------------------------------------------------------------------------
+void DumpDelayedQueue(void)
+{
+    kprintf("The processes delayed from executing, waiting for a timeout:\n");
+    DumpQueue(&delayedQueue);
 }
 
 

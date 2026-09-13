@@ -283,6 +283,11 @@ while IFS= read -r -d '' -n 1 -u 3 char; do
         continue
     fi
 
+    if [[ $char = "#" ]]; then
+        PARSE=0
+        continue
+    fi
+
     if [[ $PARSE = "1" ]]; then
         if [[ $char = "0" ]]; then
             inc_0
