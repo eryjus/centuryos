@@ -331,7 +331,7 @@ void DumpProcTable(void)
 {
     kprintf("\n");
     kprintf("PCB Table is located at: %p\n", processTable);
-    kprintf("The current clock is at %luu\n", ReadCntpCt_EL0());
+    kprintf("The current clock is at %llu\n", ReadCntpCt_EL0());
     kprintf("\n");
     kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
     kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
