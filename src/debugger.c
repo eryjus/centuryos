@@ -641,6 +641,7 @@ static void DebugProc(void)
             kprintf("   stat        dump all processes in the process table\n");
             kprintf("   ready       dump the processes in the ready queue\n");
             kprintf("   blocked     dump the processes in the blocked queue\n");
+            kprintf("   delayed     dump the processes in teh delayed queue\n");
 
             continue;
         }
@@ -657,6 +658,11 @@ static void DebugProc(void)
 
         if (MATCH("blocked")) {
             DumpBlockedQueue();
+            continue;
+        }
+
+        if (MATCH("delayed")) {
+            DumpDelayedQueue();
             continue;
         }
     }
