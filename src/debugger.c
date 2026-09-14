@@ -868,17 +868,15 @@ static void DebugPid(void)
         kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
 
         if (onQ) {
-            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
-
-            while (wrk != &(pcb->waitNode)) {
-                if (wrk == &readyQueue.ring) {
-                    kprintf("   Ready Queue\n");
-                    goto more;
-                } else if (wrk == &blockedQueue.ring) {
-                    kprintf("   Blocked Queue\n");
-                    goto more;
-                }
-                wrk = wrk->next;
+            if (pcb->waitNode.queue == &readyQueue) {
+                kprintf("   Ready Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &blockedQueue) {
+                kprintf("   Blocked Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &delayedQueue) {
+                kprintf("   Delayed Queue\n");
+                goto more;
             }
 
             kprintf("   Unknown\n");

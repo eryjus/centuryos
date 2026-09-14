@@ -206,6 +206,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
     pcb->waitNode.next->prev = pcb->waitNode.prev;
     pcb->waitNode.prev->next = pcb->waitNode.next;
     pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
+    pcb->waitNode.queue = NULL;
 }
 
 
@@ -236,6 +237,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
         wrk = wrk->prev;
     }
 
+    pcb->waitNode.queue = q;
     pcb->waitNode.prev = wrk;
     pcb->waitNode.next = wrk->next;
     wrk->next->prev = &pcb->waitNode;
@@ -301,10 +303,13 @@ void ProcessInit(void)
 
 
     readyQueue.ring.pcb = NULL;
+    readyQueue.ring.queue = NULL;
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
     blockedQueue.ring.pcb = NULL;
+    blockedQueue.ring.queue = NULL;
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
     delayedQueue.ring.pcb = NULL;
+    delayedQueue.ring.queue = NULL;
     delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
@@ -618,6 +623,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->runTime = 0;
     rv->waitResource = NULL;
     rv->waitNode.next = rv->waitNode.prev = &(rv->waitNode);
+    rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
 
@@ -703,20 +709,15 @@ void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
         kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
 
         if (onQ) {
-            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
-
-            while (wrk != &(pcb->waitNode)) {
-                if (wrk == &readyQueue.ring) {
-                    kprintf("   Ready Queue\n");
-                    goto more;
-                } else if (wrk == &blockedQueue.ring) {
-                    kprintf("   Blocked Queue\n");
-                    goto more;
-                } else if (wrk == &delayedQueue.ring) {
-                    kprintf("   Delayed Queue\n");
-                    goto more;
-                }
-                wrk = wrk->next;
+            if (pcb->waitNode.queue == &readyQueue) {
+                kprintf("   Ready Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &blockedQueue) {
+                kprintf("   Blocked Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &delayedQueue) {
+                kprintf("   Delayed Queue\n");
+                goto more;
             }
 
             kprintf("   Unknown\n");
