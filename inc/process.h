@@ -29,6 +29,7 @@ extern void RestoreTask(void);
 //  a forward declaration is needed for this structure.
 //-----------------------------------------------------
 struct ProcessControlBlock_t;
+struct ProcQueue_t;
 
 
 
@@ -169,7 +170,7 @@ typedef struct WaitQueueNode_t {
                                                 //!                     This position is justified by the fact that
                                                 //!                     in this state the task is one of these states:
                                                 //!                     * Running on the CPU
-                                                //!                     * Terminated or Zombied
+                                                //!                     * TERMINATERD or ZOMBIE
                                                 //!
                                                 //! @note               be sure to call @ref MemoryVisibilityBarrier()
     volatile struct WaitQueueNode_t *prev;      //!< Previous node (for doubly-linked list).
@@ -180,9 +181,22 @@ typedef struct WaitQueueNode_t {
                                                 //!                     This position is justified by the fact that
                                                 //!                     in this state the task is one of these states:
                                                 //!                     * Running on the CPU
-                                                //!                     * Terminated or Zombied
+                                                //!                     * TERMINATERD or ZOMBIE
                                                 //!
                                                 //! @note               be sure to call @ref MemoryVisibilityBarrier()
+    struct ProcQueue_t *queue;                  //!< The Queue on which this not sits currently.
+                                                //! This is the queue on which this node sits at the moment.  When
+                                                //! `NULL`, this node does not sit on a queue.  This may happen when:
+                                                //! * The process is currently RUNNING, TERMINATED, or ZOMBIE
+                                                //! * The structure is part of an instance of ProcQueue_t
+                                                //! @concurrency        When @ref WaitQueueNode_t::next and
+                                                //!                     @ref WaitQueueNode_t::prev point to the same
+                                                //!                     @ref WaitQueueNode_t, access to
+                                                //!                     @ref WaitQueueNode_t::prev is unrestricted.
+                                                //!                     This position is justified by the fact that
+                                                //!                     in this state the task is one of these states:
+                                                //!                     * Running on the CPU
+                                                //!                     * TERMINATERD or ZOMBIE
 } WaitQueueNode_t;
 
 
