@@ -275,9 +275,14 @@ typedef struct ProcessControlBlock_t {
 //! @note       Guarded by @ref schedulerLock
 //---------------------------------------------------------------------------------------------------------------
 typedef struct ProcQueue_t {
+    Spinlock_t lock;                    //!< Lock for the queue
+                                        //! This lock will be held for all changed to this queue.
+                                        //! @concurrency        @ref ProcQueue_t::lock will be held
+                                        //!                     for all access to the nodes on this queue.
     WaitQueueNode_t ring;               //!< This is the start of a doubly-linked list.
-                                        //! @concurrency The @ref WaitQueueNode_t structure in its entirety are governed
-                                        //! by the rules documented for that structure.
+                                        //! @concurrency        The @ref WaitQueueNode_t structure in its entirety
+                                        //!                     are governed by the rules documented for that
+                                        //!                     structure.
 } ProcQueue_t;
 
 

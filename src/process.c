@@ -185,7 +185,32 @@ static void Idle(void)
 //-------------------------------------------------------------------------------------------------
 static bool QueueEmpty(ProcQueue_t *q)
 {
-    return (q->ring.next == &(q->ring));
+    bool rv;
+    SpinlockLock(&q->lock);
+    rv = (q->ring.next == &(q->ring));
+    SpinlockUnlock(&q->lock);
+    return rv;
+}
+
+
+
+//---------------------------------------------------------------------------------------------------------
+//! Do the actual work to dequeue a process from a its process queue.
+//! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
+//! This function is dedicated when the controlling lock is already held by the calling process.
+//! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//! @note       Caller must hold @ref schedulerLock
+//! @note        Kernel process
+//---------------------------------------------------------------------------------------------------------
+static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
+{
+    // -- sanity check: make sure the pcb is not already dequeued
+    if (pcb->waitNode.next == &pcb->waitNode) return;
+
+    pcb->waitNode.next->prev = pcb->waitNode.prev;
+    pcb->waitNode.prev->next = pcb->waitNode.next;
+    pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
+    pcb->waitNode.queue = NULL;
 }
 
 
@@ -200,13 +225,9 @@ static bool QueueEmpty(ProcQueue_t *q)
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
-    // -- sanity check: make sure the pcb is not already dequeued
-    if (pcb->waitNode.next == &pcb->waitNode) return;
-
-    pcb->waitNode.next->prev = pcb->waitNode.prev;
-    pcb->waitNode.prev->next = pcb->waitNode.next;
-    pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
-    pcb->waitNode.queue = NULL;
+    SpinlockLock(&pcb->waitNode.queue->lock);
+    DequeueProcess_NoLock(pcb);
+    SpinlockUnlock(&pcb->waitNode.queue->lock);
 }
 
 
@@ -225,10 +246,11 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
 {
     assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
 
-    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);
+    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);      // possible DEADLOCK!!
 
     // -- work backwards on the queue to see if there is one of the same or higher priority
     //    insert this process after that one
+    SpinlockLock(&q->lock);
     volatile WaitQueueNode_t *wrk = q->ring.prev;
     assert(wrk != NULL);
 
@@ -242,6 +264,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
     pcb->waitNode.next = wrk->next;
     wrk->next->prev = &pcb->waitNode;
     wrk->next = &pcb->waitNode;
+    SpinlockUnlock(&q->lock);
 }
 
 
@@ -304,12 +327,21 @@ void ProcessInit(void)
 
     readyQueue.ring.pcb = NULL;
     readyQueue.ring.queue = NULL;
+    readyQueue.lock.core = -1;
+    readyQueue.lock.daif = 0;
+    readyQueue.lock.lock = 0;
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
     blockedQueue.ring.pcb = NULL;
     blockedQueue.ring.queue = NULL;
+    blockedQueue.lock.core = -1;
+    blockedQueue.lock.daif = 0;
+    blockedQueue.lock.lock = 0;
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
     delayedQueue.ring.pcb = NULL;
     delayedQueue.ring.queue = NULL;
+    delayedQueue.lock.core = -1;
+    delayedQueue.lock.daif = 0;
+    delayedQueue.lock.lock = 0;
     delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
@@ -404,6 +436,7 @@ static void DumpQueue(ProcQueue_t *q)
     kprintf("-----   -------------------------------   ---  -------------------\n");
 
     SpinlockLock(&schedulerLock);
+    SpinlockLock(&q->lock);
 
     for (volatile WaitQueueNode_t *wrk = q->ring.next; wrk != &q->ring; wrk = wrk->next) {
         if (wrk->pcb->waitTimeout) {
@@ -413,6 +446,7 @@ static void DumpQueue(ProcQueue_t *q)
         }
     }
 
+    SpinlockUnlock(&q->lock);
     SpinlockUnlock(&schedulerLock);
 }
 
@@ -513,19 +547,21 @@ bool Reschedule(void)
         }
 
         //  Ready anything which has a timeout that has expired
+//        if (!SpinlockTry(&delayedQueue.lock)) goto next;
+
         volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
         while (dly != &(delayedQueue.ring)) {
-            volatile WaitQueueNode_t *wrk = dly->next;            // needed to get the next node, even when moving
+            volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
 
             if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
                 if (dly->pcb->waitTimeout > cnt) break;
                 if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
-                    DequeueProcess(dly->pcb);
+                    DequeueProcess_NoLock(dly->pcb);            // We already hold the lock from above
                     dly->pcb->waitTimeout = 0;
                     dly->pcb->state = PROCESS_STATE_READY;
-                    EnqueueProcess(&readyQueue, dly->pcb, CmpPty);
+                    EnqueueProcess(&readyQueue, dly->pcb, CmpPty);  // a different queue with a different lock
                     MemoryVisibilityBarrier();
                 }
             }
@@ -533,6 +569,9 @@ bool Reschedule(void)
             dly = wrk;
         }
 
+//        SpinlockUnlock(&delayedQueue.lock);
+
+//next:
         //  Select the next process needing to run based on priority
         if (likely(!QueueEmpty(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
