@@ -199,18 +199,22 @@ static bool QueueEmpty(ProcQueue_t *q)
 //! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
 //! This function is dedicated when the controlling lock is already held by the calling process.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @note       Caller must hold @ref schedulerLock
-//! @note        Kernel process
+//! @returns        A pointer to the Spinlock which was held when called.
+//! @retval         NULL if the lock was never held.
 //---------------------------------------------------------------------------------------------------------
-static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
+static Spinlock_t *DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 {
     // -- sanity check: make sure the pcb is not already dequeued
-    if (pcb->waitNode.next == &pcb->waitNode) return;
+    if (pcb->waitNode.next == &pcb->waitNode) return NULL;
+
+    Spinlock_t *rv = &(pcb->waitNode.queue->lock);
 
     pcb->waitNode.next->prev = pcb->waitNode.prev;
     pcb->waitNode.prev->next = pcb->waitNode.next;
     pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
     pcb->waitNode.queue = NULL;
+
+    return rv;
 }
 
 
@@ -226,8 +230,8 @@ static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
     SpinlockLock(&pcb->waitNode.queue->lock);
-    DequeueProcess_NoLock(pcb);
-    SpinlockUnlock(&pcb->waitNode.queue->lock);
+    Spinlock_t *lock = DequeueProcess_NoLock(pcb);
+    if (lock) SpinlockUnlock(lock);
 }
 
 
