@@ -237,7 +237,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 
 
 //------------------------------------------------------------------------------------------------------
-//! Enqueue a process to a process queue.
+//! Do the actual work to Enqueue a process to a process queue.
 //! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
 //! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
@@ -246,15 +246,8 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @note       Caller must hold @ref schedulerLock
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
-static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
+static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
-//    assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
-
-    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);      // possible DEADLOCK!!
-
-    // -- work backwards on the queue to see if there is one of the same or higher priority
-    //    insert this process after that one
-    SpinlockLock(&q->lock);
     volatile WaitQueueNode_t *wrk = q->ring.prev;
     assert(wrk != NULL);
 
@@ -268,6 +261,26 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
     pcb->waitNode.next = wrk->next;
     wrk->next->prev = &pcb->waitNode;
     wrk->next = &pcb->waitNode;
+}
+
+
+
+//------------------------------------------------------------------------------------------------------
+//! Enqueue a process to a process queue.
+//! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
+//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
+//! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
+//! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
+//! @param  cmp     The @ref ProcessCompare function to use.
+//! @note       Caller must hold @ref schedulerLock
+//! @note        Kernel process
+//------------------------------------------------------------------------------------------------------
+static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
+{
+    if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);      // possible DEADLOCK!!
+
+    SpinlockLock(&q->lock);
+    EnqueueProcess_NoLock(q, pcb, cmp);
     SpinlockUnlock(&q->lock);
 }
 
