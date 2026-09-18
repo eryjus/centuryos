@@ -93,7 +93,7 @@ ProcessTable_t processTable = { { 0, -1, 0 }, (volatile ProcessControlBlock_t **
 //! This lock is used to loch the scheduler structures so that things can be manipulated by 1 core at a time.
 //! It will eventually be replaced with more granular locks at a later time.
 //-----------------------------------------------------------------------------------------------------------
-Spinlock_t schedulerLock = { 0, -1, 0 };
+//Spinlock_t schedulerLock = { 0, -1, 0 };
 
 
 
@@ -248,7 +248,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
-    assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
+//    assert_msg(schedulerLock.lock != 0, "EnqueueProcess() called without the proper lock held");
 
     if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);      // possible DEADLOCK!!
 
@@ -285,9 +285,9 @@ void ProcessInit(void)
     //------------------------------------------
     //  Set up the spinlock to its initial state
     //------------------------------------------
-    schedulerLock.core = -1;
-    schedulerLock.daif = 0;
-    schedulerLock.lock = 0;
+//    schedulerLock.core = -1;
+//    schedulerLock.daif = 0;
+//    schedulerLock.lock = 0;
 
 
 
@@ -377,7 +377,7 @@ void DumpProcTable(void)
     kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
     kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
 
-    SpinlockLock(&schedulerLock);
+//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < 4; i ++) {
@@ -416,7 +416,7 @@ void DumpProcTable(void)
     kprintf("@");
 
     SpinlockUnlock(&processTable.lock);
-    SpinlockUnlock(&schedulerLock);
+//    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -439,7 +439,7 @@ static void DumpQueue(ProcQueue_t *q)
     kprintf("PID     Name                              Pty    Delay Timeout\n");
     kprintf("-----   -------------------------------   ---  -------------------\n");
 
-    SpinlockLock(&schedulerLock);
+//    SpinlockLock(&schedulerLock);
     SpinlockLock(&q->lock);
 
     for (volatile WaitQueueNode_t *wrk = q->ring.next; wrk != &q->ring; wrk = wrk->next) {
@@ -451,7 +451,7 @@ static void DumpQueue(ProcQueue_t *q)
     }
 
     SpinlockUnlock(&q->lock);
-    SpinlockUnlock(&schedulerLock);
+//    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -517,9 +517,9 @@ bool Reschedule(void)
     assert_msg((core->curThread != NULL), "Current Process is NULL");
 
     if (unlikely(core->needResched)) {
-        if (!SpinlockTry(&schedulerLock)) {
-            return false;
-        }
+//        if (!SpinlockTry(&schedulerLock)) {
+//            return false;
+//        }
 
         if (core->noResched) goto exit;
 
@@ -551,7 +551,7 @@ bool Reschedule(void)
         }
 
         //  Ready anything which has a timeout that has expired
-//        if (!SpinlockTry(&delayedQueue.lock)) goto next;
+        if (!SpinlockTry(&delayedQueue.lock)) goto next;
 
         volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
@@ -573,9 +573,9 @@ bool Reschedule(void)
             dly = wrk;
         }
 
-//        SpinlockUnlock(&delayedQueue.lock);
+        SpinlockUnlock(&delayedQueue.lock);
 
-//next:
+next:
         //  Select the next process needing to run based on priority
         if (likely(!QueueEmpty(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
@@ -593,7 +593,7 @@ exit:
         core->needResched = false;
         while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
 
-        SpinlockUnlock(&schedulerLock);
+//        SpinlockUnlock(&schedulerLock);
 
         return true;
     }
@@ -671,7 +671,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitTimeout= 0;
 
     // -- add this process to the to the global table
-    SpinlockLock(&schedulerLock);
+//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -686,7 +686,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 exit:
     SpinlockUnlock(&processTable.lock);
-    SpinlockUnlock(&schedulerLock);
+//    SpinlockUnlock(&schedulerLock);
     return rv;
 }
 
@@ -705,12 +705,12 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
     if (unlikely(!pcb)) return NULL;
 
-    SpinlockLock(&schedulerLock);
+//    SpinlockLock(&schedulerLock);
 
     pcb->state = PROCESS_STATE_READY;
     EnqueueProcess(&readyQueue, pcb, CmpPty);
 
-    SpinlockUnlock(&schedulerLock);
+//    SpinlockUnlock(&schedulerLock);
 
     return pcb;
 }
@@ -732,7 +732,7 @@ void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
         return;
     }
 
-    SpinlockLock(&schedulerLock);
+    if (q) SpinlockLock(&q->lock);
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
@@ -779,8 +779,10 @@ more:
     }
 
     pcb->state = state;
-    if (q) EnqueueProcess(q, pcb, cmp);
-    CurrentProcess()->daif = SpinlockUnlockNoRestore(&schedulerLock);
+    if (q) {
+        EnqueueProcess(q, pcb, cmp);
+        CurrentProcess()->daif = SpinlockUnlockNoRestore(&q->lock);
+    }
     SaveYieldEl1();                 // if we are ending a process, this will be the last thing done here
     RestoreIRQ(CurrentProcess()->daif);
 }
@@ -802,7 +804,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 {
     volatile ProcessControlBlock_t *rv = NULL;
 
-    SpinlockLock(&schedulerLock);
+//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     // -- add this process to the to the global table
@@ -815,7 +817,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
     }
 
     SpinlockUnlock(&processTable.lock);
-    SpinlockUnlock(&schedulerLock);
+//    SpinlockUnlock(&schedulerLock);
     return rv;
 }
 
