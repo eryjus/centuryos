@@ -29,20 +29,20 @@ IRQ
   Reschedule
     EnqueueProcess [(1) readyQueue.lock: acquire/release]
     [(2) delayedQueue.lock: acquire]
-    EnqueueProcess [(1) readyQueue.lock: acquire/release] !! FIXME !!
     [(2) delayedQueue.lock: release]
+    EnqueueProcess [(1) readyQueue.lock: acquire/release]
     DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
 
 ```
 SaveYieldEl1
   DoYield
-    Reschedule
-      EnqueueProcess [(1) readyQueue.lock: acquire/release]
-      [(2) delayedQueue.lock: acquire]
-      EnqueueProcess [(1) readyQueue.lock: acquire/release] !! FIXME !!
-      [(2) delayedQueue.lock: release]
-      DequeueProcess [(1) readyQueue.lock: acquire/release]
+  Reschedule
+    EnqueueProcess [(1) readyQueue.lock: acquire/release]
+    [(2) delayedQueue.lock: acquire]
+    [(2) delayedQueue.lock: release]
+    EnqueueProcess [(1) readyQueue.lock: acquire/release]
+    DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
 
 ```
@@ -53,8 +53,8 @@ EndProcess
         Reschedule
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           [(2) delayedQueue.lock: acquire]
-          EnqueueProcess [(1) readyQueue.lock: acquire/release] !! FIXME !!
           [(2) delayedQueue.lock: release]
+          EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
 
@@ -69,8 +69,8 @@ DelayProcess
         Reschedule
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           [(2) delayedQueue.lock: acquire]
-          EnqueueProcess [(1) readyQueue.lock: acquire/release] !! FIXME !!
           [(2) delayedQueue.lock: release]
+          EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
 
@@ -84,9 +84,9 @@ BlockProcess
       DoYield
         Reschedule
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          [(3) blockedQueue.lock: acquire]
-          EnqueueProcess  [(1) readyQueue.lock: acquire/release] !! FIXME !!
-          [(3) blockedQueue.lock: release]
+          [(2) delayedQueue.lock: acquire]
+          [(2) delayedQueue.lock: release]
+          EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
 
@@ -105,7 +105,7 @@ CreateProcess
   HeapAlloc [(150) heapLock: acquire/release]
   [(90) processTable.lock: acquire]
   HeapFree [(150) heapLock: acquire/release]
-  [(90)processTable.lock: release]
+  [(90) processTable.lock: release]
 ```
 
 ```

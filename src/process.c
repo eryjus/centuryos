@@ -569,6 +569,20 @@ bool Reschedule(void)
         volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
+        while (dly != &(delayedQueue.ring) && core->insert < MAX_TEMP_QUEUE) {
+            volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
+
+            if (dly->pcb->waitTimeout > cnt) break;
+            if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
+                dly->pcb->waitTimeout = 0;
+                DequeueProcess_NoLock(dly->pcb);                // dequeue the process
+                core->tempQ[core->insert ++] = dly->pcb;        // place this on a temp queue
+            }
+
+            dly = wrk;
+        }
+
+#if 0
         while (dly != &(delayedQueue.ring)) {
             volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
 
@@ -585,8 +599,18 @@ bool Reschedule(void)
 
             dly = wrk;
         }
-
+#endif
         SpinlockUnlock(&delayedQueue.lock);
+
+
+        for (int x = 0; x < core->insert; x ++) {
+            dly->pcb->state = PROCESS_STATE_READY;
+            EnqueueProcess(&readyQueue, core->tempQ[x], CmpPty);
+            core->tempQ[x] = 0;                     // reset the pcb address for this index
+        }
+
+        core->insert = 0;                           // reset the index
+
 
 next:
         //  Select the next process needing to run based on priority
