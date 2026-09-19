@@ -210,9 +210,10 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
-    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+//    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    EndProcess();
+//    EndProcess();
+    while (true) {}
 }
 
 
@@ -228,8 +229,8 @@ void TestProcessTable(void) {
 void PrintA(void) {
     while (true) {
         kprintf("A");
-        BlockProcess(PROCESS_STATE_HELD);
-        SavePanicEl1("PrintA() passed the BLOCK procedure");
+//        BlockProcess(PROCESS_STATE_HELD);
+//        SavePanicEl1("PrintA() passed the BLOCK procedure");
         DelayMs(100);
     }
 }
@@ -238,7 +239,7 @@ void PrintA(void) {
 void PrintB(void) {
     while (true) {
         kprintf("B");
-        SaveYieldEl1();
+//        SaveYieldEl1();
         DelayMs(100);
     }
 }

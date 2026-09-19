@@ -30,6 +30,7 @@ IRQ
     EnqueueProcess [(1) readyQueue.lock: acquire/release]
     [(2) delayedQueue.lock: acquire]
     [(2) delayedQueue.lock: release]
+    QueueEmpty [(1) readyQueue.lock: acquire/release]
     EnqueueProcess [(1) readyQueue.lock: acquire/release]
     DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
@@ -41,6 +42,7 @@ SaveYieldEl1
     EnqueueProcess [(1) readyQueue.lock: acquire/release]
     [(2) delayedQueue.lock: acquire]
     [(2) delayedQueue.lock: release]
+    QueueEmpty [(1) readyQueue.lock: acquire/release]
     EnqueueProcess [(1) readyQueue.lock: acquire/release]
     DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
@@ -54,6 +56,7 @@ EndProcess
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           [(2) delayedQueue.lock: acquire]
           [(2) delayedQueue.lock: release]
+          QueueEmpty [(1) readyQueue.lock: acquire/release]
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
@@ -70,6 +73,7 @@ DelayProcess
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           [(2) delayedQueue.lock: acquire]
           [(2) delayedQueue.lock: release]
+          QueueEmpty [(1) readyQueue.lock: acquire/release]
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```
@@ -86,6 +90,7 @@ BlockProcess
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           [(2) delayedQueue.lock: acquire]
           [(2) delayedQueue.lock: release]
+          QueueEmpty [(1) readyQueue.lock: acquire/release]
           EnqueueProcess [(1) readyQueue.lock: acquire/release]
           DequeueProcess [(1) readyQueue.lock: acquire/release]
 ```

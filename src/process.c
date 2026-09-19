@@ -516,8 +516,13 @@ void DumpDelayedQueue(void)
 //!             the new process.
 //! @retval     true    when the reschedule was successful or a reschedule was not required
 //! @retval     false   when the reschedule was not successful and needs a retry
-//! @note       Obtains @ref schedulerLock
-//! @note       Interrupt, Kernel Process
+//! @concurrency        `Reschedule()` will:
+//!                     * Call EnqueueProcess() for readyQueue (1)
+//!                     * Try `delayedQueue.lock` (2)
+//!                     * Release `delayedQueue.lock` (2)
+//!                     * Call EnqueueProcess() for readyQueue (1)
+//!                     * Call DequeueProcess() for readyQueue (1)
+//!                     At no time are multiple locks held
 //---------------------------------------------------------------------------------------------
 bool Reschedule(void)
 {
@@ -530,11 +535,10 @@ bool Reschedule(void)
     assert_msg((core->curThread != NULL), "Current Process is NULL");
 
     if (unlikely(core->needResched)) {
-//        if (!SpinlockTry(&schedulerLock)) {
-//            return false;
-//        }
+        UartPutC_NoLock('Z');
+        UartPutC_NoLock('0' + core->coreId);
 
-        if (core->noResched) goto exit;
+        if (unlikely(core->noResched)) goto exit;
 
         switch(pcb->state) {
         case PROCESS_STATE_READY:
@@ -566,10 +570,14 @@ bool Reschedule(void)
         //  Ready anything which has a timeout that has expired
         if (!SpinlockTry(&delayedQueue.lock)) goto next;
 
+        UartPutC_NoLock('@');
+        UartPutC_NoLock('0' + core->coreId);
         volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
         while (dly != &(delayedQueue.ring) && core->insert < MAX_TEMP_QUEUE) {
+            UartPutC_NoLock('?');
+            UartPutC_NoLock('0' + core->coreId);
             volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
 
             if (dly->pcb->waitTimeout > cnt) break;
@@ -582,24 +590,8 @@ bool Reschedule(void)
             dly = wrk;
         }
 
-#if 0
-        while (dly != &(delayedQueue.ring)) {
-            volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
-
-            if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
-                if (dly->pcb->waitTimeout > cnt) break;
-                if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
-                    DequeueProcess_NoLock(dly->pcb);            // We already hold the lock from above
-                    dly->pcb->waitTimeout = 0;
-                    dly->pcb->state = PROCESS_STATE_READY;
-                    EnqueueProcess(&readyQueue, dly->pcb, CmpPty);  // a different queue with a different lock
-                    MemoryVisibilityBarrier();
-                }
-            }
-
-            dly = wrk;
-        }
-#endif
+        UartPutC_NoLock('#');
+        UartPutC_NoLock('0' + core->coreId);
         SpinlockUnlock(&delayedQueue.lock);
 
 
@@ -609,19 +601,26 @@ bool Reschedule(void)
             core->tempQ[x] = 0;                     // reset the pcb address for this index
         }
 
+        UartPutC_NoLock('$');
+        UartPutC_NoLock('0' + core->coreId);
+
         core->insert = 0;                           // reset the index
 
 
 next:
         //  Select the next process needing to run based on priority
+        UartPutC_NoLock('%');
+        UartPutC_NoLock('0' + core->coreId);
         if (likely(!QueueEmpty(&readyQueue))) {
-            core->curThread = readyQueue.ring.next->pcb;
             DequeueProcess(core->curThread);
+            core->curThread = readyQueue.ring.next->pcb;
         } else {
             core->curThread = core->idleThread;
         }
 
 exit:
+        UartPutC_NoLock('^');
+        UartPutC_NoLock('0' + core->coreId);
         core->curThread->state = PROCESS_STATE_RUNNING;
         core->curThread->core_affinity = core->coreId;
 
@@ -630,8 +629,8 @@ exit:
         core->needResched = false;
         while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
 
-//        SpinlockUnlock(&schedulerLock);
-
+        UartPutC_NoLock('z');
+        UartPutC_NoLock('0' + core->coreId);
         return true;
     }
 

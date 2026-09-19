@@ -38,7 +38,7 @@ void IrqHandler(void)
                 cpu[core].curThread->timeSlice --;
 
                 if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-                    UartPutC_NoLock(core + '0');
+//                    UartPutC_NoLock(core + '0');
                     cpu[core].needResched = true;
                 }
             }
