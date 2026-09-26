@@ -239,7 +239,7 @@ void PrintA(void) {
 void PrintB(void) {
     while (true) {
         kprintf("B");
-//        SaveYieldEl1();
+        SaveYieldEl1();
 //        DelayMs(100);
     }
 }
