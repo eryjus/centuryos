@@ -231,7 +231,7 @@ void PrintA(void) {
         kprintf("A");
 //        BlockProcess(PROCESS_STATE_HELD);
 //        SavePanicEl1("PrintA() passed the BLOCK procedure");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -240,7 +240,7 @@ void PrintB(void) {
     while (true) {
         kprintf("B");
 //        SaveYieldEl1();
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -248,7 +248,7 @@ void PrintB(void) {
 void PrintC(void) {
     while (true) {
         kprintf("C");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -257,7 +257,7 @@ void PrintC(void) {
 void PrintD(void) {
     while (true) {
         kprintf("D");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -266,7 +266,7 @@ void PrintD(void) {
 void PrintE(void) {
     while (true) {
         kprintf("E");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -275,7 +275,7 @@ void PrintE(void) {
 void PrintF(void) {
     while (true) {
         kprintf("F");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -284,7 +284,7 @@ void PrintF(void) {
 void PrintG(void) {
     while (true) {
         kprintf("G");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -293,7 +293,7 @@ void PrintG(void) {
 void PrintH(void) {
     while (true) {
         kprintf("H");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -303,7 +303,7 @@ void PrintH(void) {
 void PrintI(void) {
     while (true) {
         kprintf("I");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -312,7 +312,7 @@ void PrintI(void) {
 void PrintJ(void) {
     while (true) {
         kprintf("J");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -321,7 +321,7 @@ void PrintJ(void) {
 void PrintK(void) {
     while (true) {
         kprintf("K");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -330,7 +330,7 @@ void PrintK(void) {
 void PrintL(void) {
     while (true) {
         kprintf("L");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -339,7 +339,7 @@ void PrintL(void) {
 void PrintM(void) {
     while (true) {
         kprintf("M");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
@@ -348,7 +348,7 @@ void PrintM(void) {
 void PrintN(void) {
     while (true) {
         kprintf("N");
-        DelayMs(100);
+//        DelayMs(100);
     }
 }
 
