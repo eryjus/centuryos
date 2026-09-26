@@ -212,7 +212,7 @@ void Init(void)
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
 //    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-//    EndProcess();
+    EndProcess();
     while (true) {}
 }
 
@@ -348,7 +348,7 @@ void PrintM(void) {
 void PrintN(void) {
     while (true) {
         kprintf("N");
-//        DelayMs(100);
+        EndProcess();
     }
 }
 
