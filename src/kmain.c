@@ -221,7 +221,7 @@ void Init(void)
 void TestProcessTable(void) {
     while (true) {
         DelayMs (1000 * 3);
-        DumpReadyQueue();
+        DumpProcTable();
     }
 }
 
