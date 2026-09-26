@@ -229,9 +229,9 @@ void TestProcessTable(void) {
 void PrintA(void) {
     while (true) {
         kprintf("A");
-//        BlockProcess(PROCESS_STATE_HELD);
-//        SavePanicEl1("PrintA() passed the BLOCK procedure");
-//        DelayMs(100);
+        BlockProcess(PROCESS_STATE_HELD);
+        SavePanicEl1("PrintA() passed the BLOCK procedure");
+        DelayMs(100);
     }
 }
 
@@ -240,15 +240,16 @@ void PrintB(void) {
     while (true) {
         kprintf("B");
         SaveYieldEl1();
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
 
 void PrintC(void) {
     while (true) {
+        ProcessGetPcb(1);
         kprintf("C");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -257,7 +258,7 @@ void PrintC(void) {
 void PrintD(void) {
     while (true) {
         kprintf("D");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -266,7 +267,7 @@ void PrintD(void) {
 void PrintE(void) {
     while (true) {
         kprintf("E");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -275,7 +276,7 @@ void PrintE(void) {
 void PrintF(void) {
     while (true) {
         kprintf("F");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -284,7 +285,7 @@ void PrintF(void) {
 void PrintG(void) {
     while (true) {
         kprintf("G");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -293,7 +294,7 @@ void PrintG(void) {
 void PrintH(void) {
     while (true) {
         kprintf("H");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -303,7 +304,7 @@ void PrintH(void) {
 void PrintI(void) {
     while (true) {
         kprintf("I");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
