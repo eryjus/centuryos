@@ -183,12 +183,10 @@ static void Idle(void)
 //! @note       Caller must hold @ref schedulerLock
 //! @note        Kernel process
 //-------------------------------------------------------------------------------------------------
-static bool QueueEmpty(ProcQueue_t *q)
+static bool QueueEmpty_NoLock(ProcQueue_t *q)
 {
     bool rv;
-    SpinlockLock(&q->lock);
     rv = (q->ring.next == &(q->ring));
-    SpinlockUnlock(&q->lock);
     return rv;
 }
 
@@ -202,19 +200,16 @@ static bool QueueEmpty(ProcQueue_t *q)
 //! @returns        A pointer to the Spinlock which was held when called.
 //! @retval         NULL if the lock was never held.
 //---------------------------------------------------------------------------------------------------------
-static Spinlock_t *DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
+static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 {
     // -- sanity check: make sure the pcb is not already dequeued
-    if (pcb->waitNode.next == &pcb->waitNode) return NULL;
-
-    Spinlock_t *rv = &(pcb->waitNode.queue->lock);
+    if (unlikely(!pcb->waitNode.queue)) return;
+    if (pcb->waitNode.next == &pcb->waitNode) return;
 
     pcb->waitNode.next->prev = pcb->waitNode.prev;
     pcb->waitNode.prev->next = pcb->waitNode.next;
     pcb->waitNode.next = pcb->waitNode.prev = &pcb->waitNode;
     pcb->waitNode.queue = NULL;
-
-    return rv;
 }
 
 
@@ -229,8 +224,12 @@ static Spinlock_t *DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
 {
-    SpinlockLock(&pcb->waitNode.queue->lock);
-    Spinlock_t *lock = DequeueProcess_NoLock(pcb);
+    if (!pcb->waitNode.queue) return;
+
+    Spinlock_t *lock = &(pcb->waitNode.queue->lock);
+
+    SpinlockLock(lock);
+    DequeueProcess_NoLock(pcb);
     if (lock) SpinlockUnlock(lock);
 }
 
@@ -249,7 +248,6 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
     volatile WaitQueueNode_t *wrk = q->ring.prev;
-    assert(wrk != NULL);
 
     while (wrk != &q->ring) {
         if (cmp(pcb, wrk->pcb)) break;
@@ -278,6 +276,7 @@ static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, Pr
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
 {
     if (pcb->waitNode.next != &pcb->waitNode) DequeueProcess(pcb);      // possible DEADLOCK!!
+    if (!q) return;
 
     SpinlockLock(&q->lock);
     EnqueueProcess_NoLock(q, pcb, cmp);
@@ -348,12 +347,14 @@ void ProcessInit(void)
     readyQueue.lock.daif = 0;
     readyQueue.lock.lock = 0;
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
+
     blockedQueue.ring.pcb = NULL;
     blockedQueue.ring.queue = NULL;
     blockedQueue.lock.core = -1;
     blockedQueue.lock.daif = 0;
     blockedQueue.lock.lock = 0;
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
+
     delayedQueue.ring.pcb = NULL;
     delayedQueue.ring.queue = NULL;
     delayedQueue.lock.core = -1;
@@ -535,9 +536,6 @@ bool Reschedule(void)
     assert_msg((core->curThread != NULL), "Current Process is NULL");
 
     if (unlikely(core->needResched)) {
-        UartPutC_NoLock('Z');
-        UartPutC_NoLock('0' + core->coreId);
-
         if (unlikely(core->noResched)) goto exit;
 
         switch(pcb->state) {
@@ -570,28 +568,27 @@ bool Reschedule(void)
         //  Ready anything which has a timeout that has expired
         if (!SpinlockTry(&delayedQueue.lock)) goto next;
 
-        UartPutC_NoLock('@');
-        UartPutC_NoLock('0' + core->coreId);
         volatile WaitQueueNode_t *dly = delayedQueue.ring.next;
         uint64_t cnt = ReadCntpCt_EL0();
 
         while (dly != &(delayedQueue.ring) && core->insert < MAX_TEMP_QUEUE) {
-            UartPutC_NoLock('?');
-            UartPutC_NoLock('0' + core->coreId);
             volatile WaitQueueNode_t *wrk = dly->next;          // needed to get the next node, even when moving
 
-            if (dly->pcb->waitTimeout > cnt) break;
-            if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
-                dly->pcb->waitTimeout = 0;
-                DequeueProcess_NoLock(dly->pcb);                // dequeue the process
-                core->tempQ[core->insert ++] = dly->pcb;        // place this on a temp queue
+            assert_msg(dly->pcb != NULL, "NULL PCB pointer");
+            assert_msg(dly->pcb->state == PROCESS_STATE_DELAY, "Delayed process does not have correct state");
+
+            if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
+                if (dly->pcb->waitTimeout > cnt) break;
+                if (dly->pcb->waitTimeout != 0 && dly->pcb->waitTimeout <= cnt) {
+                    dly->pcb->waitTimeout = 0;
+                    DequeueProcess_NoLock(dly->pcb);                // dequeue the process
+                    core->tempQ[core->insert ++] = dly->pcb;        // place this on a temp queue
+                }
             }
 
             dly = wrk;
         }
 
-        UartPutC_NoLock('#');
-        UartPutC_NoLock('0' + core->coreId);
         SpinlockUnlock(&delayedQueue.lock);
 
 
@@ -601,26 +598,20 @@ bool Reschedule(void)
             core->tempQ[x] = 0;                     // reset the pcb address for this index
         }
 
-        UartPutC_NoLock('$');
-        UartPutC_NoLock('0' + core->coreId);
-
         core->insert = 0;                           // reset the index
-
 
 next:
         //  Select the next process needing to run based on priority
-        UartPutC_NoLock('%');
-        UartPutC_NoLock('0' + core->coreId);
-        if (likely(!QueueEmpty(&readyQueue))) {
-            DequeueProcess(core->curThread);
+        SpinlockLock(&readyQueue.lock);
+        if (likely(!QueueEmpty_NoLock(&readyQueue))) {
             core->curThread = readyQueue.ring.next->pcb;
+            DequeueProcess_NoLock(core->curThread);
         } else {
             core->curThread = core->idleThread;
         }
+        SpinlockUnlock(&readyQueue.lock);
 
 exit:
-        UartPutC_NoLock('^');
-        UartPutC_NoLock('0' + core->coreId);
         core->curThread->state = PROCESS_STATE_RUNNING;
         core->curThread->core_affinity = core->coreId;
 
@@ -629,8 +620,6 @@ exit:
         core->needResched = false;
         while (core->curThread->timeSlice <= 0) core->curThread->timeSlice += core->curThread->priority;
 
-        UartPutC_NoLock('z');
-        UartPutC_NoLock('0' + core->coreId);
         return true;
     }
 
@@ -705,6 +694,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
 
     // -- add this process to the to the global table
 //    SpinlockLock(&schedulerLock);
