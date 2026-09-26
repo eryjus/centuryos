@@ -101,7 +101,6 @@ ent3:
 //    ---------------------------------------------------------------------
     .align      7
 vectorSyncEL1h:                     // -- Offset 0x200
-    msr     daifset, #0xf           // disbale all interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x0, ent4                // -- x0 will be used for the exception description
@@ -116,6 +115,7 @@ ent4:
 //    -------------------------------------------------------------------------
     .align      7
 vectorIrqEL1h:                      // -- Offset 0x280
+    msr     daifclr, #0x1           // re-enable FIQ for halting the kernel
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
     adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
