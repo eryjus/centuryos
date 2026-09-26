@@ -210,7 +210,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
-//    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
     EndProcess();
     while (true) {}
@@ -220,8 +220,8 @@ void Init(void)
 
 void TestProcessTable(void) {
     while (true) {
-        DelayMs (1000 * 30);
-        DumpProcTable();
+        DelayMs (1000 * 3);
+        DumpDelayedQueue();
     }
 }
 
