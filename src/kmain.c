@@ -312,7 +312,7 @@ void PrintI(void) {
 void PrintJ(void) {
     while (true) {
         kprintf("J");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -321,7 +321,7 @@ void PrintJ(void) {
 void PrintK(void) {
     while (true) {
         kprintf("K");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -330,7 +330,7 @@ void PrintK(void) {
 void PrintL(void) {
     while (true) {
         kprintf("L");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 
@@ -339,7 +339,7 @@ void PrintL(void) {
 void PrintM(void) {
     while (true) {
         kprintf("M");
-//        DelayMs(100);
+        DelayMs(100);
     }
 }
 

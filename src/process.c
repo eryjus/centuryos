@@ -527,6 +527,8 @@ void DumpDelayedQueue(void)
 //---------------------------------------------------------------------------------------------
 bool Reschedule(void)
 {
+    extern void UartPutC_NoLock(unsigned char);
+
     MemoryVisibilityBarrier();                  // make sure all updates are visible before reading
     if (unlikely(!scheduleEnable)) return false;
 
@@ -537,6 +539,8 @@ bool Reschedule(void)
 
     if (unlikely(core->needResched)) {
         if (unlikely(core->noResched)) goto exit;
+
+        UartPutC_NoLock(core->coreId + '0');
 
         switch(pcb->state) {
         case PROCESS_STATE_READY:
@@ -576,6 +580,7 @@ bool Reschedule(void)
 
             assert_msg(dly->pcb != NULL, "NULL PCB pointer");
             assert_msg(dly->pcb->state == PROCESS_STATE_DELAY, "Delayed process does not have correct state");
+            assert_msg(dly->pcb->state == PROCESS_STATE_DELAY, stsDesc[dly->pcb->state]);
 
             if (dly->pcb != NULL && dly->pcb->state == PROCESS_STATE_DELAY) {
                 if (dly->pcb->waitTimeout > cnt) break;
@@ -593,7 +598,7 @@ bool Reschedule(void)
 
 
         for (int x = 0; x < core->insert; x ++) {
-            dly->pcb->state = PROCESS_STATE_READY;
+            core->tempQ[x]->state = PROCESS_STATE_READY;
             EnqueueProcess(&readyQueue, core->tempQ[x], CmpPty);
             core->tempQ[x] = 0;                     // reset the pcb address for this index
         }
@@ -758,7 +763,6 @@ void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
         return;
     }
 
-    if (q) SpinlockLock(&q->lock);
     ProcessControlBlock_t *pcb = CurrentProcess();
 
     //  here are some sanity checks while I am debugging
@@ -805,12 +809,15 @@ more:
     }
 
     pcb->state = state;
+
     if (q) {
         EnqueueProcess(q, pcb, cmp);
         CurrentProcess()->daif = SpinlockUnlockNoRestore(&q->lock);
     }
+
     SaveYieldEl1();                 // if we are ending a process, this will be the last thing done here
-    RestoreIRQ(CurrentProcess()->daif);
+
+    if (q) RestoreIRQ(CurrentProcess()->daif);
 }
 
 
