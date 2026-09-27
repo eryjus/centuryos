@@ -82,18 +82,9 @@ typedef struct ProcessTable_t {
 //! @note The @ref processTable variable is an array, but is mapped into virtual memory directly.  Therefore,
 //!       this pointer is really an array of pointers (each element will be allocated from the kernel heap).
 //! @see    ProcessInit()
-//! @note   Guarded by @ref schedulerLock   @ref schedulerLock must be held to access
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //-----------------------------------------------------------------------------------------------------------
 ProcessTable_t processTable = { { 0, -1, 0 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
-
-
-
-//-----------------------------------------------------------------------------------------------------------
-//! Global Scheduler Lock.
-//! This lock is used to loch the scheduler structures so that things can be manipulated by 1 core at a time.
-//! It will eventually be replaced with more granular locks at a later time.
-//-----------------------------------------------------------------------------------------------------------
-//Spinlock_t schedulerLock = { 0, -1, 0 };
 
 
 
@@ -128,7 +119,7 @@ const char *stsDesc[] = {
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @note       Guarded by @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //----------------------------------------------------------------------------------------------------------------
 ProcQueue_t readyQueue;
 
@@ -140,7 +131,7 @@ ProcQueue_t readyQueue;
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @note       Guarded by @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t blockedQueue;
 
@@ -152,7 +143,7 @@ ProcQueue_t blockedQueue;
 //! queue will be set up so that @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev
 //! and @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @note       Guarded by @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t delayedQueue;
 
@@ -177,10 +168,9 @@ static void Idle(void)
 
 //-------------------------------------------------------------------------------------------------
 //! Check if a process queue is empty.
-//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param   q      The queue to check if empty
 //! @return         Whether the queue is empty (`true`) or not (`false`)
-//! @note       Caller must hold @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel process
 //-------------------------------------------------------------------------------------------------
 static bool QueueEmpty_NoLock(ProcQueue_t *q)
@@ -197,8 +187,6 @@ static bool QueueEmpty_NoLock(ProcQueue_t *q)
 //! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
 //! This function is dedicated when the controlling lock is already held by the calling process.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @returns        A pointer to the Spinlock which was held when called.
-//! @retval         NULL if the lock was never held.
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 {
@@ -217,9 +205,8 @@ static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 //---------------------------------------------------------------------------------------------------------
 //! Dequeue a process from a its process queue.
 //! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
-//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @note       Caller must hold @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel process
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
@@ -238,11 +225,10 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //------------------------------------------------------------------------------------------------------
 //! Do the actual work to Enqueue a process to a process queue.
 //! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
-//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
 //! @param  cmp     The @ref ProcessCompare function to use.
-//! @note       Caller must hold @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
@@ -266,11 +252,10 @@ static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, Pr
 //------------------------------------------------------------------------------------------------------
 //! Enqueue a process to a process queue.
 //! This function will enqueue a process to a queue, checking to make sure it is already de-queued.
-//! @note This struture is protected by @ref schedulerLock; lock must be held to call this function
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
 //! @param  cmp     The @ref ProcessCompare function to use.
-//! @note       Caller must hold @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
@@ -294,15 +279,6 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
 //--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
-    //------------------------------------------
-    //  Set up the spinlock to its initial state
-    //------------------------------------------
-//    schedulerLock.core = -1;
-//    schedulerLock.daif = 0;
-//    schedulerLock.lock = 0;
-
-
-
     //-----------------------------------------------------------------------------
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
@@ -379,7 +355,7 @@ void ProcessInit(void)
 //!     5   Debugger                           5    4    3   RUN         1
 //!     6   PrintA                             3    3    1   HLD         0
 //! @endcode
-//! @note       Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Debugger
 //------------------------------------------------------------------------------------
 void DumpProcTable(void)
@@ -391,7 +367,6 @@ void DumpProcTable(void)
     kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
     kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
 
-//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < 4; i ++) {
@@ -430,7 +405,6 @@ void DumpProcTable(void)
     kprintf("@");
 
     SpinlockUnlock(&processTable.lock);
-//    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -444,7 +418,7 @@ void DumpProcTable(void)
 //!     8   PrintC                             3
 //!     9   PrintD                             3
 //! @endcode
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note           Debugger
 //------------------------------------------------------------------------------------------------------
 static void DumpQueue(ProcQueue_t *q)
@@ -453,7 +427,6 @@ static void DumpQueue(ProcQueue_t *q)
     kprintf("PID     Name                              Pty    Delay Timeout\n");
     kprintf("-----   -------------------------------   ---  -------------------\n");
 
-//    SpinlockLock(&schedulerLock);
     SpinlockLock(&q->lock);
 
     for (volatile WaitQueueNode_t *wrk = q->ring.next; wrk != &q->ring; wrk = wrk->next) {
@@ -465,7 +438,6 @@ static void DumpQueue(ProcQueue_t *q)
     }
 
     SpinlockUnlock(&q->lock);
-//    SpinlockUnlock(&schedulerLock);
 }
 
 
@@ -637,7 +609,7 @@ exit:
 //! Create a new Process in the @ref PROCESS_STATE_STARTING status.
 //! Creates a nre process, adding it to the @ref processTable in the @ref PROCESS_STATE_STARTING
 //! status.  All of the register values in @ref ProcessControlBlock_t will be set to 0.
-//! @note       Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel Process
 //----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
@@ -702,7 +674,6 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
-//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -717,7 +688,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 exit:
     SpinlockUnlock(&processTable.lock);
-//    SpinlockUnlock(&schedulerLock);
+
     return rv;
 }
 
@@ -729,19 +700,15 @@ exit:
 //! to the @ref readyQueue.
 //! @param  pcb     The process to move to the @ref readyQueue
 //! @return         The value passed in the pcb parameter
-//! @note       Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel Process
 //------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 {
     if (unlikely(!pcb)) return NULL;
 
-//    SpinlockLock(&schedulerLock);
-
     pcb->state = PROCESS_STATE_READY;
     EnqueueProcess(&readyQueue, pcb, CmpPty);
-
-//    SpinlockUnlock(&schedulerLock);
 
     return pcb;
 }
@@ -754,7 +721,7 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //! @param  state   The new state of the process after this call
 //! @param  q       The queue on which to place the process; if NULL, do not queue the process
 //! @param  cmp     The compare function used to determine queue order
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
@@ -831,13 +798,12 @@ more:
 //! @param  pid     The PID for which to find its @ref ProcessControlBlock_t.
 //! @returns        The associated @ref ProcessControlBlock_t for the pid.
 //! @retval     NULL    when the pid is not found.
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //--------------------------------------------------------------------------------------------------------
 volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 {
     volatile ProcessControlBlock_t *rv = NULL;
 
-//    SpinlockLock(&schedulerLock);
     SpinlockLock(&processTable.lock);
 
     // -- add this process to the to the global table
@@ -850,7 +816,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
     }
 
     SpinlockUnlock(&processTable.lock);
-//    SpinlockUnlock(&schedulerLock);
+
     return rv;
 }
 
