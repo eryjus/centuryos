@@ -246,6 +246,9 @@ void PrintB(void) {
 
 
 void PrintC(void) {
+    DelayMs(250);
+    ProcessKillPid(11);
+
     while (true) {
         ProcessGetPcb(1);
         kprintf("C");
