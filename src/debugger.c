@@ -741,6 +741,7 @@ exit:
     kprintf("FIQ Stack..........: %p\n", payload->fiqStack);
     kprintf("Preempt Count......: %d\n", payload->preemptCount);
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
+    kprintf("Core Paused?.......: %s\n", payload->idle ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
     kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
@@ -902,10 +903,32 @@ static void BreakCores(void)
 
     cpu[core].noResched = true;
 
-    if (core != 0) cpu[0].idle = true;
-    if (core != 1) cpu[1].idle = true;
-    if (core != 2) cpu[2].idle = true;
-    if (core != 3) cpu[3].idle = true;
+    if (core != 0) {
+        cpu[0].idle = true;
+        IpiSend(0, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 1) {
+        cpu[1].idle = true;
+        IpiSend(1, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 2) {
+        cpu[2].idle = true;
+        IpiSend(2, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 3) {
+        cpu[3].idle = true;
+        IpiSend(3, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+
+    IpiWaitForAck(0, 100);
+    IpiWaitForAck(1, 100);
+    IpiWaitForAck(2, 100);
+    IpiWaitForAck(3, 100);
+
 
     MemoryVisibilityBarrier();
 }

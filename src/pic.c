@@ -228,6 +228,7 @@ void IpiHandle(int core, int sender)
         DebuggerIpi();
         break;
 
+
     case IPI_PAUSE:
         while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
 
@@ -237,15 +238,22 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
-        addr64_t addr = ipiToCore[GetCpuCore()]->command;
+            addr64_t addr = ipiToCore[GetCpuCore()]->command;
 
-        DSB_ISHST();
-        TLBI_VAAE1(addr);
-        DSB_ISH();
-        ISB();
+            DSB_ISHST();
+            TLBI_VAAE1(addr);
+            DSB_ISH();
+            ISB();
 
+            break;
+        }
+
+
+    case IPI_SCHEDULE:
+        cpu[GetCpuCore()].needResched = true;
+        MemoryVisibilityBarrier();
         break;
-    }
+
 
     default:
         kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
