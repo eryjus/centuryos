@@ -820,3 +820,26 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
     return rv;
 }
 
+
+
+//-------------------------------------------------------------------------------------------
+//! Kill a process by its PID.
+//! Given a PID, kill the process.  If the PID it not valid, do nothing.  If the PID is self,
+//! simply end.
+//! @param      pid     The PID of the process to kill.
+//-------------------------------------------------------------------------------------------
+void ProcessKillPid(uint32_t pid)
+{
+    if (pid < 4) return;        // protect the idle processes
+    ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)ProcessGetPcb(pid);
+    if (!pcb) return;
+    if (pcb == CurrentProcess()) EndProcess();
+
+
+    BreakCores();
+    DequeueProcess(pcb);
+    pcb->state = PROCESS_STATE_TERMINATED;
+    ResumeCores();
+}
+
+

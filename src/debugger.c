@@ -741,6 +741,7 @@ exit:
     kprintf("FIQ Stack..........: %p\n", payload->fiqStack);
     kprintf("Preempt Count......: %d\n", payload->preemptCount);
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
+    kprintf("Core Paused?.......: %s\n", payload->idle ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
     kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
@@ -885,46 +886,6 @@ static void DebugPid(void)
 more:
         kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
     }
-}
-
-
-
-//----------------------------------------------------------------------------
-//! Pause the cores from executing code.
-//! This will cause the cores to stop executing processes, locking them to the
-//! @ref PerCpuData_t::idleThread task or the Debugger.  This will continue
-//! until the @ref ResumeCores function is executed.
-//----------------------------------------------------------------------------
-static void BreakCores(void)
-{
-    int core = GetCpuCore();
-    kprintf("Halting the other cores; mine is %d\n", core);
-
-    cpu[core].noResched = true;
-
-    if (core != 0) cpu[0].idle = true;
-    if (core != 1) cpu[1].idle = true;
-    if (core != 2) cpu[2].idle = true;
-    if (core != 3) cpu[3].idle = true;
-
-    MemoryVisibilityBarrier();
-}
-
-
-
-//----------------------------------------------------------------------------
-//! Resume the cores executing code.
-//! This will cause the cores to resume executing processes.
-//! @see    BreakCores
-//----------------------------------------------------------------------------
-static void ResumeCores(void)
-{
-    cpu[0].noResched = cpu[0].idle = false;
-    cpu[1].noResched = cpu[1].idle = false;
-    cpu[2].noResched = cpu[2].idle = false;
-    cpu[3].noResched = cpu[3].idle = false;
-
-    MemoryVisibilityBarrier();
 }
 
 
