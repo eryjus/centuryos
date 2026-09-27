@@ -35,6 +35,8 @@ struct PerCpuData_t cpu[4] = {
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
+        .tempQ = { 0 },
+        .insert = 0,
         .timerTicks = 0,
     },
     {
@@ -48,6 +50,8 @@ struct PerCpuData_t cpu[4] = {
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
+        .tempQ = { 0 },
+        .insert = 0,
         .timerTicks = 0,
     },
     {
@@ -61,6 +65,8 @@ struct PerCpuData_t cpu[4] = {
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
+        .tempQ = { 0 },
+        .insert = 0,
         .timerTicks = 0,
     },
     {
@@ -74,6 +80,8 @@ struct PerCpuData_t cpu[4] = {
         .preemptCount = 0,
         .needResched = false,
         .irqDepth = 0,
+        .tempQ = { 0 },
+        .insert = 0,
         .timerTicks = 0,
     },
 };

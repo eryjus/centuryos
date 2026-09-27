@@ -48,7 +48,7 @@ extern void PrintK(void);
 extern void PrintL(void);
 extern void PrintM(void);
 extern void PrintN(void);
-
+extern void TestProcessTable(void);
 
 
 //
@@ -210,10 +210,20 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+//    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
     EndProcess();
+    while (true) {}
 }
 
+
+
+void TestProcessTable(void) {
+    while (true) {
+        DelayMs (1000 * 3);
+        DumpProcTable();
+    }
+}
 
 
 void PrintA(void) {
@@ -237,6 +247,7 @@ void PrintB(void) {
 
 void PrintC(void) {
     while (true) {
+        ProcessGetPcb(1);
         kprintf("C");
         DelayMs(100);
     }
@@ -338,7 +349,7 @@ void PrintM(void) {
 void PrintN(void) {
     while (true) {
         kprintf("N");
-        DelayMs(100);
+        EndProcess();
     }
 }
 

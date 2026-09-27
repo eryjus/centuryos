@@ -641,6 +641,7 @@ static void DebugProc(void)
             kprintf("   stat        dump all processes in the process table\n");
             kprintf("   ready       dump the processes in the ready queue\n");
             kprintf("   blocked     dump the processes in the blocked queue\n");
+            kprintf("   delayed     dump the processes in teh delayed queue\n");
 
             continue;
         }
@@ -657,6 +658,11 @@ static void DebugProc(void)
 
         if (MATCH("blocked")) {
             DumpBlockedQueue();
+            continue;
+        }
+
+        if (MATCH("delayed")) {
+            DumpDelayedQueue();
             continue;
         }
     }
@@ -862,17 +868,15 @@ static void DebugPid(void)
         kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
 
         if (onQ) {
-            volatile WaitQueueNode_t *wrk = pcb->waitNode.next;
-
-            while (wrk != &(pcb->waitNode)) {
-                if (wrk == &readyQueue.ring) {
-                    kprintf("   Ready Queue\n");
-                    goto more;
-                } else if (wrk == &blockedQueue.ring) {
-                    kprintf("   Blocked Queue\n");
-                    goto more;
-                }
-                wrk = wrk->next;
+            if (pcb->waitNode.queue == &readyQueue) {
+                kprintf("   Ready Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &blockedQueue) {
+                kprintf("   Blocked Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &delayedQueue) {
+                kprintf("   Delayed Queue\n");
+                goto more;
             }
 
             kprintf("   Unknown\n");

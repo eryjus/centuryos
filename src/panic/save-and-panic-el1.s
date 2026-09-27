@@ -25,6 +25,8 @@
 // -- Save state and panic the OS
 //    ---------------------------
 SavePanicEl1:
+    msr     daifset, #0xf                   // mask all interrupts
+
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
 
