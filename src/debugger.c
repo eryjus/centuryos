@@ -1,14 +1,12 @@
 //===================================================================================================================
 //
-//  debugger.h -- The debugger implementation
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Sep-22   #638     0.0.0   ADCL  Initial version
+//! @file   debugger.c      The debugger implementation
+//!
+//! @copyright          Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2025-Sep-22 |  #638   |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -17,18 +15,65 @@
 #include "kernel.h"
 
 
+
+//--------------------------------------------------------------------------
+//! Define the maximum number of characters which can be in an input string.
+//--------------------------------------------------------------------------
 #define MAX_DEBUG_INPUT 256
 
-char debugInput[MAX_DEBUG_INPUT] = {0};
-int readPos = 0;
-int writePos = 0;
-char debugToken[20] = {0};
-char *context = NULL;
-int core = 0;
 
 
+//-------------------------------------------------------------------------------------------
+//! The input string buffer.
+//! This variable will hold the input string buffer.  Characters will be consumed out of this
+//! buffer as commands and options are matched.  It is implemented as a ring buffer.
+//-------------------------------------------------------------------------------------------
+static char debugInput[MAX_DEBUG_INPUT] = {0};
+
+
+
+//----------------------------------------------------------
+//! The current read position of the @ref debugInput buffer.
+//----------------------------------------------------------
+static int readPos = 0;
+
+
+
+//-----------------------------------------------------------
+//! The current write position of the @ref debugInput buffer.
+//-----------------------------------------------------------
+static int writePos = 0;
+
+
+
+//----------------------------------------------------------------------
+//! This is the current token extracted from the @ref debugInput buffer.
+//----------------------------------------------------------------------
+static char debugToken[20] = {0};
+
+
+
+//--------------------------------------------------------------------------------------
+//! The current command context.
+//! When not at the root of the command tree, this is the context displayed to the user.
+//--------------------------------------------------------------------------------------
+static char *context = NULL;
+
+
+
+//------------------------------------------------------------------------------------
+//! The current core being debugged.
+//! For some commands in the command tree, the core on which the query will be issues.
+//! Not all commands require a core to be specified.  The default is core 0.
+//------------------------------------------------------------------------------------
+static int core = 0;
+
+
+
+//-------------------------------------------------
+//! Does the current token match the offered value?
+//-------------------------------------------------
 #define MATCH(s) (strcmp(debugToken, (s)) == 0)
-
 
 
 
@@ -43,9 +88,13 @@ static void DebugPrompt(void)
 
 
 
-//
-// -- Get a number from the input
-//    ---------------------------
+//-----------------------------------------------------------------------------
+//! Get a number from the input.
+//! Parse and obtain a number from the input, converting it to an integer.  The
+//! number may be in decimal, octal, or hexidecmal, following the C conventions
+//! for numbering literals.
+//! @returns    The number parsed from the input string
+//-----------------------------------------------------------------------------
 static uint64_t DebugGetNumber(void)
 {
     uint64_t rv = 0;
@@ -86,10 +135,15 @@ static uint64_t DebugGetNumber(void)
 
 
 
-//
-// -- Get input from the user, until white space
-//    ------------------------------------------
-void DebugReadInputLine(void)
+//---------------------------------------------------------------------------------
+//! Get input from the user, until white space.
+//! Read a string of characters from the UART into the @ref debugInput buffer.
+//! This function provides all the necessary interfacing for clean user experience,
+//! using ANSI escapt sequences to manage the screen over the UART.  Data is read
+//! until the enter key is pressed or until the buffer is within 10 characters of
+//! its max.
+//---------------------------------------------------------------------------------
+static void DebugReadInputLine(void)
 {
     while (true) {
         uint8_t ch;
@@ -134,10 +188,13 @@ void DebugReadInputLine(void)
 }
 
 
-//
-// -- Read input until we reach white space.  drop all leading white space
-//    --------------------------------------------------------------------
-void DebugGetToken(void)
+
+//---------------------------------------------------------------------------------
+//! Read input until we reach white space.  drop all leading white space
+//! Consumes characters from the @ref debugInput buffer into the @ref debugToken
+//! buffer.  This function will consume all white space before and after the token.
+//---------------------------------------------------------------------------------
+static void DebugGetToken(void)
 {
     // - reset for the next iteration
     for (int i = 0; i < 20; i ++) debugToken[i] = 0;
@@ -179,10 +236,12 @@ void DebugGetToken(void)
 }
 
 
-//
-// -- Output help on the commands available
-//    -------------------------------------
-void DebugHelp(void)
+
+// ----------------------------------------------------
+//! Output help on the commands available.
+//! Prints the main help text to the user via the UART.
+// ----------------------------------------------------
+static void DebugHelp(void)
 {
     kprintf("Debugger Commands:\n");
     kprintf("x               -- exit back 1 level of prompt\n");
@@ -197,14 +256,18 @@ void DebugHelp(void)
     kprintf("proc            -- query known processes and their states\n");
     kprintf("cpu             -- query the status of the cpu structure\n");
     kprintf("reg             -- query the contents of several registers\n");
+    kprintf("brk             -- halt the other cores to only idle processes\n");
+    kprintf("run             -- resume halted cores\n");
 }
 
 
 
-//
-// -- Set the core number for peeking
-//    -------------------------------
-void DebugSetCore(void)
+//------------------------------------------------------------------------------
+//! Set the core number for peeking.
+//! For commands that use the core number to query specific per-core informaion,
+//! obtain and set the desired core number.
+//------------------------------------------------------------------------------
+static void DebugSetCore(void)
 {
     context = "core";
 
@@ -230,10 +293,11 @@ void DebugSetCore(void)
 
 
 
-//
-// -- Ping a CPU
-//    ----------
-void DebugPing(void)
+//-----------------------------------------------------
+//! Ping a CPU.
+//! Most trivially ping a core and wait for a response.
+//-----------------------------------------------------
+static void DebugPing(void)
 {
     context = "ping";
 
@@ -279,10 +343,12 @@ void DebugPing(void)
 
 
 
-//
-// -- Dump the page tables for a given address
-//    ----------------------------------------
-void DebugPage(void)
+//--------------------------------------------------------------------------------------
+//! Dump the page tables for a given address.
+//! Given the address provided by the user, walk the page tables and output the mappings
+//! for that address.  This is done in a safe manner which will not page fault.
+//--------------------------------------------------------------------------------------
+static void DebugPage(void)
 {
     context = "page";
     addr64_t addr = 0;
@@ -328,12 +394,19 @@ void DebugPage(void)
 
 
 
-
-//
-// -- Dump memory to the console
-//    --------------------------
+//------------------------------------------
+//! Output a guaranteed printable character.
+//------------------------------------------
 #define PRINTABLE(x) (x < 32 || x > 0x7e ? '.' : x)
-void DebugDumpMem(void)
+
+
+
+//----------------------------------------------------------------
+//! Dump memory to the console.
+//! Given the address provided by the user, dump the memory at the
+//! physical or virtual address.
+//----------------------------------------------------------------
+static void DebugDumpMem(void)
 {
     context = "dump";
 
@@ -423,10 +496,11 @@ void DebugDumpMem(void)
 
 
 
-//
-// -- query the status of the PMM
-//    ---------------------------
-void DebugQueryPmm(void)
+//--------------------------------------------------------------------
+//! Query the status of the PMM.
+//! Dump the critical statistics of the Physical Memory Manager (PMM).
+//--------------------------------------------------------------------
+static void DebugQueryPmm(void)
 {
     context = "pmm";
 
@@ -450,10 +524,11 @@ void DebugQueryPmm(void)
 
 
 
-//
-// -- query the status of the kernel heap
-//    -----------------------------------
-void DebugHeap(void)
+//--------------------------------------------------
+//! Query the status of the kernel heap
+//! Dump the critical statistics of the Kernel Heap.
+//--------------------------------------------------
+static void DebugHeap(void)
 {
     context = "heap";
 
@@ -485,11 +560,11 @@ void DebugHeap(void)
 
 
 
-
-//
-// -- query the status of the mmu registers
-//    -------------------------------------
-void DebugMmu(void)
+//----------------------------------------------------------------------
+//! Query the status of the mmu registers
+//! Get the contents of and output the meaning of several MMU registers.
+//----------------------------------------------------------------------
+static void DebugMmu(void)
 {
     context = "mmu";
 
@@ -546,10 +621,13 @@ void DebugMmu(void)
 }
 
 
-//
-// -- query the status of known processes
-//    -----------------------------------
-void DebugProc(void)
+
+//-------------------------------------------------------------------------------
+//! Query the status of known processes
+//! Query the contents of and output the meaning of several process and scheduler
+//! structures.
+//-------------------------------------------------------------------------------
+static void DebugProc(void)
 {
     context = "proc";
 
@@ -560,7 +638,10 @@ void DebugProc(void)
 
         if (MATCH("help")) {
             kprintf("Query the status of know processes\n");
-            kprintf("   stat\n");
+            kprintf("   stat        dump all processes in the process table\n");
+            kprintf("   ready       dump the processes in the ready queue\n");
+            kprintf("   blocked     dump the processes in the blocked queue\n");
+            kprintf("   delayed     dump the processes in teh delayed queue\n");
 
             continue;
         }
@@ -574,15 +655,28 @@ void DebugProc(void)
             DumpReadyQueue();
             continue;
         }
+
+        if (MATCH("blocked")) {
+            DumpBlockedQueue();
+            continue;
+        }
+
+        if (MATCH("delayed")) {
+            DumpDelayedQueue();
+            continue;
+        }
     }
 }
 
 
 
-//
-// -- query the status of the CPU structure
-//    -------------------------------------
-void DebugCpu(void)
+//-------------------------------------------------------------
+//! Query the status of the CPU structure
+//! Read the contents of and output the data contained in the
+//! CPU abstraction data structures.  This menu tree is subject
+//! to the contents of @ref core.
+//-------------------------------------------------------------
+static void DebugCpu(void)
 {
     context = "cpu";
 
@@ -647,6 +741,7 @@ exit:
     kprintf("FIQ Stack..........: %p\n", payload->fiqStack);
     kprintf("Preempt Count......: %d\n", payload->preemptCount);
     kprintf("Needs Reschedule...: %s\n", payload->needResched ? "yes" : "no");
+    kprintf("Core Paused?.......: %s\n", payload->idle ? "yes" : "no");
     kprintf("Timer Ticks........: %ld\n", payload->timerTicks);
     kprintf("Current Context....: %d\n", payload->context);
     kprintf("Current Process %s at %p\n", payload->curThread->name, payload->curThread);
@@ -655,10 +750,13 @@ exit:
 
 
 
-//
-// -- query the status of the per-core registers
-//    ------------------------------------------
-void DebugReg(void)
+//-----------------------------------------------------------
+//! Query the status of the per-core registers
+//! Read the contents of and output the data contained in the
+//! per-core recisters.  This menu tree is subject
+//! to the contents of @ref core.
+//-----------------------------------------------------------
+static void DebugReg(void)
 {
     context = "reg";
 
@@ -716,15 +814,90 @@ exit:
 
 
 
+//------------------------------------------------------------------
+//! Query the contents of the @ref ProcessControlBlock_t structures.
+//! Given the PID number provided by the user, get the contents of
+//! the @ref ProcessControlBlock_t structure and output the data
+//! contained within.
+//! @note   The cores need to be stopped to use this feature.
+//! @see    BreakCores
+//------------------------------------------------------------------
+static void DebugPid(void)
+{
+    context = "pid";
 
-//
-// -- This is the main entry point for the debugger
-//    ---------------------------------------------
+    if (!cpu[GetCpuCore()].noResched) {
+        kprintf("Not paused\n");
+        return;
+    }
+
+    while (true) {
+        DebugGetToken();
+
+        if (MATCH("x")) return;
+
+        if (MATCH("help")) {
+            kprintf("query the status of a PID\n");
+
+            continue;
+        }
+
+        uint64_t pid = 0;
+        char *digit = debugToken;
+        while (*digit) {
+            pid = (pid * 10) + (*digit - '0');
+            digit ++;
+        }
+
+        volatile ProcessControlBlock_t *pcb = ProcessGetPcb(pid);
+        if (pcb == NULL) {
+            kprintf("Invalid PID\n");
+            continue;
+        }
+
+        extern const char *stsDesc[];
+        extern ProcQueue_t readyQueue;
+        extern ProcQueue_t blockedQueue;
+        bool onQ = pcb->waitNode.next != &(pcb->waitNode);
+
+        kprintf("Dumping Process %-8d\n", pid);
+        kprintf("------------------------\n");
+        kprintf("PID . . . . . . . : %d\n", pcb->pid);
+        kprintf("Name  . . . . . . : %-32s\n", pcb->name);
+        kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
+        kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
+        kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
+
+        if (onQ) {
+            if (pcb->waitNode.queue == &readyQueue) {
+                kprintf("   Ready Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &blockedQueue) {
+                kprintf("   Blocked Queue\n");
+                goto more;
+            } else if (pcb->waitNode.queue == &delayedQueue) {
+                kprintf("   Delayed Queue\n");
+                goto more;
+            }
+
+            kprintf("   Unknown\n");
+        }
+
+more:
+        kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
+    }
+}
+
+
+
+//--------------------------------------------------------------------------
+//! This is the main entry point for the debugger.
+//! This is the integrated debugger for Century-OS.  It will be a permanent
+//! feature of this build until I have most of the kernel working and I have
+//! developed a suitable replacement.
+//--------------------------------------------------------------------------
 void Debugger(void)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-    UartPutC_NoLock('Z');
-
     kprintf("Century-OS Integeated Debugger\n");
 
     while (true) {
@@ -745,6 +918,9 @@ void Debugger(void)
         else if (MATCH("cpu"))          DebugCpu();
         else if (MATCH("reg"))          DebugReg();
         else if (MATCH("panic"))        SavePanicEl1("Debugger Panic");
+        else if (MATCH("brk"))          BreakCores();
+        else if (MATCH("run"))          ResumeCores();
+        else if (MATCH("pid"))          DebugPid();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

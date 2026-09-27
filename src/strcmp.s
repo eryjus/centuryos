@@ -63,3 +63,4 @@ strcmp_exit:
     // Restore registers and return
     ldp     x29, x30, [sp], #16   // Restore frame pointer and link register
     ret
+

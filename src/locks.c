@@ -53,6 +53,8 @@ void SpinlockLock(struct Spinlock_t *lock)
 {
     int exp, des, res;
 
+    MemoryVisibilityBarrier();
+
     exp = 0;
     des = 1;
     uint64_t daif;
@@ -61,6 +63,7 @@ void SpinlockLock(struct Spinlock_t *lock)
 
     while (!res) {
         RestoreIRQ(daif);
+        MemoryVisibilityBarrier();
         exp = 0;
         des = 1;
         daif = DisableIRQ();
@@ -85,6 +88,8 @@ void SpinlockLock(struct Spinlock_t *lock)
 bool SpinlockTry(struct Spinlock_t *lock)
 {
     int exp, des, res;
+
+    MemoryVisibilityBarrier();
 
     exp = 0;
     des = 1;
@@ -120,6 +125,8 @@ void SpinlockUnlock(struct Spinlock_t *lock)
     lock->core = -1;
     lock->daif = 0;
     lock->lock = 0;
+
+    MemoryVisibilityBarrier();
 
     RestoreIRQ(daif);
 }

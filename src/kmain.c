@@ -48,7 +48,7 @@ extern void PrintK(void);
 extern void PrintL(void);
 extern void PrintM(void);
 extern void PrintN(void);
-
+extern void TestProcessTable(void);
 
 
 //
@@ -83,10 +83,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
 
 
-    extern bool debug;
-    debug = true;
-
-    PerCoreInit(0);
+    EarlyPerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
@@ -139,11 +136,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 
     EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
-
-    DelayMs(1000);
-    DumpProcTable();
-
-
+    //  At this point, this becomes the idle process for CPU 0
     while (true) { WFE(); }
 }
 
@@ -154,24 +147,11 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 //    -----------------
 void Core1Main(void)
 {
-    PerCoreInit(1);
+    EarlyPerCoreInit(1);
     ArmPicPerCoreInit(1);
     TimerInit();
     IpiInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[1].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(1);
 
     while (true) { WFE(); }
 }
@@ -183,24 +163,11 @@ void Core1Main(void)
 //    -----------------
 void Core2Main(void)
 {
-    PerCoreInit(2);
+    EarlyPerCoreInit(2);
     ArmPicPerCoreInit(2);
     IpiInit();
     TimerInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[2].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(2);
 
     while (true) { WFE(); }
 }
@@ -212,24 +179,11 @@ void Core2Main(void)
 //    -----------------
 void Core3Main(void)
 {
-    PerCoreInit(3);
+    EarlyPerCoreInit(3);
     ArmPicPerCoreInit(3);
     IpiInit();
     TimerInit();
-
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // only online when we can respond to IPI and Panic()s
-    cpu[3].online = true;
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(3);
 
     while (true) { WFE(); }
 }
@@ -255,14 +209,21 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+//    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    BlockProcess(PROCESS_STATE_HELD);
-    SavePanicEl1("Init() passed the BLOCK procedure");
-
+    EndProcess();
     while (true) {}
 }
 
+
+
+void TestProcessTable(void) {
+    while (true) {
+        DelayMs (1000 * 3);
+        DumpProcTable();
+    }
+}
 
 
 void PrintA(void) {
@@ -285,7 +246,11 @@ void PrintB(void) {
 
 
 void PrintC(void) {
+    DelayMs(250);
+    ProcessKillPid(11);
+
     while (true) {
+        ProcessGetPcb(1);
         kprintf("C");
         DelayMs(100);
     }
@@ -387,7 +352,7 @@ void PrintM(void) {
 void PrintN(void) {
     while (true) {
         kprintf("N");
-        DelayMs(100);
+        EndProcess();
     }
 }
 

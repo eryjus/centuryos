@@ -20,7 +20,7 @@
 //    -----------------------------------
 extern CharDriver_t uart0Driver;
 
-
+void UartPutC_NoLock(unsigned char c);
 
 //
 // -- kprintf() for use with outputting formatted strings to the UART

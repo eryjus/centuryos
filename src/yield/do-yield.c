@@ -1,19 +1,16 @@
 //===================================================================================================================
 //
-//  do-yield.c -- This file implements the actual mechanics of yielding the CPU
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-//  `DoYield()` is called from both the Yield service and the internal `Yield_El1()` function.  The call path is:
-//
-//  * Yield (El0) -> `svc` -> `DoYield()`
-//  * SaveYieldEl1 -> `DoYield()`
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2026-Jul-28            0.0.0   ADCL  Initial version
+//! @file   do-yield.c      This file implements the actual mechanics of yielding the CPU
+//!
+//! @copyright          Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//!  `DoYield()` is called from both the Yield service and the internal `Yield_El1()` function.  The call path is:
+//!  * Yield (El0) -> `svc` -> `DoYield()`
+//!  * SaveYieldEl1 -> `DoYield()`
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2026-Jul-28 |         |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -31,11 +28,8 @@
 //------------------------------------------------------------------------------------------------------------
 void DoYield(void)
 {
-    extern void UartPutC_NoLock(unsigned char c);
-
     struct PerCpuData_t *core = &(cpu[GetCpuCore()]);
     core->needResched = true;
-    UartPutC_NoLock('Y');
-    Reschedule();
+    while (!Reschedule()) {}
 }
 

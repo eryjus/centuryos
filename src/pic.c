@@ -109,11 +109,13 @@ void TimerInit(void)
 //    ---------------------------
 void DelayMs(int ms)
 {
-    DataSynchronizationBarrier();
     uint64_t target = (ms * INT_DIVISOR) + ReadCntpCt_EL0();
 
-    DataSynchronizationBarrier();
-    while (ReadCntpCt_EL0() < target) { DataSynchronizationBarrier(); }
+    cpu[GetCpuCore()].curThread->waitTimeout = target;
+
+    do {
+        DelayProcess(PROCESS_STATE_DELAY);
+    } while (ReadCntpCt_EL0() < target);
 }
 
 
@@ -226,6 +228,7 @@ void IpiHandle(int core, int sender)
         DebuggerIpi();
         break;
 
+
     case IPI_PAUSE:
         while (MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)) != 0) {}
 
@@ -235,15 +238,22 @@ void IpiHandle(int core, int sender)
 
 
     case IPI_SHOOTDOWN: {
-        addr64_t addr = ipiToCore[GetCpuCore()]->command;
+            addr64_t addr = ipiToCore[GetCpuCore()]->command;
 
-        DSB_ISHST();
-        TLBI_VAELIS(addr);
-        DSB_ISH();
-        ISB();
+            DSB_ISHST();
+            TLBI_VAAE1(addr);
+            DSB_ISH();
+            ISB();
 
+            break;
+        }
+
+
+    case IPI_SCHEDULE:
+        cpu[GetCpuCore()].needResched = true;
+        MemoryVisibilityBarrier();
         break;
-    }
+
 
     default:
         kprintf("%d:IPI! (%x)\n", core, MmioRead32(ARM_CORE_MBOX_RD_CLR(core, sender)));
@@ -252,6 +262,68 @@ void IpiHandle(int core, int sender)
 
     IpiAck(sender);
     cpu[GetCpuCore()].context = CPU_NORMAL;
+}
+
+
+
+//----------------------------------------------------------------------------
+//! Pause the cores from executing code.
+//! This will cause the cores to stop executing processes, locking them to the
+//! @ref PerCpuData_t::idleThread task or the Debugger.  This will continue
+//! until the @ref ResumeCores function is executed.
+//----------------------------------------------------------------------------
+void BreakCores(void)
+{
+    int core = GetCpuCore();
+    kprintf("Halting the other cores; mine is %d\n", core);
+
+    cpu[core].noResched = true;
+
+    if (core != 0) {
+        cpu[0].idle = true;
+        IpiSend(0, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 1) {
+        cpu[1].idle = true;
+        IpiSend(1, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 2) {
+        cpu[2].idle = true;
+        IpiSend(2, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+    if (core != 3) {
+        cpu[3].idle = true;
+        IpiSend(3, IPI_SCHEDULE, 0, 0, NULL);
+    }
+
+
+    IpiWaitForAck(0, 100);
+    IpiWaitForAck(1, 100);
+    IpiWaitForAck(2, 100);
+    IpiWaitForAck(3, 100);
+
+
+    MemoryVisibilityBarrier();
+}
+
+
+
+//----------------------------------------------------------------------------
+//! Resume the cores executing code.
+//! This will cause the cores to resume executing processes.
+//! @see    BreakCores
+//----------------------------------------------------------------------------
+void ResumeCores(void)
+{
+    cpu[0].noResched = cpu[0].idle = false;
+    cpu[1].noResched = cpu[1].idle = false;
+    cpu[2].noResched = cpu[2].idle = false;
+    cpu[3].noResched = cpu[3].idle = false;
+
+    MemoryVisibilityBarrier();
 }
 
 
