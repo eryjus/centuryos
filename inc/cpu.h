@@ -56,6 +56,8 @@ typedef struct PerCpuData_t {
     bool idle;                                      //!< Pause this core (force the idle task to run)
     bool noResched;                                 //!< Prevent this core from rescheduling
     int32_t irqDepth;                               //!< Interrupt nesting depth
+    struct ProcessControlBlock_t *tempQ[MAX_TEMP_QUEUE];//!< A lock-less queue for holding processes
+    int insert;                                     //!< This is the index of the next insert
 //    uint64_t irqPending;                            // Bitmask for pending PPIs (e.g., timer)
 //    struct IrqStats_t irqStats;                     // Interrupt statistics
     uint64_t timerTicks;                            //!< Local timer tick count

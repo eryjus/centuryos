@@ -892,7 +892,7 @@ void Panic(void)
         DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
     }
 
-    MemoryVisibilityBarrier();
+    spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
 
     kprintf("Core 0: %32s\n", cpu[0].curThread->name);
     kprintf("Core 1: %32s\n", cpu[1].curThread->name);
@@ -901,7 +901,6 @@ void Panic(void)
 
     // -- force unlock the uart so we can output to it
     const char *err = cpu[GetCpuCore()].panicMsg;
-    spinlockUart0->lock = 0;            // this is a force unlock of the UART spinlock so to output crash report
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
     kprintf(ATTR_BG_WHITE ATTR_FG_RED ATTR_BOLD ATTR_ITALICS "\nCentury-OS Crash Report" ATTR_NORMAL "\n");

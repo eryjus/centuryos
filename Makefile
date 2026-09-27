@@ -84,3 +84,12 @@ debug: rpi3b
 	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s
 
 
+
+##
+## -- Set up QEMU for a GDB session for stepping
+##    ------------------------------------------
+.PHONY: step
+step: rpi3b
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel8.elf -s -S
+
+

@@ -28,6 +28,9 @@
 
 
 #define DEBUG_HEAP 0
+#define RELEASE 0
+
+#define MAX_TEMP_QUEUE      8
 
 
 #include "types.h"

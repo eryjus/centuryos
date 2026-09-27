@@ -154,8 +154,7 @@ typedef struct AArch64Context_t {
 //! @ref WaitQueueNode_t::prev or @ref WaitQueueNode_t::next member needs to be prefaces with a call to
 //! @ref MemoryVisibilityBarrier() and any update to @ref WaitQueueNode_t::prev or @ref WaitQueueNode_t::next
 //! needs to be followed by a call to @ref MemoryVisibilityBarrier().
-//!
-//! @note   @ref schedulerLock      @ref schedulerLock must be held to access
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //--------------------------------------------------------------------------------------------------------------
 typedef struct WaitQueueNode_t {
     struct ProcessControlBlock_t *pcb;          //!< Pointer to the PCB.
@@ -204,7 +203,7 @@ typedef struct WaitQueueNode_t {
 //---------------------------------------------------------------------------
 //! This is a process control block.
 //! Each process in the system is abstracted as a instance of this structure.
-//! @note       @ref schedulerLock  @ref schedulerLock must be held to access
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //---------------------------------------------------------------------------
 typedef struct ProcessControlBlock_t {
     AArch64Context_t context;           //!< CPU state for preemption.
@@ -272,12 +271,17 @@ typedef struct ProcessControlBlock_t {
 //! This structure will be a queue of processes.
 //! This queue is used in several places, such as a list of process ready to get CPU time and a list of processes
 //! which are blocked.
-//! @note       Guarded by @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //---------------------------------------------------------------------------------------------------------------
 typedef struct ProcQueue_t {
+    Spinlock_t lock;                    //!< Lock for the queue
+                                        //! This lock will be held for all changed to this queue.
+                                        //! @concurrency        @ref ProcQueue_t::lock will be held
+                                        //!                     for all access to the nodes on this queue.
     WaitQueueNode_t ring;               //!< This is the start of a doubly-linked list.
-                                        //! @concurrency The @ref WaitQueueNode_t structure in its entirety are governed
-                                        //! by the rules documented for that structure.
+                                        //! @concurrency        The @ref WaitQueueNode_t structure in its entirety
+                                        //!                     are governed by the rules documented for that
+                                        //!                     structure.
 } ProcQueue_t;
 
 
@@ -334,7 +338,6 @@ void DumpDelayedQueue(void);
 bool Reschedule(void);
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
-//void EndProcess(void);
 volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid);
 void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp);
 
@@ -354,7 +357,7 @@ bool CmpNone(ProcessControlBlock_t *, ProcessControlBlock_t *);
 //! This function will move a @ref ProcessControlBlock_t entry from running to the @ref blockedQueue.  The
 //! process must be the currently running process.
 //! @param  state   The new state of the process after this call
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 inline void BlockProcess(ProcessState_t state) { DoBlockProcess(state, &blockedQueue, CmpNone); }
@@ -366,7 +369,7 @@ inline void BlockProcess(ProcessState_t state) { DoBlockProcess(state, &blockedQ
 //! This function will move a @ref ProcessControlBlock_t entry from running to the @ref delayedQueue.  The
 //! process must be the currently running process.
 //! @param  state   The new state of the process after this call
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQueue, CmpTimeout); }
@@ -377,7 +380,7 @@ inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQ
 //! Quit the current process running.
 //! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
 //! queue.  The process must be the currently running process.
-//! @note           Obtains @ref schedulerLock
+//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 inline void EndProcess(void) { DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone); }
