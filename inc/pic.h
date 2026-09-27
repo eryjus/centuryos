@@ -114,3 +114,10 @@ void SvcPanic(void);
 
 
 
+//
+// -- For synchronization across cores
+//    --------------------------------
+void BreakCores(void);
+void ResumeCores(void);
+
+
