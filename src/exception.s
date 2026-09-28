@@ -167,12 +167,11 @@ ent8:
 //    ------------------------------------------------------------
     .align      7
 vectorIrqEL0:                       // -- Offset 0x480
+    msr     daifclr, #0x1           // re-enable FIQ for halting the kernel
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, ent9                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreIrq          // -- get out of this table as quick as possible
 ent9:
     .quad   _ent9
 
@@ -181,12 +180,11 @@ ent9:
 //    ------------------------------------------------------------
     .align      7
 vectorFiqEL0:                       // -- Offset 0x500
+    msr     daifset, #0xf           // -- stop all other interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, entA                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreFiq          // -- get out of this table as quick as possible
 entA:
     .quad   _entA
 

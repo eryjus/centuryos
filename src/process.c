@@ -657,7 +657,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
     rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
-    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x3c0);
+    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x0);
     rv->context.ttbr0_el1 = 0;
     rv->pid = nextPid ++;
     rv->state = PROCESS_STATE_STARTING;
