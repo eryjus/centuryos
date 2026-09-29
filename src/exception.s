@@ -481,7 +481,11 @@ RestoreTask:
     ldr     x4, [x0, #AARCH64_X4]           // load x4 from the structure properly
 
     ldr     x1, [x0, #AARCH64_TTBR0EL1]     // load ttbr0_el1 from the struture
-//    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    dsb     ish                         // Ensure table write is complete
+    tlbi    vmalle1is                   // Invalidate the entire TLB
+    dsb     ish                         // Ensure invalidation completes
+    isb                                 // Synchronize execution context
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
     msr     spsr_el1, x1                    // status register

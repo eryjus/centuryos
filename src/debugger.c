@@ -867,6 +867,8 @@ static void DebugPid(void)
         kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
         kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
         kprintf("Type  . . . . . . : %s\n", pcb->type ? "kernel" : "user");
+        kprintf("TTBR0_EL1 . . . . : %p\n", pcb->context.ttbr0_el1);
+        kprintf("TTBR1_EL1 . . . . : %p\n", ReadTTBR1_EL1());
         kprintf("User Stack Base . : %p\n", pcb->userStackBase);
         kprintf("Kernel Stack Base : %p\n", pcb->kernelStackBase);
         kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");

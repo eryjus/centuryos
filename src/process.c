@@ -654,11 +654,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->context.x29 = 0xbcbcbcbcbcbcbcbc;
     rv->context.x30 = 0xdededededededede;
 
-    rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
-    rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
+    rv->kernelStackBase = (addr64_t)(AllocateKernelStack());
+    rv->context.sp_el1 = rv->kernelStackBase - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
-    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x0);
-    rv->context.ttbr0_el1 = 0;
     rv->pid = nextPid ++;
     rv->state = PROCESS_STATE_STARTING;
     rv->type = type;
@@ -671,6 +669,16 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
+    if (type == PROCESS_TYPE_USER) {
+        rv->context.ttbr0_el1 = PmmAlloc(ORD_4K).frameBlock | 1;
+        rv->userStackBase = rv->context.sp_el0 = (addr64_t)AllocateKernelStack();
+        rv->context.spsr_el1 = 0x0;
+    } else {
+        rv->context.ttbr0_el1 = 0;
+        rv->userStackBase = rv->context.sp_el0 = 0;
+        rv->context.spsr_el1 = 0x5;
+    }
 
 
     // -- add this process to the to the global table
@@ -786,8 +794,6 @@ more:
 
     if (q) RestoreIRQ(CurrentProcess()->daif);
 }
-
-
 
 
 
