@@ -454,7 +454,7 @@ static void DebugDumpMem(void)
                 addr &= ~0xfff;
 
                 // -- offset to linear mapping
-                uint8_t *b = (uint8_t *)PhysicalToVirtual((void *)addr);
+                uint8_t *b = (uint8_t *)PhysicalToVirtual(addr);
 
 
                 kprintf("Physical Memory Dump:\n");
@@ -766,7 +766,7 @@ static void DebugReg(void)
         if (MATCH("x")) return;
 
         if (MATCH("help")) {
-            kprintf("Query the contents of several pre-core registers\n");
+            kprintf("Query the contents of several per-core registers\n");
             kprintf("   all\n");
 
             continue;

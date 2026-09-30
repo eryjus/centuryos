@@ -524,7 +524,7 @@ static void DataAbort(uint32_t iss)
     kprintf("      Synch Error Tp: %s\n", set[(iss >> 11) & 3]);
     kprintf("      Cache Maint . : %s\t", iss & (1 <<  8) ? "yes" : "no");
     kprintf("      Stage1 PTW  . : %s\t", iss & (1 <<  7) ? "yes" : "no");
-    kprintf("      Read/Write  . : %s\n", iss & (1 <<  6) ? "read" : "write");
+    kprintf("      Read/Write  . : %s\n", iss & (1 <<  6) ? "write" : "read");
     kprintf("      Data Fault Sts: %x (%s)\n", iss & 0x3f, dfsc[iss & 0x3f]);
 }
 

@@ -1,6 +1,6 @@
 //===================================================================================================================
 //
-//! @file   mmu.c       Implementation for the MMU functions for the kernel
+//! @file   mmu-kernel.c       Implementation for the MMU functions for the kernel
 //!
 //! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //!

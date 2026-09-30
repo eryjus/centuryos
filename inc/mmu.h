@@ -22,6 +22,8 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuBootCleanup(void);
 
+void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags);
+
 
 
 //
@@ -40,8 +42,8 @@ inline uint64_t MmuL3Offset(addr64_t addr) { return (addr >> (12)) & 511; }
 // -- physical memory mapping inline functions (caller assumes validity of input addresses)
 //    -------------------------------------------------------------------------------------
 #define BASE_LINEAR_VIRT_ADDR 0xffffffe800000000
-inline void *VirtualToPhysical(void *a) { return (a - BASE_LINEAR_VIRT_ADDR); }
-inline void *PhysicalToVirtual(void *a) { return (a + BASE_LINEAR_VIRT_ADDR); }
+inline addr64_t VirtualToPhysical(void *a) { return ((addr64_t)a - BASE_LINEAR_VIRT_ADDR); }
+inline void *PhysicalToVirtual(addr64_t a) { return ((void *)a + BASE_LINEAR_VIRT_ADDR); }
 
 
 

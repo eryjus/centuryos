@@ -269,7 +269,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
         if (!IsNullPfn(rv)) {
             // -- clear the frame(s) since it is dirty
-            uint64_t *ptr = (uint64_t *)PhysicalToVirtual((void *)((addr64_t)rv.frameBlock << 12));
+            uint64_t *ptr = (uint64_t *)PhysicalToVirtual(rv.frameBlock << 12);
 
             for (uint64_t i = 0; i < ((4096u << order) / 8); i ++) ptr[i] = 0;
         }
