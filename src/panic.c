@@ -925,7 +925,9 @@ void Panic(void)
 
     uint64_t current_el = ReadCurrentEL();
     DumpSPSR_EL1();
-    kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
+    kprintf("\nCurrent EL: %d\n", (current_el >> 2) & 0x3);
+    kprintf("TTBR0_EL1: %p\n", ReadTTBR0_EL1());
+    kprintf("TTBR1_EL1: %p\n\n", ReadTTBR1_EL1());
 
     AArch64Context_t *ctx = &(cpu[GetCpuCore()].curThread->context);
 
