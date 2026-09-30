@@ -23,7 +23,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuBootCleanup(void);
 
 void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags);
-
+void MmuPrintUserMapping(addr64_t addr);
 
 
 //
