@@ -925,11 +925,19 @@ void Panic(void)
 
     uint64_t current_el = ReadCurrentEL();
     DumpSPSR_EL1();
-    kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
+    kprintf("\nCurrent EL: %d\n", (current_el >> 2) & 0x3);
+    kprintf("TTBR0_EL1: %p\n", ReadTTBR0_EL1());
+    kprintf("TTBR1_EL1: %p\n", ReadTTBR1_EL1());
+
+    if (far <= 0xffffffff) {
+        MmuPrintUserMapping(far);
+    } else if (far >= 0xffffff8000000000) {
+        MmuPrintKernelMapping(far);
+    }
 
     AArch64Context_t *ctx = &(cpu[GetCpuCore()].curThread->context);
 
-    kprintf("General Purpose Registers\n");
+    kprintf("\nGeneral Purpose Registers\n");
     kprintf(" X0: %p\t", ctx->x0);
     kprintf(" X1: %p\t", ctx->x1);
     kprintf(" X2: %p\t", ctx->x2);

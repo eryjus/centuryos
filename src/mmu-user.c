@@ -82,6 +82,102 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
 
 
 
+//--------------------------------------------------------------------
+//! Print the location of a user page
+//! This debugging function will print the location of a page, without
+//! generating a page fault.
+//! @param  addr    The address for which to print the page mappings
+//--------------------------------------------------------------------
+void MmuPrintUserMapping(addr64_t addr)
+{
+    uint64_t entry;
+
+
+    //
+    // -- Shoot down all TLB caches to make sure all is properly represented
+    //    ------------------------------------------------------------------
+    DSB_ISHST();
+    TLBI_VMALLE1IS();
+    DSB_ISH();
+    ISB();
+
+
+    kprintf("\n");
+    kprintf("User Page Table Translation for Address: %p\n", addr);
+    kprintf("\n");
+    kprintf(" Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags\n");
+    kprintf("--------+--------------------+-------------+------+--------------------+--------------------------\n");
+
+
+    entry = ((uint64_t *)PhysicalToVirtual(ReadTTBR0_EL1()))[MmuL1Offset(addr)];
+
+    if (entry & 1) {
+        if (entry & 2) {
+            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", PhysicalToVirtual(ReadTTBR0_EL1()), MmuL1Offset(addr), entry & 0xfffffffff000);
+        } else {
+            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", PhysicalToVirtual(ReadTTBR0_EL1()), MmuL1Offset(addr), entry & 0xfffffffff000);
+            kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
+            kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
+            kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+            kprintf("SH(%x) ", (entry >> 8) & 3);
+            kprintf("Attr(%x) ", (entry >> 2) & 7);
+            kprintf("\n");
+
+            kprintf(" Offset | %p\n", addr & 0x3fffffff);
+
+            return;
+        }
+    } else {
+        kprintf("   1    | unmapped! \n");
+
+        return;
+    }
+
+    entry = entry & 0xfffff000;
+    entry = ((uint64_t *)PhysicalToVirtual(entry))[MmuL2Offset(addr)];
+
+    if (entry & 1) {
+        if (entry & 2) {
+            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", entry & 0xfffff000, MmuL2Offset(addr), entry & 0xfffffffff000);
+        } else {
+            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", entry & 0xfffff000, MmuL2Offset(addr), entry & 0xfffffffff000);
+            kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
+            kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
+            kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+            kprintf("SH(%x) ", (entry >> 8) & 3);
+            kprintf("Attr(%x) ", (entry >> 2) & 7);
+            kprintf("\n");
+
+            kprintf(" Offset | %p\n", addr & 0x1fffff);
+
+            return;
+        }
+    } else {
+        kprintf("   2    | unmapped! \n");
+
+        return;
+    }
+
+    entry = entry & 0xfffff000;
+    entry = ((uint64_t *)PhysicalToVirtual(entry))[MmuL3Offset(addr)];
+
+    if (entry & 1) {
+        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", entry & 0xfffff000, MmuL3Offset(addr), entry & 0xfffffffff000);
+        kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
+        kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
+        kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+        kprintf("SH(%x) ", (entry >> 8) & 3);
+        kprintf("Attr(%x) ", (entry >> 2) & 7);
+        kprintf("\n");
+
+        kprintf(" Offset | %p\n", addr & 0xfff);
+    } else {
+        kprintf("   3    | unmapped! \n");
+
+        return;
+    }
+}
+
 
 
 

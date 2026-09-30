@@ -159,7 +159,7 @@ void MmuPrintKernelMapping(addr64_t addr)
 
 
     kprintf("\n");
-    kprintf("Page Table Translation for Address: %p\n", addr);
+    kprintf("Kernel Page Table Translation for Address: %p\n", addr);
     kprintf("\n");
     kprintf(" Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags\n");
     kprintf("--------+--------------------+-------------+------+--------------------+--------------------------\n");
