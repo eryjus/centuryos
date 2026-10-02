@@ -122,7 +122,7 @@ void MmuBootCleanup(void)
     // -- disable TTBR0
     uint64_t tcr = ReadTCR_EL1();
     tcr &= ~0xffff;
-    tcr |= 0b0000000000100000;
+    tcr |= 0b0011000000100000;
     WriteTCR_EL1(tcr);
 
     // -- clear the Starting address
@@ -169,9 +169,9 @@ void MmuPrintKernelMapping(addr64_t addr)
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuL1Table(), MmuL1Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuL1Table(), MmuL1Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuL1Table(), MmuL1Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuL1Table(), MmuL1Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -193,9 +193,9 @@ void MmuPrintKernelMapping(addr64_t addr)
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuL2Table(addr), MmuL2Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuL2Table(addr), MmuL2Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuL2Table(addr), MmuL2Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuL2Table(addr), MmuL2Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -216,7 +216,7 @@ void MmuPrintKernelMapping(addr64_t addr)
     entry = ((uint64_t *)MmuL3Table(addr))[MmuL3Offset(addr)];
 
     if (entry & 1) {
-        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuL3Table(addr), MmuL3Offset(addr), entry & 0xfffffffff000);
+        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuL3Table(addr), MmuL3Offset(addr), entry & 0x0000fffffffff000);
         kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
         kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
         kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");

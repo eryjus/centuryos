@@ -929,8 +929,25 @@ void Panic(void)
     kprintf("TTBR0_EL1: %p\n", ReadTTBR0_EL1());
     kprintf("TTBR1_EL1: %p\n", ReadTTBR1_EL1());
 
+    uint64_t tcr = ReadTCR_EL1();
+    kprintf("TCR_EL1: %p\n", tcr);
+    kprintf("  IPS   (34:32): 0x%x\n", (tcr >> 32) & 0b111);
+    kprintf("  TG1   (31:30): 0x%x\n", (tcr >> 30) & 0b11);
+    kprintf("  SH1   (29:28): 0x%x\n", (tcr >> 28) & 0b11);
+    kprintf("  ORGN1 (27:26): 0x%x\n", (tcr >> 26) & 0b11);
+    kprintf("  IRGN1 (25:24): 0x%x\n", (tcr >> 24) & 0b11);
+    kprintf("  EPD1  (23)   : 0x%x\n", (tcr >> 23) & 0b1);
+    kprintf("  A1    (22)   : 0x%x\n", (tcr >> 22) & 0b1);
+    kprintf("  T1SZ  (21:16): 0x%x\n", (tcr >> 16) & 0b111111);
+    kprintf("  TG0   (15:14): 0x%x\n", (tcr >> 14) & 0b11);
+    kprintf("  SH0   (13:12): 0x%x\n", (tcr >> 12) & 0b11);
+    kprintf("  ORGN0 (11:10): 0x%x\n", (tcr >> 10) & 0b11);
+    kprintf("  IRGN0 (9:8)  : 0x%x\n", (tcr >> 8)  & 0b11);
+    kprintf("  EPD0  (7)    : 0x%x\n", (tcr >> 7)  & 0b1);
+    kprintf("  T0SZ  (5:0)  : 0x%x\n", (tcr >> 0)  & 0b111111);
+
     if (far <= 0xffffffff) {
-        MmuPrintUserMapping(far);
+        MmuPrintUserMapping(ReadTTBR0_EL1(), far);
     } else if (far >= 0xffffff8000000000) {
         MmuPrintKernelMapping(far);
     }
