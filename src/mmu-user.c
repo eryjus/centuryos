@@ -5,9 +5,9 @@
 //! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //!
 //! These functions can use the ollowing functions
-//!     inline uint64_t MmuL1Offset(addr64_t addr);
-//!     inline uint64_t MmuL2Offset(addr64_t addr);
-//!     inline uint64_t MmuL3Offset(addr64_t addr);
+//!     inline uint64_t MmuUserL1Offset(addr64_t addr);
+//!     inline uint64_t MmuUserL2Offset(addr64_t addr);
+//!     inline uint64_t MmuUserL3Offset(addr64_t addr);
 //!
 //! However, the corresponding "Table" functions are not allowed as they reference the kernel tables.
 //!
@@ -20,6 +20,16 @@
 
 
 #include "kernel.h"
+
+
+
+//
+// -- helper functions for the MMU table mapping (used by the debugger)
+//    -----------------------------------------------------------------
+static inline uint64_t MmuUserL1Offset(addr64_t addr) { return (addr >> (30)) & 3; }        // 2 bits
+static inline uint64_t MmuUserL2Offset(addr64_t addr) { return (addr >> (21)) & 511; }      // 9 bits
+static inline uint64_t MmuUserL3Offset(addr64_t addr) { return (addr >> (12)) & 511; }      // 9 bits
+
 
 
 //----------------------------------------------------------------------------------------
@@ -43,7 +53,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
     flags |= 0x03;
 
     uint64_t *t1 = (uint64_t *)PhysicalToVirtual(ttbr0);
-    uint64_t o1 = MmuL1Offset(addr);
+    uint64_t o1 = MmuUserL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
         t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
@@ -52,7 +62,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
     addr64_t a1 = t1[o1] & 0x0000fffffffff000;
 
     uint64_t *t2 = (uint64_t *)PhysicalToVirtual(a1);
-    uint64_t o2 = MmuL2Offset(addr);
+    uint64_t o2 = MmuUserL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
         t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
@@ -61,7 +71,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
     addr64_t a2 = t2[o2] & 0x0000fffffffff000;
 
     uint64_t *t3 = (uint64_t *)PhysicalToVirtual(a2);
-    uint64_t o3 = MmuL3Offset(addr);
+    uint64_t o3 = MmuUserL3Offset(addr);
 
     if ((t3[o3] & 0x1) == 0) {
         t3[o3] = loc | flags;
@@ -86,6 +96,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
 //! Print the location of a user page
 //! This debugging function will print the location of a page, without
 //! generating a page fault.
+//! @param  ttbr0   The L1 table physical address
 //! @param  addr    The address for which to print the page mappings
 //--------------------------------------------------------------------
 void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
@@ -111,7 +122,7 @@ void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
 
 
     uint64_t *t1 = PhysicalToVirtual(ttbr0 & ~0xfff);
-    uint64_t o1 = MmuL1Offset(addr);
+    uint64_t o1 = MmuUserL1Offset(addr);
     entry = t1[o1];
 
     if (entry & 1) {
@@ -140,7 +151,7 @@ void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
     addr64_t a1 = entry & 0x0000fffffffff000;
 
     uint64_t *t2 = PhysicalToVirtual(a1);
-    uint64_t o2 = MmuL2Offset(addr);
+    uint64_t o2 = MmuUserL2Offset(addr);
     entry = t2[o2];
 
     if (entry & 1) {
@@ -168,7 +179,7 @@ void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
     addr64_t a2 = entry & 0x0000fffffffff000;
 
     uint64_t *t3 = PhysicalToVirtual(a2);
-    uint64_t o3 = MmuL3Offset(addr);
+    uint64_t o3 = MmuUserL3Offset(addr);
     entry = t3[o3];
 
     if (entry & 1) {

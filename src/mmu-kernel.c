@@ -16,6 +16,17 @@
 
 
 
+//
+// -- helper functions for the MMU table mapping (used by the debugger)
+//    -----------------------------------------------------------------
+static inline addr64_t MmuKernelL1Table(void) { return 0xfffffffffffff000; }
+static inline addr64_t MmuKernelL2Table(addr64_t addr) { return 0xffffffffffe00000 + ((addr >> (21-3)) & 0x1ff000); }
+static inline addr64_t MmuKernelL3Table(addr64_t addr) { return 0xffffffffc0000000 + ((addr >> (12-3)) & 0x3ffff000); }
+static inline uint64_t MmuKernelL1Offset(addr64_t addr) { return (addr >> (30)) & 511; }
+static inline uint64_t MmuKernelL2Offset(addr64_t addr) { return (addr >> (21)) & 511; }
+static inline uint64_t MmuKernelL3Offset(addr64_t addr) { return (addr >> (12)) & 511; }
+
+
 
 //-------------------------------------------------------------------------------------
 //! Map a 4K page to the frame provided.
@@ -31,22 +42,22 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     loc &= (~0xfff);
     flags |= 0x03;
 
-    uint64_t *t1 = (uint64_t *)MmuL1Table();
-    uint64_t o1 = MmuL1Offset(addr);
+    uint64_t *t1 = (uint64_t *)MmuKernelL1Table();
+    uint64_t o1 = MmuKernelL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
         t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
-    uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
-    uint64_t o2 = MmuL2Offset(addr);
+    uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
+    uint64_t o2 = MmuKernelL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
         t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
-    uint64_t *t3 = (uint64_t *)MmuL3Table(addr);
-    uint64_t o3 = MmuL3Offset(addr);
+    uint64_t *t3 = (uint64_t *)MmuKernelL3Table(addr);
+    uint64_t o3 = MmuKernelL3Offset(addr);
 
     if ((t3[o3] & 0x1) == 0) {
         t3[o3] = loc | flags;
@@ -81,15 +92,15 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     loc &= (~0xfffff);
     flags |= 0x03;
 
-    uint64_t *t1 = (uint64_t *)MmuL1Table();
-    uint64_t o1 = MmuL1Offset(addr);
+    uint64_t *t1 = (uint64_t *)MmuKernelL1Table();
+    uint64_t o1 = MmuKernelL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
         t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
-    uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
-    uint64_t o2 = MmuL2Offset(addr);
+    uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
+    uint64_t o2 = MmuKernelL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
         t2[o2] = loc | (flags & ~0x02);
@@ -165,13 +176,13 @@ void MmuPrintKernelMapping(addr64_t addr)
     kprintf("--------+--------------------+-------------+------+--------------------+--------------------------\n");
 
 
-    entry = ((uint64_t *)MmuL1Table())[MmuL1Offset(addr)];
+    entry = ((uint64_t *)MmuKernelL1Table())[MmuKernelL1Offset(addr)];
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuL1Table(), MmuL1Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuL1Table(), MmuL1Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -189,13 +200,13 @@ void MmuPrintKernelMapping(addr64_t addr)
         return;
     }
 
-    entry = ((uint64_t *)MmuL2Table(addr))[MmuL2Offset(addr)];
+    entry = ((uint64_t *)MmuKernelL2Table(addr))[MmuKernelL2Offset(addr)];
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuL2Table(addr), MmuL2Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuL2Table(addr), MmuL2Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -213,10 +224,10 @@ void MmuPrintKernelMapping(addr64_t addr)
         return;
     }
 
-    entry = ((uint64_t *)MmuL3Table(addr))[MmuL3Offset(addr)];
+    entry = ((uint64_t *)MmuKernelL3Table(addr))[MmuKernelL3Offset(addr)];
 
     if (entry & 1) {
-        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuL3Table(addr), MmuL3Offset(addr), entry & 0x0000fffffffff000);
+        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuKernelL3Table(addr), MmuKernelL3Offset(addr), entry & 0x0000fffffffff000);
         kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
         kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
         kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
