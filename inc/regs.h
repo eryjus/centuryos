@@ -516,3 +516,11 @@ typedef struct {
 } CpuReg_t;
 
 
+
+//-----------------------
+//  Some other prototypes
+//-----------------------
+void DumpTcr_El1(void);
+
+
+
