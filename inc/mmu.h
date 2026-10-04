@@ -41,3 +41,9 @@ inline void *PhysicalToVirtual(addr64_t a) { return ((void *)a + BASE_LINEAR_VIR
 void MmuPrintKernelMapping(addr64_t addr);
 
 
+//
+// -- Set the `tcr_el1` register for normal operation
+//    -----------------------------------------------
+void SetTcr_El1(void);
+
+

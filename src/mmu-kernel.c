@@ -130,11 +130,8 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 //------------------------------------------------------------------------------------
 void MmuBootCleanup(void)
 {
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000000100000;
-    WriteTCR_EL1(tcr);
+    SetTcr_El1();
+
 
     // -- clear the Starting address
     WriteTTBR0_EL1(0);
@@ -245,3 +242,13 @@ void MmuPrintKernelMapping(addr64_t addr)
 
 
 
+//-------------------------------------------------------------
+//! Set the `tcr_el1` register for normal operating conditions.
+//-------------------------------------------------------------
+void SetTcr_El1(void)
+{
+    uint64_t tcr = ReadTCR_EL1();
+    tcr &= ~0xffff;
+    tcr |= 0b0011000000100000;
+    WriteTCR_EL1(tcr);
+}
