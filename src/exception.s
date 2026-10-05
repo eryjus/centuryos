@@ -167,12 +167,11 @@ ent8:
 //    ------------------------------------------------------------
     .align      7
 vectorIrqEL0:                       // -- Offset 0x480
+    msr     daifclr, #0x1           // re-enable FIQ for halting the kernel
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, ent9                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreIrq          // -- get out of this table as quick as possible
 ent9:
     .quad   _ent9
 
@@ -181,12 +180,11 @@ ent9:
 //    ------------------------------------------------------------
     .align      7
 vectorFiqEL0:                       // -- Offset 0x500
+    msr     daifset, #0xf           // -- stop all other interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, entA                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreFiq          // -- get out of this table as quick as possible
 entA:
     .quad   _entA
 
@@ -483,7 +481,11 @@ RestoreTask:
     ldr     x4, [x0, #AARCH64_X4]           // load x4 from the structure properly
 
     ldr     x1, [x0, #AARCH64_TTBR0EL1]     // load ttbr0_el1 from the struture
-//    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    dsb     ish                         // Ensure table write is complete
+    tlbi    vmalle1is                   // Invalidate the entire TLB
+    dsb     ish                         // Ensure invalidation completes
+    isb                                 // Synchronize execution context
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
     msr     spsr_el1, x1                    // status register

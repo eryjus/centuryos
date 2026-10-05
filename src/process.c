@@ -364,8 +364,8 @@ void DumpProcTable(void)
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("The current clock is at %llu\n", ReadCntpCt_EL0());
     kprintf("\n");
-    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
-    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
+    kprintf("PID     Name                              Pty  EL   Qtm  cpu  stat  Tot Qtm  Q  timeout\n");
+    kprintf("-----   --------------------------------  ---  --   ---  ---  ----  -------  -  --------------\n");
 
     SpinlockLock(&processTable.lock);
 
@@ -373,12 +373,12 @@ void DumpProcTable(void)
         volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
 
         if (pcb->state == PROCESS_STATE_RUNNING) {
-            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c\n",
-                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime,
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d    %1d   %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime,
                     ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'));
         } else {
-            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c\n",
-                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d        %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
                     ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'));
         }
     }
@@ -388,14 +388,14 @@ void DumpProcTable(void)
 
         if (pcb) {
             if (pcb->state == PROCESS_STATE_RUNNING) {
-                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c  %llu\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity,
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d    %1d   %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, pcb->core_affinity,
                         stsDesc[pcb->state], pcb->runTime,
                         ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'),
                         pcb->waitTimeout);
             } else {
-                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c  %llu\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d        %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
                         ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'),
                         pcb->waitTimeout);
             }
@@ -654,11 +654,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->context.x29 = 0xbcbcbcbcbcbcbcbc;
     rv->context.x30 = 0xdededededededede;
 
-    rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
-    rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
+    rv->kernelStackBase = (addr64_t)(AllocateKernelStack());
+    rv->context.sp_el1 = rv->kernelStackBase - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
-    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x0);
-    rv->context.ttbr0_el1 = 0;
     rv->pid = nextPid ++;
     rv->state = PROCESS_STATE_STARTING;
     rv->type = type;
@@ -671,6 +669,21 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
+    if (type == PROCESS_TYPE_USER) {
+        rv->context.ttbr0_el1 = PmmAlloc(ORD_4K).frameBlock | 1;
+        rv->userStackBase = USER_INITIAL_SP - (USER_MAX_STACK_FRAMES * 4096);
+        rv->context.sp_el0 = USER_INITIAL_SP;
+        rv->context.spsr_el1 = 0x0;
+
+        for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
+            MmuMapUserPage(rv->context.ttbr0_el1, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+        }
+    } else {
+        rv->context.ttbr0_el1 = 0;
+        rv->userStackBase = rv->context.sp_el0 = 0;
+        rv->context.spsr_el1 = 0x5;
+    }
 
 
     // -- add this process to the to the global table
@@ -786,8 +799,6 @@ more:
 
     if (q) RestoreIRQ(CurrentProcess()->daif);
 }
-
-
 
 
 
