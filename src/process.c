@@ -672,11 +672,13 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
     if (type == PROCESS_TYPE_USER) {
         rv->context.ttbr0_el1 = PmmAlloc(ORD_4K).frameBlock | 1;
-        rv->userStackBase = rv->context.sp_el0 = (addr64_t)AllocateKernelStack();
+        rv->userStackBase = USER_INITIAL_SP - (USER_MAX_STACK_FRAMES * 4096);
+        rv->context.sp_el0 = USER_INITIAL_SP;
         rv->context.spsr_el1 = 0x0;
 
-        MmuMapUserPage(rv->context.ttbr0_el1, 0x00001000, PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
-        MmuPrintUserMapping(rv->context.ttbr0_el1, 0x00001000);
+        for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
+            MmuMapUserPage(rv->context.ttbr0_el1, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+        }
     } else {
         rv->context.ttbr0_el1 = 0;
         rv->userStackBase = rv->context.sp_el0 = 0;
