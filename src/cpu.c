@@ -128,11 +128,7 @@ void EarlyPerCoreInit(int c)
 //---------------------------------------------------------------------------------
 void LatePerCoreInit(int c)
 {
-    //  disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0011000010100101;
-    WriteTCR_EL1(tcr);
+    SetTcr_El1();
 
     //  clear the Starting address
     WriteTTBR0_EL1(0);

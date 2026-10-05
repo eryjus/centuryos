@@ -224,6 +224,8 @@ void Init(void)
 
 void UserProcess(void) {
     while (true) {
+        int *a = (int *)0x1000;
+        *a = *a + 1;
         WFE();
     }
 }
