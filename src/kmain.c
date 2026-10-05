@@ -224,8 +224,14 @@ void Init(void)
 
 void UserProcess(void) {
     while (true) {
-        int *a = (int *)0x1000;
-        *a = *a + 1;
+        volatile int a[5];
+
+        a[0] = 32;
+        a[1] = 8763;
+        a[2] = 823;
+        a[3] = 5;
+        a[4] = a[0];
+
         WFE();
     }
 }
