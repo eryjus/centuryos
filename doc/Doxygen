@@ -946,6 +946,7 @@ WARN_LOGFILE           =
 INPUT                    = ../inc                           \
                             ../src                          \
                             ../ref/ExceptionStack.md        \
+                            ../ref/UserMemoryMap.md         \
                             ../ref/OwnershipMap.md          \
                             ../LICENSE.md                   \
                             ../README.md                    \
