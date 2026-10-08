@@ -8,14 +8,14 @@ split-log
 
 *.log
 
-bin/*.img
-bin/*.elf
-bin/*.map
-bin/*.sym
-bin/*.dis
-bin/*.str
+bin/kernel/*.img
+bin/kernel/*.elf
+bin/kernel/*.map
+bin/kernel/*.sym
+bin/kernel/*.dis
+bin/kernel/*.str
 
-obj/*.o
+obj/kernel/*.o
 
 lib/*.a
 
