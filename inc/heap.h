@@ -92,7 +92,7 @@ typedef struct KHeapHeader_t {
 
     struct OrderedList_t *entry;               // pointer to the OrderedList entry if hole; NULL if allocated
     size_t size;                               // this size includes the size of the header and footer
-} __attribute__((packed)) KHeapHeader_t;
+} KHeapHeader_t;
 
 
 //
@@ -108,7 +108,7 @@ typedef struct KHeapFooter_t {
     } _magicUnion;
 
     KHeapHeader_t *hdr;                        // pointer back to the header
-} __attribute__((packed)) KHeapFooter_t;
+} KHeapFooter_t;
 
 
 //
