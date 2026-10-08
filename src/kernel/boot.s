@@ -493,6 +493,8 @@ LoadVbar:
     ldr     x1, [x1]
     msr     VBAR_EL1, x1
     ret
+
+    .align  6
 _vectorTable:
     .quad   vectorTable
 
