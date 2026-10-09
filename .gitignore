@@ -14,8 +14,12 @@ bin/kernel/*.map
 bin/kernel/*.sym
 bin/kernel/*.dis
 bin/kernel/*.str
+bin/pgm/*.elf
+bin/pgm/*.bin
 
 obj/kernel/*.o
+obj/pgm/*.o
+obj/pgm/**/*.o
 
 lib/*.a
 

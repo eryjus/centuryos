@@ -2,7 +2,7 @@ include_rules
 
 
 # User Pgms: Copy them directly into obj files
-: foreach $(WS)/bin/pgm/* |> aarch64-elf-objcopy -I binary -O elf64-x86-64 -B i %f %o |> %B.o
+: foreach $(WS)/bin/pgm/*.bin |> aarch64-elf-objcopy -I binary -O elf64-littleaarch64 -B aarch64 --rename-section .data=.rodata.idle,alloc,load,readonly,data,contents --set-section-alignment .data=8 %f %o |> user-%B.o
 
 
 
