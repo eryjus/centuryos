@@ -134,7 +134,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     scheduleEnable = true;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
-    ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+    ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
 
     EnableInterrupts();         // -- delay enabling interrupts as long as possible
 
@@ -211,10 +211,10 @@ void Init(void)
 //    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS));
+    ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
 //    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    ReadyProcess(CreateProcess("UserProcess", UserProcess, PROCESS_TYPE_USER, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("UserProcess", UserProcess, PROCESS_TYPE_USER, PROCESS_PTY_HIGH, 0));
 
     EndProcess();
     while (true) {}

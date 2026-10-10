@@ -45,6 +45,7 @@ SECTIONS
      */
     .text :
     {
+        _textStart = .;
         *(.entry)
         *(.text.*)
         . = ALIGN(4096); /* align to page size */
@@ -58,6 +59,7 @@ SECTIONS
      */
     .rodata :
     {
+        _roStart = .;
         *(.rodata .rodata.*)
         . = ALIGN(4096); /* align to page size */
     } :rodata
@@ -70,6 +72,7 @@ SECTIONS
      */
     .data :
     {
+        _dataStart = .;
         *(.data)
         . = ALIGN(4096); /* align to page size */
     } :data
@@ -82,8 +85,10 @@ SECTIONS
      */
     .bss :
     {
+        _bssStart = .;
         *(.bss)
         . = ALIGN(4096); /* align to page size */
+        _bssEnd = .;
     } :data
 
 

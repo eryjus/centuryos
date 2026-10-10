@@ -149,23 +149,6 @@ ProcQueue_t delayedQueue;
 
 
 
-//-------------------------------------------------------------------------------------------------------------------
-//! This is the idle process.
-//! The @ref Idle() processes exists to give the CPU something to do when there is nothing else looking for CPU time.
-//! Its intent is to give the CPU a break using the `wfe` nmemonic, which I believe is intended to give the CPU a
-//! chance to enter a low power state.
-//! @note    Kernel process
-//-------------------------------------------------------------------------------------------------------------------
-static void Idle(void)
-{
-    while (true) {
-        __asm__ volatile("wfe" ::: "memory" );
-    }
-}
-
-
-
-
 //-------------------------------------------------------------------------------------------------
 //! Check if a process queue is empty.
 //! @param   q      The queue to check if empty
@@ -273,12 +256,15 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
 //--------------------------------------------------------------------------------------
 //! Initialize the process structures and prepare to task swap.
 //! This initialization procedure initializes all the required process structures,
-//! allocates frames for the process pointer table, creates the 4 @ref Idle() processes,
+//! allocates frames for the process pointer table, creates the 4 user Idle() processes,
 //! initializes the @ref readyQueue and the @ref blockedQueue.
 //! @note    Initialization
 //--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
+    extern uint8_t _binary_______bin_pgm_idle_bin_start[];
+
+
     //-----------------------------------------------------------------------------
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
@@ -299,7 +285,7 @@ void ProcessInit(void)
     for (int i = 0; i < 4; i ++) {
         if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
-        ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
+        ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
         processTable.array[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
@@ -612,7 +598,7 @@ exit:
 //! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel Process
 //----------------------------------------------------------------------------------------------
-ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
+ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0)
 {
     static uint32_t nextPid = 0;
 
@@ -671,13 +657,13 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitTimeout= 0;
 
     if (type == PROCESS_TYPE_USER) {
-        rv->context.ttbr0_el1 = PmmAlloc(ORD_4K).frameBlock | 1;
+        rv->context.ttbr0_el1 = ttbr0 | 1;
         rv->userStackBase = USER_INITIAL_SP - (USER_MAX_STACK_FRAMES * 4096);
         rv->context.sp_el0 = USER_INITIAL_SP;
         rv->context.spsr_el1 = 0x0;
 
         for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
-            MmuMapUserPage(rv->context.ttbr0_el1, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
         }
     } else {
         rv->context.ttbr0_el1 = 0;

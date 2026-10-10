@@ -885,10 +885,12 @@ void Panic(void)
 
     DataSynchronizationBarrier();           // make sure the mailbox writes are visible
 
+    int timeout = 1000;
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) {
+        if ((--timeout) == 0) break;
         DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
     }
 
