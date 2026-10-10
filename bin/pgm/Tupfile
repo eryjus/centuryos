@@ -1,0 +1,6 @@
+include_rules
+
+
+: $(WS)/obj/pgm/idle/*.o $(WS)/obj/pgm/entry.o | $(WS)/src/pgm/linker.ld |> aarch64-elf-gcc -g -T $(WS)/src/pgm/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib %f -lgcc -o %o |> idle.elf
+: idle.elf |> aarch64-elf-objcopy %f -O binary %o |> idle.bin
+

@@ -336,12 +336,14 @@ void DumpReadyQueue(void);
 void DumpBlockedQueue(void);
 void DumpDelayedQueue(void);
 bool Reschedule(void);
-ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty);
+ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0);
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb);
 volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid);
 void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp);
 void ProcessKillPid(uint32_t pid);
 
+
+ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image);
 
 
 //----------------------
