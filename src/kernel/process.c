@@ -839,3 +839,32 @@ void ProcessKillPid(uint32_t pid)
 }
 
 
+
+//-----------------------------------------------------------------------------------------------
+//! Walk the @ref ProcessTable to reclaim any resources from Terminated/Zombied Processes.
+//! This function's purpose is to clean up after terminated processes (since a terminated process
+//! cannot do this for itself by definition).  It will spend most of its time sleeping, but
+//! will wake up periodically to check for things to do.  This is a kernel process which will
+//! run at a LOW priority.
+//! Since this process runs a a low priority, it may be starved for some time.  If it does
+//! work in a single iteration, it will start over again and check for more (since the system
+//! is likely busy).  However, if nothing happens in a single iteration it will sleep for 10
+//! seconds before waking again.
+//! @todo       Later, a message from one process to this one  will be leveraged to wake
+//!             this process up.
+//-----------------------------------------------------------------------------------------------
+void ProcessReaper(void)
+{
+    while (true) {
+        bool didSomething = false;
+
+        if (!didSomething) {
+            DelayMs(10000);
+        }
+    }
+}
+
+
+
+
+
