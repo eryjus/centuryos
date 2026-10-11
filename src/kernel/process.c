@@ -149,23 +149,6 @@ ProcQueue_t delayedQueue;
 
 
 
-//-------------------------------------------------------------------------------------------------------------------
-//! This is the idle process.
-//! The @ref Idle() processes exists to give the CPU something to do when there is nothing else looking for CPU time.
-//! Its intent is to give the CPU a break using the `wfe` nmemonic, which I believe is intended to give the CPU a
-//! chance to enter a low power state.
-//! @note    Kernel process
-//-------------------------------------------------------------------------------------------------------------------
-static void Idle(void)
-{
-    while (true) {
-        __asm__ volatile("wfe" ::: "memory" );
-    }
-}
-
-
-
-
 //-------------------------------------------------------------------------------------------------
 //! Check if a process queue is empty.
 //! @param   q      The queue to check if empty
@@ -273,18 +256,20 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
 //--------------------------------------------------------------------------------------
 //! Initialize the process structures and prepare to task swap.
 //! This initialization procedure initializes all the required process structures,
-//! allocates frames for the process pointer table, creates the 4 @ref Idle() processes,
+//! allocates frames for the process pointer table, creates the 4 user Idle() processes,
 //! initializes the @ref readyQueue and the @ref blockedQueue.
 //! @note    Initialization
 //--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
+    extern uint8_t _binary_______bin_pgm_idle_bin_start[];
+
+
     //-----------------------------------------------------------------------------
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
     //-----------------------------------------------------------------------------
-    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock,
-            ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
+    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
 
 
     //---------------------------------------------------------------------------------
@@ -299,7 +284,7 @@ void ProcessInit(void)
     for (int i = 0; i < 4; i ++) {
         if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
-        ProcessControlBlock_t *pcb = CreateProcess("idlex", Idle, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW);
+        ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
         processTable.array[0] = NULL;                 // take this process out of the process table
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
@@ -364,8 +349,8 @@ void DumpProcTable(void)
     kprintf("PCB Table is located at: %p\n", processTable);
     kprintf("The current clock is at %llu\n", ReadCntpCt_EL0());
     kprintf("\n");
-    kprintf("PID     Name                              Pty  Qtm  cpu  stat  quantum  Q  timeout\n");
-    kprintf("-----   --------------------------------  ---  ---  ---  ----  -------  -  --------------\n");
+    kprintf("PID     Name                              Pty  EL   Qtm  cpu  stat  Tot Qtm  Q  timeout\n");
+    kprintf("-----   --------------------------------  ---  --   ---  ---  ----  -------  -  --------------\n");
 
     SpinlockLock(&processTable.lock);
 
@@ -373,12 +358,12 @@ void DumpProcTable(void)
         volatile ProcessControlBlock_t *pcb = cpu[i].idleThread;
 
         if (pcb->state == PROCESS_STATE_RUNNING) {
-            kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c\n",
-                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime,
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d    %1d   %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, pcb->core_affinity, stsDesc[pcb->state], pcb->runTime,
                     ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'));
         } else {
-            kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c\n",
-                    pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+            kprintf("%5d\t%-32.32s   %1d    %1d    %1d        %s  %7d  %c\n",
+                    pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
                     ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'));
         }
     }
@@ -388,14 +373,14 @@ void DumpProcTable(void)
 
         if (pcb) {
             if (pcb->state == PROCESS_STATE_RUNNING) {
-                kprintf("%5d\t%-32.32s   %1d    %1d    %1d   %s  %7d  %c  %llu\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, pcb->core_affinity,
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d    %1d   %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, pcb->core_affinity,
                         stsDesc[pcb->state], pcb->runTime,
                         ((pcb->waitNode.next == &(pcb->waitNode)) && (pcb->waitNode.next == &(pcb->waitNode)) ? 'N' : 'Y'),
                         pcb->waitTimeout);
             } else {
-                kprintf("%5d\t%-32.32s   %1d    %1d        %s  %7d  %c  %llu\n",
-                        pcb->pid, pcb->name, pcb->priority, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
+                kprintf("%5d\t%-32.32s   %1d    %1d    %1d        %s  %7d  %c  %llu\n",
+                        pcb->pid, pcb->name, pcb->priority, pcb->type, pcb->timeSlice, stsDesc[pcb->state], pcb->runTime,
                         ((pcb->waitNode.next != &(pcb->waitNode)) && (pcb->waitNode.next != &(pcb->waitNode)) ? 'Y' : 'N'),
                         pcb->waitTimeout);
             }
@@ -612,7 +597,7 @@ exit:
 //! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //! @note        Kernel Process
 //----------------------------------------------------------------------------------------------
-ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty)
+ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0)
 {
     static uint32_t nextPid = 0;
 
@@ -654,11 +639,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->context.x29 = 0xbcbcbcbcbcbcbcbc;
     rv->context.x30 = 0xdededededededede;
 
-    rv->userStackBase = rv->context.sp_el0 = (type == PROCESS_TYPE_USER ? (addr64_t)AllocateKernelStack() : 0);
-    rv->kernelStackBase = rv->context.sp_el1 = ((addr64_t)(AllocateKernelStack())) - 32;    // leave room for the 4 registers
+    rv->kernelStackBase = (addr64_t)(AllocateKernelStack());
+    rv->context.sp_el1 = rv->kernelStackBase - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
-    rv->context.spsr_el1 = (type == PROCESS_TYPE_KERNEL ? 0x5 : 0x0);
-    rv->context.ttbr0_el1 = 0;
     rv->pid = nextPid ++;
     rv->state = PROCESS_STATE_STARTING;
     rv->type = type;
@@ -671,6 +654,21 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
+    if (type == PROCESS_TYPE_USER) {
+        rv->context.ttbr0_el1 = ttbr0 | 1;
+        rv->userStackBase = USER_INITIAL_SP - (USER_MAX_STACK_FRAMES * 4096);
+        rv->context.sp_el0 = USER_INITIAL_SP;
+        rv->context.spsr_el1 = 0x0;
+
+        for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
+            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, PTE_USER_DATA);
+        }
+    } else {
+        rv->context.ttbr0_el1 = 0;
+        rv->userStackBase = rv->context.sp_el0 = 0;
+        rv->context.spsr_el1 = 0x5;
+    }
 
 
     // -- add this process to the to the global table
@@ -786,8 +784,6 @@ more:
 
     if (q) RestoreIRQ(CurrentProcess()->daif);
 }
-
-
 
 
 

@@ -34,6 +34,7 @@ void dummy(void) {
     asm volatile(".equ PERCPU_PANICMSG, %0" :: "i" (offsetof(struct PerCpuData_t, panicMsg)));
 
 
+
     //
     // -- Here are some system call functions that we can provide
     //    -------------------------------------------------------
@@ -59,6 +60,7 @@ void dummy(void) {
     asm volatile(".equ PCB_CONTEXT, %0" :: "i" (offsetof(struct ProcessControlBlock_t, context)));
     asm volatile(".equ PCB_KERNEL_STACK, %0" :: "i"(offsetof(struct ProcessControlBlock_t, kernelStackBase)));
     asm volatile(",equ PCB_DAIF, %0" :: "i"(offsetof(struct ProcessControlBlock_t, daif)));
+
 
 
     //
@@ -100,6 +102,21 @@ void dummy(void) {
     asm volatile(".equ AARCH64_ELREL1, %0" :: "i" (offsetof(struct AArch64Context_t, elr_el1)));
     asm volatile(".equ AARCH64_SPSREL1, %0" :: "i" (offsetof(struct AArch64Context_t, spsr_el1)));
     asm volatile(".equ AARCH64_TTBR0EL1, %0" :: "i" (offsetof(struct AArch64Context_t, ttbr0_el1)));
+
+
+
+    //
+    // -- Some constants needed MMU Flags
+    //    -------------------------------
+    asm volatile(".equ MAIR_VALUE, %0" :: "i"(MAIR_VALUE));
+    asm volatile(".equ PTE_KERNEL_CODE, %0" :: "i"(PTE_KERNEL_CODE));
+    asm volatile(".equ PTE_KERNEL_RODATA, %0" :: "i"(PTE_KERNEL_RODATA));
+    asm volatile(".equ PTE_KERNEL_DATA, %0" :: "i"(PTE_KERNEL_DATA));
+    asm volatile(".equ PTE_KERNEL_DATA_1G, %0" :: "i"(PTE_KERNEL_DATA_1G));
+    asm volatile(".equ PTE_KERNEL_DEVICE, %0" :: "i"(PTE_KERNEL_DEVICE));
+    asm volatile(".equ PTE_USER_CODE, %0" :: "i"(PTE_USER_CODE));
+    asm volatile(".equ PTE_USER_RODATA, %0" :: "i"(PTE_USER_RODATA));
+    asm volatile(".equ PTE_USER_DATA, %0" :: "i"(PTE_USER_DATA));
 }
 
 

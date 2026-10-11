@@ -49,13 +49,11 @@ static void DumpSPSR_EL1(void)
     kprintf("   Mode (M)  . . . . . . . : %x (", spsr_el1 & 0x1f);
 
     switch (spsr_el1 & 0x1f) {
-        case 0b00000:   kprintf("EL0t");        break;
-        case 0b00100:   kprintf("EL1t");        break;
-        case 0b00101:   kprintf("EL1h");        break;
-        case 0b01000:   kprintf("EL2t");        break;
-        case 0b01001:   kprintf("EL2h");        break;
-        case 0b01100:   kprintf("EL3t");        break;
-        case 0b01101:   kprintf("EL3h");        break;
+        case 0b00000:   kprintf("EL0");                         break;
+        case 0b00100:   kprintf("EL1 with SP_EL0");             break;
+        case 0b00101:   kprintf("EL1 with SP_EL1");             break;
+        case 0b01000:   kprintf("EL1 with SP_EL0 & HCR_EL2");   break;
+        case 0b01001:   kprintf("EL1 with SP_EL1 & HCR_EL2");   break;
         default:        kprintf("Unknown)");    break;
     }
     kprintf(")\t\t");
@@ -524,7 +522,7 @@ static void DataAbort(uint32_t iss)
     kprintf("      Synch Error Tp: %s\n", set[(iss >> 11) & 3]);
     kprintf("      Cache Maint . : %s\t", iss & (1 <<  8) ? "yes" : "no");
     kprintf("      Stage1 PTW  . : %s\t", iss & (1 <<  7) ? "yes" : "no");
-    kprintf("      Read/Write  . : %s\n", iss & (1 <<  6) ? "read" : "write");
+    kprintf("      Read/Write  . : %s\n", iss & (1 <<  6) ? "write" : "read");
     kprintf("      Data Fault Sts: %x (%s)\n", iss & 0x3f, dfsc[iss & 0x3f]);
 }
 
@@ -885,10 +883,12 @@ void Panic(void)
 
     DataSynchronizationBarrier();           // make sure the mailbox writes are visible
 
+    int timeout = 1000;
     while (MmioRead32(ARM_CORE_MBOX_RD_CLR(0, 0)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(1, 1)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(2, 2)) ||
             MmioRead32(ARM_CORE_MBOX_RD_CLR(3, 3))) {
+        if ((--timeout) == 0) break;
         DataSynchronizationBarrier();       // make sure any updates to the mailboxes are visible
     }
 
@@ -925,11 +925,21 @@ void Panic(void)
 
     uint64_t current_el = ReadCurrentEL();
     DumpSPSR_EL1();
-    kprintf("\nCurrent EL: %d\n\n", (current_el >> 2) & 0x3);
+    kprintf("\nCurrent EL: %d\n", (current_el >> 2) & 0x3);
+    kprintf("TTBR0_EL1: %p\n", ReadTTBR0_EL1());
+    kprintf("TTBR1_EL1: %p\n", ReadTTBR1_EL1());
+
+    DumpTcr_El1();
+
+    if (far <= 0xffffffff) {
+        MmuPrintUserMapping(ReadTTBR0_EL1(), far);
+    } else if (far >= 0xffffff8000000000) {
+        MmuPrintKernelMapping(far);
+    }
 
     AArch64Context_t *ctx = &(cpu[GetCpuCore()].curThread->context);
 
-    kprintf("General Purpose Registers\n");
+    kprintf("\nGeneral Purpose Registers\n");
     kprintf(" X0: %p\t", ctx->x0);
     kprintf(" X1: %p\t", ctx->x1);
     kprintf(" X2: %p\t", ctx->x2);

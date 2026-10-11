@@ -454,7 +454,7 @@ static void DebugDumpMem(void)
                 addr &= ~0xfff;
 
                 // -- offset to linear mapping
-                uint8_t *b = (uint8_t *)PhysicalToVirtual((void *)addr);
+                uint8_t *b = (uint8_t *)PhysicalToVirtual(addr);
 
 
                 kprintf("Physical Memory Dump:\n");
@@ -594,22 +594,7 @@ static void DebugMmu(void)
         }
 
         if (MATCH("tcr_el1")) {
-            uint64_t tcr = ReadTCR_EL1();
-            kprintf("TCR_EL1: %p\n", tcr);
-            kprintf("  IPS (2:0): 0x%x\n", (tcr >> 32) & 0b111);
-            kprintf("  TG1 (1:0): 0x%x\n", (tcr >> 30) & 0b11);
-            kprintf("  SH1 (1:0): 0x%x\n", (tcr >> 28) & 0b11);
-            kprintf("  ORGN1 (1:0): 0x%x\n", (tcr >> 26) & 0b11);
-            kprintf("  IRGN1 (1:0): 0x%x\n", (tcr >> 24) & 0b11);
-            kprintf("  EPD1 (0): 0x%x\n", (tcr >> 23) & 0b1);
-            kprintf("  A1 (0): 0x%x\n", (tcr >> 22) & 0b1);
-            kprintf("  T1SZ (5:0): 0x%x\n", (tcr >> 16) & 0b111111);
-            kprintf("  TG0 (1:0): 0x%x\n", (tcr >> 14) & 0b11);
-            kprintf("  SH0 (1:0): 0x%x\n", (tcr >> 12) & 0b11);
-            kprintf("  ORGN0 (1:0): 0x%x\n", (tcr >> 10) & 0b11);
-            kprintf("  IRGN0 (1:0): 0x%x\n", (tcr >> 8) & 0b11);
-            kprintf("  EPD0 (1:0): 0x%x\n", (tcr >> 7) & 0b1);
-            kprintf("  T0SZ (5:0): 0x%x\n", (tcr >> 0) & 0b111111);
+            DumpTcr_El1();
             continue;
         }
 
@@ -766,7 +751,7 @@ static void DebugReg(void)
         if (MATCH("x")) return;
 
         if (MATCH("help")) {
-            kprintf("Query the contents of several pre-core registers\n");
+            kprintf("Query the contents of several per-core registers\n");
             kprintf("   all\n");
 
             continue;
@@ -866,6 +851,11 @@ static void DebugPid(void)
         kprintf("Name  . . . . . . : %-32s\n", pcb->name);
         kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
         kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
+        kprintf("Type  . . . . . . : %s\n", pcb->type ? "kernel" : "user");
+        kprintf("TTBR0_EL1 . . . . : %p\n", pcb->context.ttbr0_el1);
+        kprintf("TTBR1_EL1 . . . . : %p\n", ReadTTBR1_EL1());
+        kprintf("User Stack Base . : %p\n", pcb->userStackBase);
+        kprintf("Kernel Stack Base : %p\n", pcb->kernelStackBase);
         kprintf("On Queue? . . . . : %s\n", onQ ? "yes" : "no");
 
         if (onQ) {

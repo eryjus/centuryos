@@ -227,6 +227,18 @@ inline uint64_t ReadMPIDR_EL1(void) {
 
 
 //--------------------------------------------------------------------
+//! Read the System Control Register
+//! Holds several system control flags
+//--------------------------------------------------------------------
+inline uint64_t ReadSctlr_EL1(void) {
+    uint64_t rv;
+    __asm__ volatile("dsb sy\n mrs %0, SCTLR_EL1" : "=r"(rv) :: "memory");
+    return rv;
+}
+
+
+
+//--------------------------------------------------------------------
 //! Read the Saved Program Status Register (EL1).
 //! Holds the saved process state when an exception is taken to EL1.
 //--------------------------------------------------------------------
@@ -514,5 +526,13 @@ typedef struct {
     uint64_t tpidr_el1;         //!< The contents of the @ref tpidr_el1 register.
     uint64_t spsr_el1;          //!< The contents of the @ref spsr_el1 register.
 } CpuReg_t;
+
+
+
+//-----------------------
+//  Some other prototypes
+//-----------------------
+void DumpTcr_El1(void);
+
 
 

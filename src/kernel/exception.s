@@ -51,6 +51,7 @@ vectorSyncEL1t:                     // -- Offset 0x000
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent0:
     .quad   _ent0
 
@@ -65,6 +66,7 @@ vectorIrqEL1t:                      // -- Offset 0x080
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent1:
     .quad   _ent1
 
@@ -79,6 +81,7 @@ vectorFiqEL1t:                      // -- Offset 0x100
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Halt                // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent2:
     .quad   _ent2
 
@@ -93,6 +96,7 @@ vectorSErrorEL1t:                   // -- Offset 0x180
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent3:
     .quad   _ent3
 
@@ -107,6 +111,7 @@ vectorSyncEL1h:                     // -- Offset 0x200
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent4:
     .quad   _ent4
 
@@ -120,6 +125,7 @@ vectorIrqEL1h:                      // -- Offset 0x280
     stp     x2, x3, [sp,#-16]!
     adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
     b       HandlerMoreIrq          // -- get out of this table as quick as possible
+    .align      3
 ent5:
     .quad   _ent5
 
@@ -133,6 +139,7 @@ vectorFiqEL1h:                      // -- Offset 0x300
     stp     x2, x3, [sp,#-16]!
     adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
     b       HandlerMoreFiq          // -- get out of this table as quick as possible
+    .align      3
 ent6:
     .quad   _ent6
 
@@ -147,6 +154,7 @@ vectorSErrorEL1h:                   // -- Offset 0x380
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 ent7:
     .quad   _ent7
 
@@ -159,6 +167,7 @@ vectorSyncEL0:                      // -- Offset 0x400
     stp     x2, x3, [sp,#-16]!
     adr     x2, SvcHandler          // -- x1 exception state structure, x2 exception target
     b       HandlerMoreSvc          // -- get out of this table as quick as possible
+    .align      3
 ent8:
     .quad   _ent8
 
@@ -167,12 +176,12 @@ ent8:
 //    ------------------------------------------------------------
     .align      7
 vectorIrqEL0:                       // -- Offset 0x480
+    msr     daifclr, #0x1           // re-enable FIQ for halting the kernel
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, ent9                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, IrqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreIrq          // -- get out of this table as quick as possible
+    .align      3
 ent9:
     .quad   _ent9
 
@@ -181,12 +190,12 @@ ent9:
 //    ------------------------------------------------------------
     .align      7
 vectorFiqEL0:                       // -- Offset 0x500
+    msr     daifset, #0xf           // -- stop all other interrupts
     stp     x0, x1, [sp,#-16]!
     stp     x2, x3, [sp,#-16]!
-    adr     x0, entA                // -- x0 will be used for the exception description
-    ldr     x0, [x0]                // -- load the address of the string
-    adr     x2, Panic               // -- x1 exception state structure, x2 exception target
-    b       HandlerMore             // -- get out of this table as quick as possible
+    adr     x2, FiqHandler          // -- x1 exception state structure, x2 exception target
+    b       HandlerMoreFiq          // -- get out of this table as quick as possible
+    .align      3
 entA:
     .quad   _entA
 
@@ -201,6 +210,7 @@ vectorSErrorEL0:                    // -- Offset 0x580
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 entB:
     .quad   _entB
 
@@ -215,6 +225,7 @@ vectorSyncEL0_32:                   // -- Offset 0x600
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Reschedule               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 entC:
     .quad   _entC
 
@@ -229,6 +240,7 @@ vectorIrqEL0_32:                    // -- Offset 0x680
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 entD:
     .quad   _entD
 
@@ -243,6 +255,7 @@ vectorFiqEL0_32:                    // -- Offset 0x700
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 entE:
     .quad   _entE
 
@@ -257,6 +270,7 @@ vectorSErrorEL0_32:                 // -- Offset 0x780
     ldr     x0, [x0]                // -- load the address of the string
     adr     x2, Panic               // -- x1 exception state structure, x2 exception target
     b       HandlerMore             // -- get out of this table as quick as possible
+    .align      3
 entF:
     .quad   _entF
 
@@ -483,7 +497,11 @@ RestoreTask:
     ldr     x4, [x0, #AARCH64_X4]           // load x4 from the structure properly
 
     ldr     x1, [x0, #AARCH64_TTBR0EL1]     // load ttbr0_el1 from the struture
-//    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    msr     ttbr0_el1, x1                   // restore the mmu mapping :: TODO: Disabling this line is hiding a different problem
+    dsb     ish                         // Ensure table write is complete
+    tlbi    vmalle1is                   // Invalidate the entire TLB
+    dsb     ish                         // Ensure invalidation completes
+    isb                                 // Synchronize execution context
 
     ldr     x1, [x0, #AARCH64_SPSREL1]      // load spsr_el1 from the struture
     msr     spsr_el1, x1                    // status register

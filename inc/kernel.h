@@ -115,6 +115,14 @@ bool AssertFailure(const char *expr, const char *msg, const char *file, int line
 #define PAGE_SIZE           4096
 
 
+//
+// -- Define some constants for User-Space programs
+//    ---------------------------------------------
+#define USER_INITIAL_SP             0x80000000
+#define USER_MINIMUM_STACK          0x70800000
+#define USER_MAX_STACK_FRAMES       1
+
+
 
 //
 // -- Halt the cpu

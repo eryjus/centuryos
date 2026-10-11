@@ -1,12 +1,19 @@
 //===================================================================================================================
 //
-//! @file   mmu.c       Implementation for the MMU functions for the kernel
+//! @file   mmu-user.c       Implementation for the MMU functions for user-space
 //!
 //! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
 //!
+//! These functions can use the ollowing functions
+//!     inline uint64_t MmuUserL1Offset(addr64_t addr);
+//!     inline uint64_t MmuUserL2Offset(addr64_t addr);
+//!     inline uint64_t MmuUserL3Offset(addr64_t addr);
+//!
+//! However, the corresponding "Table" functions are not allowed as they reference the kernel tables.
+//!
 //! |    Date     | Tracker | Version | Pgmr | Description                                                      |
 //! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
-//! | 2025-Sep-10 |  #615   |  0.0.0  | ADCL | Initial version                                                  |
+//! | 2026-Sep-28 |  #770   |  0.0.0  | ADCL | Initial version                                                  |
 //
 //===================================================================================================================
 
@@ -16,37 +23,55 @@
 
 
 
+//
+// -- helper functions for the MMU table mapping (used by the debugger)
+//    -----------------------------------------------------------------
+static inline uint64_t MmuUserL1Offset(addr64_t addr) { return (addr >> (30)) & 3; }        // 2 bits
+static inline uint64_t MmuUserL2Offset(addr64_t addr) { return (addr >> (21)) & 511; }      // 9 bits
+static inline uint64_t MmuUserL3Offset(addr64_t addr) { return (addr >> (12)) & 511; }      // 9 bits
 
-//-------------------------------------------------------------------------------------
+
+
+//----------------------------------------------------------------------------------------
 //! Map a 4K page to the frame provided.
 //! Create a mapping for a virtual address to a frame address using the flags provided.
-//! This mapping is a 4K page and will develop tables to L3 mappings.
+//! This mapping is a 4K page and will develop tables to L3 mappings.  This function
+//! will walk the user table structure given the provided `ttbr0_el1` register
+//! contents
+//! @param      ttbr0       The Physical address of the L1 MMU Table
 //! @param      addr        The virtual address to map in memory
 //! @param      loc         The frame location (address) for the mapping
 //! @param      flags       The flags which determine the behavior of the mapping
-//-------------------------------------------------------------------------------------
-void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
+//! @note       The "Table" functions used in the kernel mapping functions cannot be used.
+//!             However, the "Offset" functions are fair game.
+//----------------------------------------------------------------------------------------
+void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
 {
+    ttbr0 &= 0x0000fffffffff000;
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
 
-    uint64_t *t1 = (uint64_t *)MmuL1Table();
-    uint64_t o1 = MmuL1Offset(addr);
+    uint64_t *t1 = (uint64_t *)PhysicalToVirtual(ttbr0);
+    uint64_t o1 = MmuUserL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
         t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
-    uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
-    uint64_t o2 = MmuL2Offset(addr);
+    addr64_t a1 = t1[o1] & 0x0000fffffffff000;
+
+    uint64_t *t2 = (uint64_t *)PhysicalToVirtual(a1);
+    uint64_t o2 = MmuUserL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
         t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
     }
 
-    uint64_t *t3 = (uint64_t *)MmuL3Table(addr);
-    uint64_t o3 = MmuL3Offset(addr);
+    addr64_t a2 = t2[o2] & 0x0000fffffffff000;
+
+    uint64_t *t3 = (uint64_t *)PhysicalToVirtual(a2);
+    uint64_t o3 = MmuUserL3Offset(addr);
 
     if ((t3[o3] & 0x1) == 0) {
         t3[o3] = loc | flags;
@@ -67,84 +92,14 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 
 
 
-//-------------------------------------------------------------------------------------
-//! Map a 2M page to the frame provided.
-//! Create a mapping for a virtual address to a frame address using the flags provided.
-//! This mapping is a 2M page block and will develop tables to L2 mappings.
-//! @param      addr        The virtual address to map in memory
-//! @param      loc         The frame location (address) for the mapping
-//! @param      flags       The flags which determine the behavior of the mapping
-//-------------------------------------------------------------------------------------
-void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
-{
-    addr &= (~0xfffff);
-    loc &= (~0xfffff);
-    flags |= 0x03;
-
-    uint64_t *t1 = (uint64_t *)MmuL1Table();
-    uint64_t o1 = MmuL1Offset(addr);
-
-    if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
-    }
-
-    uint64_t *t2 = (uint64_t *)MmuL2Table(addr);
-    uint64_t o2 = MmuL2Offset(addr);
-
-    if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = loc | (flags & ~0x02);
-    }
-
-
-    DSB_ISHST();
-    TLBI_VAAE1(addr);
-    DSB_ISH();
-    ISB();
-
-    int core = cpu->coreId;
-
-    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
-}
-
-
-
-//------------------------------------------------------------------------------------
-//! Perform cleanup of the MMU from the boot loader.
-//! Once the boot loader is complete, several bootstrap mappings are no longer needed.
-//! This function cleans those up.
-//! @todo   This function needs to be revisited once the MmuUnmap function is created.
-//------------------------------------------------------------------------------------
-void MmuBootCleanup(void)
-{
-    // -- disable TTBR0
-    uint64_t tcr = ReadTCR_EL1();
-    tcr &= ~0xffff;
-    tcr |= 0b0000000000100000;
-    WriteTCR_EL1(tcr);
-
-    // -- clear the Starting address
-    WriteTTBR0_EL1(0);
-
-
-    // -- The 64K block at address 0x00000 to 0x30000 can now be freed
-    pfn_t pfn;
-
-    pfn.frameBlock = 0x00000;
-    PmmFree(pfn, 6);
-}
-
-
-
 //--------------------------------------------------------------------
-//! Print the location of a kernel page
+//! Print the location of a user page
 //! This debugging function will print the location of a page, without
 //! generating a page fault.
+//! @param  ttbr0   The L1 table physical address
 //! @param  addr    The address for which to print the page mappings
 //--------------------------------------------------------------------
-void MmuPrintKernelMapping(addr64_t addr)
+void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
 {
     uint64_t entry;
 
@@ -152,6 +107,7 @@ void MmuPrintKernelMapping(addr64_t addr)
     //
     // -- Shoot down all TLB caches to make sure all is properly represented
     //    ------------------------------------------------------------------
+    MemoryVisibilityBarrier();
     DSB_ISHST();
     TLBI_VMALLE1IS();
     DSB_ISH();
@@ -159,19 +115,21 @@ void MmuPrintKernelMapping(addr64_t addr)
 
 
     kprintf("\n");
-    kprintf("Page Table Translation for Address: %p\n", addr);
+    kprintf("User Page Table Translation (core %d) for Address: %p\n", GetCpuCore(), addr);
     kprintf("\n");
     kprintf(" Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags\n");
     kprintf("--------+--------------------+-------------+------+--------------------+--------------------------\n");
 
 
-    entry = ((uint64_t *)MmuL1Table())[MmuL1Offset(addr)];
+    uint64_t *t1 = PhysicalToVirtual(ttbr0 & ~0xfff);
+    uint64_t o1 = MmuUserL1Offset(addr);
+    entry = t1[o1];
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuL1Table(), MmuL1Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", (addr64_t)t1 & ~(0xfff), o1, entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuL1Table(), MmuL1Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", (addr64_t)t1 & ~(0xfff), o1, entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -189,13 +147,18 @@ void MmuPrintKernelMapping(addr64_t addr)
         return;
     }
 
-    entry = ((uint64_t *)MmuL2Table(addr))[MmuL2Offset(addr)];
+
+    addr64_t a1 = entry & 0x0000fffffffff000;
+
+    uint64_t *t2 = PhysicalToVirtual(a1);
+    uint64_t o2 = MmuUserL2Offset(addr);
+    entry = t2[o2];
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuL2Table(addr), MmuL2Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", (addr64_t)t2 & ~(0xfff), o2, entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuL2Table(addr), MmuL2Offset(addr), entry & 0xfffffffff000);
+            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", (addr64_t)t2 & ~(0xfff), o2, entry & 0x0000fffffffff000);
             kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
             kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
             kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -213,10 +176,14 @@ void MmuPrintKernelMapping(addr64_t addr)
         return;
     }
 
-    entry = ((uint64_t *)MmuL3Table(addr))[MmuL3Offset(addr)];
+    addr64_t a2 = entry & 0x0000fffffffff000;
+
+    uint64_t *t3 = PhysicalToVirtual(a2);
+    uint64_t o3 = MmuUserL3Offset(addr);
+    entry = t3[o3];
 
     if (entry & 1) {
-        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuL3Table(addr), MmuL3Offset(addr), entry & 0xfffffffff000);
+        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", (addr64_t)t2 & ~(0xfff), o3, entry & 0x0000fffffffff000);
         kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
         kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
         kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -231,6 +198,8 @@ void MmuPrintKernelMapping(addr64_t addr)
         return;
     }
 }
+
+
 
 
 
