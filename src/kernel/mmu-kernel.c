@@ -106,18 +106,19 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
         t2[o2] = loc | (flags & ~0x02);
     }
 
-
-    DSB_ISHST();
-    TLBI_VAAE1(addr);
-    DSB_ISH();
-    ISB();
-
     int core = cpu->coreId;
 
-    if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
-    if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
+    for (addr64_t vAddr = addr; vAddr < addr + 0x200000; vAddr += 0x1000) {
+        DSB_ISHST();
+        TLBI_VAAE1(vAddr);
+        DSB_ISH();
+        ISB();
+
+        if (core != 0) IpiSend(0, IPI_SHOOTDOWN, vAddr, 0, 0);
+        if (core != 1) IpiSend(1, IPI_SHOOTDOWN, vAddr, 0, 0);
+        if (core != 2) IpiSend(2, IPI_SHOOTDOWN, vAddr, 0, 0);
+        if (core != 3) IpiSend(3, IPI_SHOOTDOWN, vAddr, 0, 0);
+    }
 }
 
 
