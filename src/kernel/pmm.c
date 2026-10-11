@@ -336,16 +336,12 @@ void PmmInit(void)
 
 
     // -- map the whole of the Page Frames table in 2M increments
-    MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00000000, framesEnd - 0x00200000,
-            ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
-
-    MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00200000, framesEnd - 0x00400000,
-            ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
+    MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00000000, framesEnd - 0x00200000, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00200000, framesEnd - 0x00400000, PTE_KERNEL_DATA_2M);
 
 
     // -- get the early PMM allocation location (64-bit address in physical memory)
     extern uint64_t earlyPmmLoc;
-//    addr64_t firstBuddyAddr = (earlyPmmLoc + (4096 << PMM_MAX_ORDER)) & ~((4096 << PMM_MAX_ORDER) - 1);
     addr64_t firstBuddyAddr = earlyPmmLoc;
     framesEnd -= 0x400000;
 

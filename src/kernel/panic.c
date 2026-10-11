@@ -49,13 +49,11 @@ static void DumpSPSR_EL1(void)
     kprintf("   Mode (M)  . . . . . . . : %x (", spsr_el1 & 0x1f);
 
     switch (spsr_el1 & 0x1f) {
-        case 0b00000:   kprintf("EL0t");        break;
-        case 0b00100:   kprintf("EL1t");        break;
-        case 0b00101:   kprintf("EL1h");        break;
-        case 0b01000:   kprintf("EL2t");        break;
-        case 0b01001:   kprintf("EL2h");        break;
-        case 0b01100:   kprintf("EL3t");        break;
-        case 0b01101:   kprintf("EL3h");        break;
+        case 0b00000:   kprintf("EL0");                         break;
+        case 0b00100:   kprintf("EL1 with SP_EL0");             break;
+        case 0b00101:   kprintf("EL1 with SP_EL1");             break;
+        case 0b01000:   kprintf("EL1 with SP_EL0 & HCR_EL2");   break;
+        case 0b01001:   kprintf("EL1 with SP_EL1 & HCR_EL2");   break;
         default:        kprintf("Unknown)");    break;
     }
     kprintf(")\t\t");

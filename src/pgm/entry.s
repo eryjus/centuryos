@@ -28,12 +28,20 @@ _start:
     .align  3                   // align to 2^3 (8) bytes
 textStart:
     .quad   _textStart
+
+    .align      3
 roStart:
     .quad   _roStart
+
+    .align      3
 dataStart:
     .quad   _dataStart
+
+    .align      3
 bssStart:
     .quad   _bssStart
+
+    .align      3
 bssEnd:
     .quad   _bssEnd
 

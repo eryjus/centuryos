@@ -58,19 +58,19 @@ extern void UserProcess(void);
 //    -----------------------------------
 void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint64_t /* x3 */)
 {
-    MmuMapPageBlock2M(0xffffffe000000000, 0x3f000000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000200000, 0x3f200000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000400000, 0x3f400000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000600000, 0x3f600000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000800000, 0x3f800000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000a00000, 0x3fa00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(0xffffffe000000000, 0x3f000000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000200000, 0x3f200000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000400000, 0x3f400000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000600000, 0x3f600000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000800000, 0x3f800000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000a00000, 0x3fa00000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, PTE_KERNEL_DEVICE_2M);
+    MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, PTE_KERNEL_DEVICE_2M);
 
-    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
-    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3));
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
@@ -98,10 +98,12 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //-----------------------------------------------------------------------------------------------
     //  These allocations can only be done after PMM Init, because we need properly aligned 2M blocks
     //-----------------------------------------------------------------------------------------------
-    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
-    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, ((1ul << 54) | (1 << 10) | (0b11 << 8) | (0b011 << 2) | 3));
+    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
+
+
 
     //---------------------------------------------------------------------------------------------------------------
     // Start all the other cores
@@ -214,26 +216,9 @@ void Init(void)
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
 //    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 
-    ReadyProcess(CreateProcess("UserProcess", UserProcess, PROCESS_TYPE_USER, PROCESS_PTY_HIGH, 0));
 
     EndProcess();
     while (true) {}
-}
-
-
-
-void UserProcess(void) {
-    while (true) {
-        volatile int a[5];
-
-        a[0] = 32;
-        a[1] = 8763;
-        a[2] = 823;
-        a[3] = 5;
-        a[4] = a[0];
-
-        WFE();
-    }
 }
 
 

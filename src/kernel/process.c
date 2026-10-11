@@ -269,8 +269,7 @@ void ProcessInit(void)
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
     //-----------------------------------------------------------------------------
-    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock,
-            ((1ull << 54) | (1ull << 10) | (0b11ull << 8) | (0b000ull << 2) | 1ull));
+    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
 
 
     //---------------------------------------------------------------------------------
@@ -663,7 +662,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
         rv->context.spsr_el1 = 0x0;
 
         for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
-            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, PTE_USER_DATA);
         }
     } else {
         rv->context.ttbr0_el1 = 0;

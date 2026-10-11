@@ -51,7 +51,7 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
         // map the text section
         pfn_t frame = PmmAlloc(ORD_4K);
         memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_CODE);
         loc += 4096;
         image += 4096;
     }
@@ -60,7 +60,7 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
         // map the rodata section
         pfn_t frame = PmmAlloc(ORD_4K);
         memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_RODATA);
         loc += 4096;
         image += 4096;
     }
@@ -69,7 +69,7 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
         // map the data section
         pfn_t frame = PmmAlloc(ORD_4K);
         memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_DATA);
         loc += 4096;
         image += 4096;
     }
@@ -77,8 +77,13 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
     for (uint64_t i = 0; i < bss; i ++) {
         // map the bss section
         pfn_t frame = PmmAlloc(ORD_4K);
-        memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, ((1 << 10) | (0b11 << 8) | (0b01 << 6) | (0b011 << 2) | 3));
+
+        // quick and dirty memset
+        for (int i = 0; i < 4096; i ++) {
+            ((uint8_t *)PhysicalToVirtual(frame.frameBlock))[i] = 0;
+        }
+
+        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_DATA);
         loc += 4096;
         image += 4096;
     }

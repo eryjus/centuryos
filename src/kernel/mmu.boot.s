@@ -61,6 +61,25 @@
     .equ        L3_TABLE_BASE, 0xffffffffc0000000
 
 
+    .include    "asm.inc"
+
+
+
+//
+// -- These are the flag values needed for the Page Descriptors
+//    ---------------------------------------------------------
+    .align      3
+kernelCode:
+    .quad       PTE_KERNEL_CODE
+kernelRoData:
+    .quad       PTE_KERNEL_RODATA
+kernelData:
+    .quad       PTE_KERNEL_DATA
+kernelDevice:
+    .quad       PTE_KERNEL_DEVICE
+kernelL1Block:
+    .quad       PTE_KERNEL_DATA_1G
+
 
 //===================================================================================================================
 
@@ -211,6 +230,7 @@ EarlyL3Offset:
 //
 // -- keep track of the next frame to allocate
 //    ----------------------------------------
+    .align      3
 earlyPmmLoc:
     .quad       __end
 
@@ -219,6 +239,7 @@ earlyPmmLoc:
 //
 // -- This variable keeps track of the TTBR1 tables
 //    ---------------------------------------------
+    .align      3
 ttbr1Value:
     .quad       0
 
@@ -227,10 +248,15 @@ ttbr1Value:
 //
 // -- The variables to keep track of individual core stacks
 //    -----------------------------------------------------
+    .align      3
 stack1:
     .quad       0
+
+    .align      3
 stack2:
     .quad       0
+
+    .align      3
 stack3:
     .quad       0
 
@@ -560,14 +586,23 @@ EarlyMapPage:
 //
 // -- Complete the Early MMU initialization for the kernel space MMU
 //    --------------------------------------------------------------
+    .align      3
 textStartPhys:
     .quad   __text_start_phys
+
+    .align      3
 roDataStartVirt:
     .quad   __rodata_start_virt
+
+    .align      3
 dataStartVirt:
     .quad   __data_start_virt
+
+    .align      3
 bssEndVirt:
     .quad   __bss_end_virt
+
+    .align      3
 timer:
     .quad   0xffffffe001000000
 
@@ -577,6 +612,7 @@ EarlyKernelMmuInit:
     stp     x29, x30, [sp, #-16]!       // Push frame pointer and link register
     mov     x29, sp                     // Set frame pointer to current stack pointer
     stp     x9, x10, [sp, #-16]!        // Push x9 and x10
+    stp     x11, x12, [sp, #-16]!       // Push x11 and x12
 
     bl      EarlyPmmAlloc               // Get a frame for the recursive map
     adr     x1, ttbr1Value              // get the storage location
@@ -584,7 +620,7 @@ EarlyKernelMmuInit:
 
     add     x1, x0, #0xff8              // get the address of the entry which will point to itself
 
-    adr     x2, dataPage                // get the address of the datapage constants
+    adr     x2, kernelData              // get the address of the kernelData constants
     ldr     x2, [x2]                    // ... and load the value
     orr     x2, x0, x2                  // or these bits together for the entry contents
     str     x2, [x1]                    // recursively map this entry
@@ -605,21 +641,25 @@ EarlyKernelMmuInit:
     //-------------------------------------------------------------------------------------------------------------
 
 
-    adr     x9, dataPage                // get the address holding the datapage constant
+    adr     x9, kernelData              // get the address holding the kernelData constant
     ldr     x9, [x9]                    // ... and load its value
-    adr     x10, codePage               // get the address holding the codepage constant
+    adr     x10, kernelCode             // get the address holding the kernelCode
     ldr     x10, [x10]                  // ... and load its value
+    adr     x11, kernelRoData           // get the address holding the kernelRoData
+    ldr     x11, [x11]                  // ... and load its value
+    adr     x12, kernelDevice           // get the address holding the kernelDevice
+    ldr     x12, [x12]                  // ... and load its value
 
 
-    // -- map the first kernel page
+    // -- map the first kernel page, data up to the boot location
     mov     x0, 0xffffff8000000000      // the start of the kernel space
-    mov     x4, x0                      // save this for later; TODO: REMOVE THSI LINE
+    mov     x4, x0                      // save this for later; TODO: REMOVE THIS LINE
     adr     x3, textStartPhys           // get the local address of the text start variable
     ldr     x3, [x3]                    // the start of kernel code
     add     x3, x3, x4                  // TODO: REMOVE THIS LINE WHEN KERNEL IS UPPER MEM
 
     mov     x1, xzr                     // the first frame to map
-    mov     x2, x9                      // set the flags - data
+    mov     x2, x9                      // set the flags - kernel data
 
 
 .loop1:
@@ -638,7 +678,7 @@ EarlyKernelMmuInit:
     adr     x3, roDataStartVirt         // the start of read only data
     ldr     x3, [x3]                    // ... and load the value
 
-    mov     x2, x10                     // set the flags - code
+    mov     x2, x10                     // set the flags - kernel code
 
 .loop2:
     cmp     x3, x0                      // have we reached the end of this section?
@@ -656,7 +696,7 @@ EarlyKernelMmuInit:
     adr     x3, dataStartVirt           // the start of r/w data
     ldr     x3, [x3]                    // ... and load the value
 
-    mov     x2, x9                      // set the flags - data
+    mov     x2, x11                      // set the flags - ro data
 
 .loop3:
     cmp     x3, x0                      // have we reached the end of this section?
@@ -714,25 +754,34 @@ EarlyKernelMmuInit:
     adr     x0, l1Block                 // get the address of the block location
     ldr     x0, [x0]                    // ... and get the value
 
-    adr     x1, l1Entry                 // get the entry of the mapping in the MMU
+    adr     x1, kernelL1Block           // get the entry of the mapping in the MMU
     ldr     x1, [x1]                    // ... and get the value
 
     str     x1, [x0]                    // complete the mapping
 
 .exit:
+    ldp     x11, x12, [sp], #16         // Restore x11 and x12
     ldp     x9, x10, [sp], #16          // Restore x9 and x10
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret                                 // Return to caller
 
 
-dataPage:
-    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
-codePage:
-    .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
+//    .align      3
+//dataPage:
+//    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
+//
+//    .align      3
+//codePage:
+//    .quad       ((1 << 10) | (0b11 << 8) | (0b000 << 2) | 3)
+//
+//    .align      3
+//l1Entry:
+//    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 1)
+
+    .align      3
+
 l1Block:
     .quad       0xfffffffffffffd00
-l1Entry:
-    .quad       ((1 << 54) | (1 << 10) | (0b11 << 8) | (0b000 << 2) | 1)
 pmmPage:
     .quad       0xffffffffffffc000
 
@@ -773,7 +822,7 @@ EarlyMapStack:
     add     x0, x0, x2                  // add them both together
     add     x0, x0, #FRAME              // and skip a frame for a guard page
 
-    adr     x2, dataPage                // get the data page flags
+    adr     x2, kernelData              // get the data page flags
     ldr     x2, [x2]                    // and load the value
 
     bl      EarlyMapPage                // map the page
@@ -788,6 +837,7 @@ EarlyMapStack:
     ldp     x29, x30, [sp], #16         // Restore frame pointer and return address
     ret                                 // Return to caller
 
+    .align      3
 stackBase:
     .quad   0xffffff9000000000          // the base address of the stacks
 
