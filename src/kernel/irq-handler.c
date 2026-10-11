@@ -27,7 +27,8 @@ void IrqHandler(void)
     int core = GetCpuCore();
 
     uint32_t source = MmioRead32(ARM_CORE_IRQ_SOURCE(core));
-//    cpu[core].irqDepth ++;
+    cpu[core].irqDepth ++;
+
 
     // handle a timer tick (broader than it needs to be)
     if ((source & 0xf) && cpu[core].curThread) {
@@ -38,7 +39,6 @@ void IrqHandler(void)
                 cpu[core].curThread->timeSlice --;
 
                 if (unlikely(cpu[core].curThread->timeSlice <= 0)) {
-//                    UartPutC_NoLock(core + '0');
                     cpu[core].needResched = true;
                 }
             }
@@ -65,7 +65,7 @@ void IrqHandler(void)
         IpiHandle(core, 3);
     }
 
-//    cpu[core].irqDepth --;
+    cpu[core].irqDepth --;
 }
 
 

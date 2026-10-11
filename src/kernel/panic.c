@@ -910,6 +910,7 @@ void Panic(void)
     kprintf("Exception PCB at %p:\n", cpu[GetCpuCore()].curThread);
     kprintf("   Process name: %s\n", cpu[GetCpuCore()].curThread->name);
     kprintf("   Exception return point: %p\n", cpu[GetCpuCore()].curThread->context.elr_el1);
+    kprintf("   IRQ Depth: %d\n", cpu[GetCpuCore()].irqDepth);
     kprintf("\n");
 
     uint64_t esr = ReadESR_EL1();
