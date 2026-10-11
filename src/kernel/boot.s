@@ -83,6 +83,8 @@
     .section    .text.boot
 
 
+    .include    "asm.inc"
+
 
 //
 // -- Entry point for each core in the kernel.
@@ -493,6 +495,8 @@ LoadVbar:
     ldr     x1, [x1]
     msr     VBAR_EL1, x1
     ret
+
+    .align  6
 _vectorTable:
     .quad   vectorTable
 
@@ -537,6 +541,11 @@ Clear:
 //
 // -- Configure the early MMU registers
 //    ---------------------------------
+    .align  3
+mairValue:
+    .quad   MAIR_VALUE
+
+
 ConfigMMU:
     //
     // -- Here we are going to define the memory access indirection register (MAIR)
@@ -544,22 +553,10 @@ ConfigMMU:
     //    Entry 0 - NORMAL memory
     //    Entry 1 - NORMAL memory, but no caching
     //    Entry 2 - DEVICE memory, nGnRnE (no Gathering, no Reordering, no Early writeback)
-    //    Entry 3 - DEVICE memory, nGnRE (no Gathering, no Reordering, Early writeback allowed)
+    //    Entry 4 - DEVICE memory, nGnRE (no Gathering, no Reordering, Early writeback allowed)
     //    -------------------------------------------------------------------------------------
-    mov     x1, xzr                     // clear the register
-
-    mov     x2, #(0b00000100 << 24)     // This is the DEVICE Memory for nGnRE: Attr 3
-    orr     x1, x1, x2
-
-    mov     x2, #(0b00000000 << 16)     // This is the DEVICE Memory for nGnRnE: Attr 2
-    orr     x1, x1, x2
-
-    mov     x2, #(0b01000100 <<  8)     // This is NORMAL memory, not cachable: Attr 1
-    orr     x1, x1, x2
-
-    mov     x2, #(0b11111111 <<  0)     // This is NORMAL memory: Attr 0
-    orr     x1, x1, x2
-
+    adr     x1, mairValue               // load the address of the constant value
+    ldr     x1, [x1]                    // and then load the constant value
     msr     mair_el1, x1                // Store this constructed value in the MAIR register
 
 

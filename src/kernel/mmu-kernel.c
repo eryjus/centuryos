@@ -180,9 +180,10 @@ void MmuPrintKernelMapping(addr64_t addr)
             kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
         } else {
             kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
-            kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
-            kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
-            kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+            kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
+            kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
+            kprintf("%s", entry & (1ul << 11) ? "" : "G ");
+            kprintf("%s", entry & (1ul << 10) ? "AF " : "");
             kprintf("SH(%x) ", (entry >> 8) & 3);
             kprintf("Attr(%x) ", (entry >> 2) & 7);
             kprintf("\n");
@@ -204,9 +205,10 @@ void MmuPrintKernelMapping(addr64_t addr)
             kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
         } else {
             kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
-            kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
-            kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
-            kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+            kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
+            kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
+            kprintf("%s", entry & (1ul << 11) ? "" : "G ");
+            kprintf("%s", entry & (1ul << 10) ? "AF " : "");
             kprintf("SH(%x) ", (entry >> 8) & 3);
             kprintf("Attr(%x) ", (entry >> 2) & 7);
             kprintf("\n");
@@ -225,9 +227,10 @@ void MmuPrintKernelMapping(addr64_t addr)
 
     if (entry & 1) {
         kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuKernelL3Table(addr), MmuKernelL3Offset(addr), entry & 0x0000fffffffff000);
-        kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
-        kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
-        kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
+        kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
+        kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
+        kprintf("%s", entry & (1ul << 11) ? "" : "G ");
+        kprintf("%s", entry & (1ul << 10) ? "AF " : "");
         kprintf("SH(%x) ", (entry >> 8) & 3);
         kprintf("Attr(%x) ", (entry >> 2) & 7);
         kprintf("\n");
