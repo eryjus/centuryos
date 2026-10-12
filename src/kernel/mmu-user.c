@@ -201,5 +201,137 @@ void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
 
 
 
+//-------------------------------------------------------------------------------------
+//! Unmap a page from virtual memory space
+//! Based on the address space and the contents of the entry's nG flag, the virtual
+//! memory page will be unmapped and optionally released back to the PMM.  How this
+//! takes place will be dependent on the virtual memory space.
+//! This function operates in user space, physical to virtual will be used.  The
+//! function will walk the tables and remove mapping as required, starting at the
+//! L3 table and then walking up the tree checking each table to see if it can be
+//! released.
+//! This function will be used far more often than kernel unmapping.
+//-------------------------------------------------------------------------------------
+void MmuUnmapUserPage(addr64_t ttbr0, addr64_t addr)
+{
+    // check that the mapping exists at L1
+    uint64_t *t1 = (uint64_t *)PhysicalToVirtual(ttbr0 & ~1);
+    uint64_t o1 = MmuUserL1Offset(addr);
+    uint64_t e1 = t1[o1];
+
+
+    if (e1 & 1) {
+        // something exists at L1
+        if (e1 & 2) {
+            // that something is a normal table
+
+            // check that the mapping exists at L2
+            uint64_t *t2 = (uint64_t *)PhysicalToVirtual(e1 & 0xfffff000);
+            uint64_t o2 = MmuUserL2Offset(addr);
+            uint64_t e2 = t2[o2];
+
+
+            if (e2 & 1) {
+                // something exists at L2
+                if (e2 & 2) {
+                    // that something is a normal table
+
+                    // check that the mapping exists at L3
+                    uint64_t *t3 = (uint64_t *)PhysicalToVirtual(e2 & 0xfffff000);
+                    uint64_t o3 = MmuUserL3Offset(addr);
+                    uint64_t e3 = t3[o3];
+
+
+                    if (e3 & 1) {
+                        // something exists at L3 -- and it is always a 4K page
+                        t3[o3] = 0;
+
+                        // shoot down the page
+                        MemoryVisibilityBarrier();
+                        DSB_ISHST();
+                        TLBI_VAAE1(addr);
+                        DSB_ISH();
+                        ISB();
+                    }
+
+                    // check if the L3 table can be removed
+                    bool emptyTable = true;
+                    for (int i = 0; i < 512; i ++) {
+                        if (t3[i] & 1) {
+                            emptyTable = false;
+                            break;
+                        }
+                    }
+
+
+                    // if empty, free the table
+                    if (emptyTable) {
+                        uint64_t frame = e2 & 0xfffff000;
+                        pfn_t pfn = { frame };
+                        t2[o2] = 0;
+                        PmmFree(pfn, ORD_4K);
+
+
+                        // shoot down the whole TLB instead of 1G of 4K pages
+                        MemoryVisibilityBarrier();
+                        DSB_ISHST();
+                        TLBI_VAAE1((addr64_t)PhysicalToVirtual(e2 & 0xfffff000));
+                        TLBI_VAAE1(addr);
+                        DSB_ISH();
+                        ISB();
+                    }
+                } else {
+                    // someting is a 2M page block
+                    uint64_t frame = e2 & 0xfffff000;
+                    pfn_t pfn = { frame };
+                    t2[o2] = 0;
+                    PmmFree(pfn, ORD_2M);
+                }
+
+                t2[o2] = 0;
+
+                // shoot down each page in the 2M address
+                for (int i = 0; i < 0x200000; i += 4096) {
+                    MemoryVisibilityBarrier();
+                    DSB_ISHST();
+                    TLBI_VAAE1((addr64_t)PhysicalToVirtual(e1 & 0xfffff000));
+                    TLBI_VAAE1((addr & 0xffffffffffe00000) + i);
+                    DSB_ISH();
+                    ISB();
+                }
+            }
+
+            // check if the L2 table can be removed
+            bool emptyTable = true;
+            for (int i = 0; i < 512; i ++) {
+                if (t2[i] & 1) {
+                    emptyTable = false;
+                    break;
+                }
+            }
+
+
+            // if empty, free the table
+            if (emptyTable) {
+                uint64_t frame = e1 & 0xfffff000;
+                pfn_t pfn = { frame };
+                t1[o1] = 0;
+                PmmFree(pfn, ORD_4K);
+
+
+                // shoot down the whole TLB instead of 1G of 4K pages
+                MemoryVisibilityBarrier();
+                DSB_ISHST();
+                TLBI_VMALLE1IS();
+                DSB_ISH();
+                ISB();
+            }
+        } else {
+            // someting is a 1G page block, which will never have reclaimable PMM memory
+        }
+    }
+
+    // the L1 kernel table will never be removed
+}
 
 
