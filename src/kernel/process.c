@@ -654,6 +654,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+    rv->lockStack.locksHeld = 0;
+
+    for (int i = 0; i < MAX_LOCK; i ++) rv->lockStack.stack[i] = NULL;
 
     if (type == PROCESS_TYPE_USER) {
         rv->context.ttbr0_el1 = ttbr0 | 1;

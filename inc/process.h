@@ -259,6 +259,7 @@ typedef struct ProcessControlBlock_t {
                                         //! @ref ProcessControlBlock_t is the current process.  Once the
                                         //! @ref ProcessControlBlock_t is placed on the @ref delayedQueue, the field
                                         //! is governed by the @ref ProcQueue_t lock.
+    SpinlockStack_t lockStack;          //!< This is the list of locks held by the process.  It willbe used on termination.
     char name[32];                      //!< process name.
                                         //! @concurrency @ref ProcessControlBlock_t::priority is set in
                                         //! @ref CreateProcess and is read-only thereafter.  Races are inconsequential.

@@ -14,19 +14,29 @@
 
 
 
-//---------------------------------------------------------------------------------------------------------------
-//! -- This is the structure of a spinlock
-//!    @todo    replace the core holding the lock with the @ref ProcessControlBlock_t holding the lock
-//!    @note    This is a critical data structure which can be read/updated by any core and even concurrently.
-//!             Any write needs to be followed by a call to @ref MemoryVisibilityBarrier().  Any read needs to be
-//!             preceeded by a call to @ref MemoryVisibilityBarrier().
-//---------------------------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------------------------
+//! This is the structure of a spinlock
+//! @todo    replace the core holding the lock with the @ref ProcessControlBlock_t holding the lock
+//! @note    This is a critical data structure which can be read/updated by any core and even concurrently.
+//!          Any write needs to be followed by a call to @ref MemoryVisibilityBarrier().  Any read needs to be
+//!          preceeded by a call to @ref MemoryVisibilityBarrier().
+//------------------------------------------------------------------------------------------------------------
 typedef struct Spinlock_t {
     uint32_t lock;      //!< This is the lock itself @todo replace the type with `volatile bool`
     int core;           //!< The core on which the lock was acquired (not necessarily the current core)
     uint64_t daif;      //!< The contents of `DAIF` at the time the lock was actuired
     uint64_t rank;      //!< The rank of this lock compared to the others, must be greater than the prior held lock
 } Spinlock_t;
+
+
+
+//-------------------------------------------------------
+//! This structure is a stack of locks held by a process.
+//-------------------------------------------------------
+typedef struct {
+    Spinlock_t *stack[MAX_LOCK];    //! This is a stack of lock pointers to the locks that are held by a process
+    int locksHeld;                  //! This is the number of locks held by the process.  It operates as a TOS pointer.
+} SpinlockStack_t;
 
 
 
