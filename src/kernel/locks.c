@@ -31,7 +31,7 @@ enum {
 //! This table is made for iterating when required.
 //! @deprecated  This list will be removed in favor of individual locks in the appropriate structures
 //---------------------------------------------------------------------------------------------------
-static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { {0, -1, 0} };
+static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { { 0, -1, 0, 0 } };
 
 
 

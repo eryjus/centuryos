@@ -54,6 +54,8 @@ void Uart0Init(CharDriver_t *dev, void *config)
 {
     if (config != NULL) dev->specificConfig = config;
 
+    spinlockUart0->rank = 999;
+
     UartConfig_t *cfg = (UartConfig_t *)dev->specificConfig;
 
     // Disable UART0.

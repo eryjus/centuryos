@@ -84,7 +84,7 @@ typedef struct ProcessTable_t {
 //! @see    ProcessInit()
 //! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //-----------------------------------------------------------------------------------------------------------
-ProcessTable_t processTable = { { 0, -1, 0 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
+ProcessTable_t processTable = { { 0, -1, 0, 90 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
 
 
 

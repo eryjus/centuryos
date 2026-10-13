@@ -77,7 +77,7 @@ typedef struct PageFrame_t {
 // -- This is the structure to manage the PMM
 //    ---------------------------------------
 typedef struct PMM_t {
-    Spinlock_t lock;                 // -- lock to protect this structure
+    Spinlock_t lock;                        // -- lock to protect this structure
     bool initialized;                       // -- is the pmm initialized?
     PageFrame_t *pageFrames;                // -- This is the array of PageFrame buddies
     pfn_t buddies[PMM_MAX_ORDER + 1];       // -- cleared buddies which are ready to allocate as-is
@@ -332,6 +332,7 @@ void PmmInit(void)
         pmm.dirties[i] = NULL_PFN;
     }
     pmm.lock.lock = 0;
+    pmm.lock.rank = 100;
     pmm.pageFrames = (PageFrame_t *)PMM_BUDDY_TABLE;
 
 
