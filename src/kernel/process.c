@@ -282,7 +282,7 @@ void ProcessInit(void)
     //  make 4 idle processes -- no spinlock is needed because the OS is not running.
     //-------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) {
-        if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
+        if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
         processTable.array[0] = NULL;                 // take this process out of the process table
@@ -299,7 +299,6 @@ void ProcessInit(void)
     //  Clear the process table again -- no spinlock is needed because the OS is not running.
     //---------------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) processTable.array[i] = NULL;
-
 
 
     readyQueue.ring.pcb = NULL;
@@ -654,8 +653,8 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
-    rv->lockStack.locksHeld = 0;
 
+    rv->lockStack.locksHeld = 0;
     for (int i = 0; i < MAX_LOCK; i ++) rv->lockStack.stack[i] = NULL;
 
     if (type == PROCESS_TYPE_USER) {

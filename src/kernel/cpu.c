@@ -135,6 +135,14 @@ void LatePerCoreInit(int c)
 
     //  only online when we can respond to IPI and Panic()s
     cpu[c].online = true;
+
+    while (!cpu[0].online || !cpu[1].online || !cpu[2].online || !cpu[3].online) {
+        MemoryVisibilityBarrier();
+    }
+
+    lockStackEnabled = true;
+    MemoryVisibilityBarrier();
+
     EnableInterrupts();         //  delay enabling interrupts as long as possible
 }
 

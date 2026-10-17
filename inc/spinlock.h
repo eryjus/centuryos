@@ -33,7 +33,7 @@ typedef struct Spinlock_t {
 //-------------------------------------------------------
 //! This structure is a stack of locks held by a process.
 //-------------------------------------------------------
-typedef struct {
+typedef struct SpinlockStack_t {
     Spinlock_t *stack[MAX_LOCK];    //! This is a stack of lock pointers to the locks that are held by a process
     int locksHeld;                  //! This is the number of locks held by the process.  It operates as a TOS pointer.
 } SpinlockStack_t;
@@ -44,6 +44,7 @@ typedef struct {
 // -- spinlocks and spinlock functions
 //    --------------------------------
 extern Spinlock_t *spinlockUart0;
+extern bool lockStackEnabled;
 
 void SpinlockLock(Spinlock_t *l);
 void SpinlockUnlock(Spinlock_t *l);
