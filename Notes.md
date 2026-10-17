@@ -61,3 +61,11 @@ I had a comparison issue (the wrong direction).  I think this is working now and
 
 Done.
 
+---
+
+
+## 808
+
+Working on this.  I have a shell of a `ProcessDestroy()` function built which will release all locked spinlocks for a terminated process.  It will also release the PCB, but does not yet perform all the required cleanup.  The point of this issue was to release the locks, which is done.
+
+
