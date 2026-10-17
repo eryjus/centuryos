@@ -84,7 +84,7 @@ typedef struct ProcessTable_t {
 //! @see    ProcessInit()
 //! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //-----------------------------------------------------------------------------------------------------------
-ProcessTable_t processTable = { { 0, -1, 0 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
+ProcessTable_t processTable = { { 0, -1, 0, 90, "processTable" }, (volatile ProcessControlBlock_t **)PCB_TABLE };
 
 
 
@@ -282,10 +282,10 @@ void ProcessInit(void)
     //  make 4 idle processes -- no spinlock is needed because the OS is not running.
     //-------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) {
-        if (processTable.array[i]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
+        if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
-        processTable.array[0] = NULL;                 // take this process out of the process table
+        processTable.array[0] = NULL;
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
 
@@ -301,12 +301,12 @@ void ProcessInit(void)
     for (int i = 0; i < 4; i ++) processTable.array[i] = NULL;
 
 
-
     readyQueue.ring.pcb = NULL;
     readyQueue.ring.queue = NULL;
     readyQueue.lock.core = -1;
     readyQueue.lock.daif = 0;
     readyQueue.lock.lock = 0;
+    readyQueue.lock.name = "readyQueue";
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
 
     blockedQueue.ring.pcb = NULL;
@@ -314,6 +314,7 @@ void ProcessInit(void)
     blockedQueue.lock.core = -1;
     blockedQueue.lock.daif = 0;
     blockedQueue.lock.lock = 0;
+    blockedQueue.lock.name = "blockedQueue";
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
 
     delayedQueue.ring.pcb = NULL;
@@ -321,6 +322,7 @@ void ProcessInit(void)
     delayedQueue.lock.core = -1;
     delayedQueue.lock.daif = 0;
     delayedQueue.lock.lock = 0;
+    delayedQueue.lock.name = "delayedQueue";
     delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
@@ -655,6 +657,9 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
 
+    rv->lockStack.locksHeld = 0;
+    for (int i = 0; i < MAX_LOCK; i ++) rv->lockStack.stack[i] = NULL;
+
     if (type == PROCESS_TYPE_USER) {
         rv->context.ttbr0_el1 = ttbr0 | 1;
         rv->userStackBase = USER_INITIAL_SP - (USER_MAX_STACK_FRAMES * 4096);
@@ -672,6 +677,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
+    kprintf(".. Adding process %s to the processTable\n", name);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -686,6 +692,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 exit:
     SpinlockUnlock(&processTable.lock);
+    DumpProcTable();
 
     return rv;
 }

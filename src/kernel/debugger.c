@@ -875,6 +875,11 @@ static void DebugPid(void)
 
 more:
         kprintf("PCB correct?  . . : %s\n", pcb->waitNode.pcb == pcb ? "yes" : "no");
+
+        // Dump the stack of held locks
+        for (int i = pcb->lockStack.locksHeld - 1; i >= 0; i --) {
+            kprintf("%2d: Holds lock %s of rank %d\n", i, pcb->lockStack.stack[i]->name, pcb->lockStack.stack[i]->rank);
+        }
     }
 }
 

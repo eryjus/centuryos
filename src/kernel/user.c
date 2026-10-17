@@ -25,7 +25,7 @@
 //! marker in this section divided by 4096 is the number of 4K frames that will
 //! need to be mapped for each section.
 //----------------------------------------------------------------------------------
-typedef struct {
+typedef struct UserPgm_t {
     uint64_t bMain;             //!< Code to branch to the main entry point, with pad
     addr64_t textStart;         //!< The start of the text section (RX)
     addr64_t roStart;           //!< The start of the rodata section (R)
@@ -36,7 +36,14 @@ typedef struct {
 
 
 
-
+//------------------------------------------------------------------------------------
+//! Launch a program in user space.
+//! This function will map the MMU structures and create the process tabel entry for a
+//! program running in user space.
+//! @param  name        The name of the program
+//! @param  image       The image of the program to run, conforming to @ref UserPgm_t
+//! @returns            The pointer to the @ref ProcessControlBlock_t created
+//------------------------------------------------------------------------------------
 ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
 {
     UserPgm_t *img = (UserPgm_t *)image;

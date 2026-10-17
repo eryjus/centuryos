@@ -54,6 +54,8 @@ void Uart0Init(CharDriver_t *dev, void *config)
 {
     if (config != NULL) dev->specificConfig = config;
 
+    spinlockUart0->rank = 999;
+
     UartConfig_t *cfg = (UartConfig_t *)dev->specificConfig;
 
     // Disable UART0.
@@ -111,6 +113,8 @@ void Uart0Init(CharDriver_t *dev, void *config)
 
     // Enable UART0, receive & transfer part of UART.
     MmioWrite32(UART0_CR, (1 << 0) | (1 << 8) | (1 << 9));
+
+    spinlockUart0->name = "UART0";
 }
 
 

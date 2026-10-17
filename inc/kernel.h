@@ -33,6 +33,16 @@
 #define MAX_TEMP_QUEUE      8
 
 
+
+//--------------------------------------------------------------------------
+//! Define the maximum number of locks that can be held by a single process.
+//! The number of locks sets the stack size.  This number (16) is probably
+//! ridiculously large.
+//--------------------------------------------------------------------------
+#define MAX_LOCK            16
+
+
+
 #include "types.h"
 #include "driver.h"
 #include "cpu.h"

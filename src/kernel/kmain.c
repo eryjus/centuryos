@@ -75,9 +75,12 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
 
+    EarlyPerCoreInit(0);
     kprintf(CLEAR_SCREEN CURSOR_UP("6") ATTR_BOLD ATTR_REVERSE ATTR_ITALICS ATTR_FG_RED
                 "Welcome to Century-OS!\n" ATTR_NORMAL);
 
+
+    // code 0 does not call LatePerCoreInit()
     cpu[0].online = true;
 
     //---------------------------------------------------------------------------------------------------------------
@@ -85,7 +88,6 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //---------------------------------------------------------------------------------------------------------------
 
 
-    EarlyPerCoreInit(0);
     ArmPicGlobalInit();
     ArmPicPerCoreInit(0);
     PmmInit();
@@ -137,8 +139,7 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
 
     ReadyProcess(CreateProcess("Init", Init, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
-
-    EnableInterrupts();         // -- delay enabling interrupts as long as possible
+    LatePerCoreInit(0);                 // -- delay enabling interrupts as long as possible
 
     //  At this point, this becomes the idle process for CPU 0
     while (true) { WFE(); }
@@ -209,12 +210,12 @@ void Init(void)
 //    ReadyProcess(CreateProcess("PrintG", PrintG, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintF", PrintF, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
 //    ReadyProcess(CreateProcess("PrintE", PrintE, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
-//    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("PrintD", PrintD, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
+    ReadyProcess(CreateProcess("PrintC", PrintC, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
+    ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
+    ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
-//    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH));
+    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
 
 
     EndProcess();
@@ -224,6 +225,7 @@ void Init(void)
 
 
 void TestProcessTable(void) {
+    DumpProcTable();
     while (true) {
         DelayMs (1000 * 3);
         DumpProcTable();
