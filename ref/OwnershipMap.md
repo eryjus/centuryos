@@ -5,17 +5,17 @@ This map is current as of changes made on 16-Sep.
 
 ## Lock Ranks
 
-| Rank | Lock                       | Type          |
-|:----:|:--------------------------:|:-------------:|
-|  1   | `readyQueue.lock`          | `Spinlock_t`  |
-|  2   | `delayedQueue.lock`        | `Spinlock_t`  |
-|  3   | `blockedQueue.lock`        | `Spinlock_t`  |
-|  90  | `procTable.lock`           | `Spinlock_t`  |
-|  99  | `schedulerLock`            | `Spinlock_t`  |
-| 100  | `pmm.lock`                 | `Spinlock_t`  |
-| 150  | `heapLock`                 | `Spinlock_t`  |
-| 999  | `spinlocks[SPIN_UART0]`    | `Spinlock_t`  |
-| 9999 | `panicLock`                | `Spinlock_t`  |
+| Rank | Lock                       | Type          |  Held At  |
+|:----:|:--------------------------:|:-------------:|:---------:|
+|  1   | `readyQueue.lock`          | `Spinlock_t`  | Interrupt |
+|  2   | `delayedQueue.lock`        | `Spinlock_t`  | Interrupt |
+|  3   | `blockedQueue.lock`        | `Spinlock_t`  | Interrupt |
+|  90  | `procTable.lock`           | `Spinlock_t`  | Process   |
+|  99  | `schedulerLock`            | `Spinlock_t`  | Unused    |
+| 100  | `pmm.lock`                 | `Spinlock_t`  | Process   |
+| 150  | `heapLock`                 | `Spinlock_t`  | Process   |
+| 999  | `spinlocks[SPIN_UART0]`    | `Spinlock_t`  | Process   |
+| 9999 | `panicLock`                | `Spinlock_t`  | Interrupt |
 
 
 ## Call Stack & Locks

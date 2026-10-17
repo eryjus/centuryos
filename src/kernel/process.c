@@ -285,7 +285,7 @@ void ProcessInit(void)
         if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
-        processTable.array[0] = NULL;                 // take this process out of the process table
+        processTable.array[0] = NULL;
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
 
@@ -677,6 +677,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
+    kprintf(".. Adding process %s to the processTable\n", name);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -691,6 +692,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 exit:
     SpinlockUnlock(&processTable.lock);
+    DumpProcTable();
 
     return rv;
 }

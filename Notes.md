@@ -41,3 +41,23 @@ I should be able to ignore locks under rank 50 since those are the only ones han
 Tests ran clean; commiting and merging to #803.
 
 
+## 804
+
+Starting to code for dumping held locks in the Debugger.
+
+---
+
+Coded, but something is not working right.  The process table is empty when it should not be.
+
+---
+
+It looks like core 0 and 2 are faulting (or deadlocking) but not outputting anything again.  Unreliable panic()!  This probably means that `SpinlockLock()` is the culprit and the `Panic()` function is still trying to get the fault lock.
+
+---
+
+I had a comparison issue (the wrong direction).  I think this is working now and need to run some tests.
+
+---
+
+Done.
+

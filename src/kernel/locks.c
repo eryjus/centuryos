@@ -75,7 +75,7 @@ static void CheckLocks(Spinlock_t *lock)
 
 
         // Check if the new lock is ranked > prior lock
-        if (stack->locksHeld > 0 && stack->stack[stack->locksHeld - 1]->rank <= lock->rank) {
+        if (stack->locksHeld > 0 && stack->stack[stack->locksHeld - 1]->rank > lock->rank) {
             SavePanicEl1("The rank of the new lock is less than that on the stack, acquiring out of sequence");
         }
     }
