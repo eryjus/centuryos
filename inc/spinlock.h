@@ -26,6 +26,7 @@ typedef struct Spinlock_t {
     int core;           //!< The core on which the lock was acquired (not necessarily the current core)
     uint64_t daif;      //!< The contents of `DAIF` at the time the lock was actuired
     uint64_t rank;      //!< The rank of this lock compared to the others, must be greater than the prior held lock
+    char *name;         //!< This is the name of the lock, used for debugging
 } Spinlock_t;
 
 

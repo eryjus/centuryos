@@ -8,11 +8,36 @@ This change as caused instability.  A global lock count should be used to check 
 
 I believe the solution here will be to add a "turn on lock tracking" into the Late CPU Init function.
 
+---
+
 
 ### #806 Add a name to `Spinlock_t` for debugging
 
-This feature will be used for dumping the lock when there is something wrong.
+This feature will be used for dumping the lock when there is something wrong.  And there is currently something wrong.
+
+---
+
+With this, I get `1032Popping lock readyQueue off the stack out of sequence` whereby the lock is technically obtained by Process A (the interrupt thereof) and then released by Process B (while still in that same interrupt).  So, this will not work as expected.
+
+Based on this table from OwnershipMap.md:
+
+| Rank | Lock                       | Type          |
+|:----:|:--------------------------:|:-------------:|
+|  1   | `readyQueue.lock`          | `Spinlock_t`  |
+|  2   | `delayedQueue.lock`        | `Spinlock_t`  |
+|  3   | `blockedQueue.lock`        | `Spinlock_t`  |
+|  90  | `procTable.lock`           | `Spinlock_t`  |
+|  99  | `schedulerLock`            | `Spinlock_t`  |
+| 100  | `pmm.lock`                 | `Spinlock_t`  |
+| 150  | `heapLock`                 | `Spinlock_t`  |
+| 999  | `spinlocks[SPIN_UART0]`    | `Spinlock_t`  |
+| 9999 | `panicLock`                | `Spinlock_t`  |
 
 
+I should be able to ignore locks under rank 50 since those are the only ones handled in the interrupts.  `schedulerLock` is not currently used.  This appears to have worked.  Going to run 15 X 2 min tests.
+
+---
+
+Tests ran clean; commiting and merging to #803.
 
 

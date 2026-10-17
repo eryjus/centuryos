@@ -20,7 +20,7 @@
 //! The @ref panicLock spinlock is used to mitigate a race condition when multiple cores
 //! fault at exactly the same moment.
 //--------------------------------------------------------------------------------------
-static Spinlock_t panicLock = { 0, -1, 0, 9999 };
+static Spinlock_t panicLock = { 0, -1, 0, 9999, "panic" };
 
 
 

@@ -34,7 +34,7 @@ OrderedList_t fixedList[ORDERED_LIST_STATIC];
 bool fixedListUsed = 0;
 static KHeap_t _heap;
 KHeap_t *kHeap = &_heap;
-Spinlock_t heapLock = { 0, -1, 0, 150 };
+Spinlock_t heapLock = { 0, -1, 0, 150, "Heap" };
 
 
 

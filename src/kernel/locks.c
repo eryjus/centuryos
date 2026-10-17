@@ -39,7 +39,7 @@ bool lockStackEnabled;
 //! This table is made for iterating when required.
 //! @deprecated  This list will be removed in favor of individual locks in the appropriate structures
 //---------------------------------------------------------------------------------------------------
-static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { { 0, -1, 0, 0 } };
+static Spinlock_t spinLocks[SPIN_LAST] __attribute__((aligned(1024))) = { { 0, -1, 0, 0, "" } };
 
 
 
@@ -59,7 +59,7 @@ Spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 //------------------------------------------------------------------------
 static void CheckLocks(Spinlock_t *lock)
 {
-    if (lockStackEnabled) {
+    if (lockStackEnabled && lock->rank > 50) {
         // Check if the lock is already held by this process, panic if it is
         SpinlockStack_t *stack = &CurrentProcess()->lockStack;
         for (int i = 0; i < stack->locksHeld; i ++) {
@@ -111,7 +111,7 @@ bool SpinlockTry(Spinlock_t *lock)
     }
 
     // since this function might be called before CurrentProcess() is initialized...
-    if (lockStackEnabled) {
+    if (lockStackEnabled && lock->rank > 50) {
          SpinlockStack_t *stack = &CurrentProcess()->lockStack;
          stack->stack[stack->locksHeld] = lock;
          stack->locksHeld ++;
@@ -151,9 +151,15 @@ uint64_t SpinlockUnlockNoRestore(Spinlock_t *lock)
 {
     MemoryVisibilityBarrier();
 
-    if (lockStackEnabled) {
+    if (lockStackEnabled && lock->rank > 50) {
         SpinlockStack_t *stack = &CurrentProcess()->lockStack;
         if (stack->stack[stack->locksHeld - 1] != lock) {
+            kprintf("Popping lock %s off the stack out of sequence:\n", lock->name);
+
+            for (int i = stack->locksHeld - 1; i >= 0; i --) {
+                kprintf("%2d: %s (%d)\n", i, stack->stack[i]->name, stack->stack[i]->rank);
+            }
+
             SavePanicEl1("Popping locks off the stack out of sequence");
         }
 
@@ -169,7 +175,7 @@ uint64_t SpinlockUnlockNoRestore(Spinlock_t *lock)
     lock->lock = 0;
 
 
-    if (lockStackEnabled) {
+    if (lockStackEnabled && lock->rank > 50) {
         SpinlockStack_t *stack = &CurrentProcess()->lockStack;
         if (stack->locksHeld > 0) {
             -- stack->locksHeld;
