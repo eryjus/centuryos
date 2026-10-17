@@ -84,7 +84,7 @@ typedef struct ProcessTable_t {
 //! @see    ProcessInit()
 //! @see [Lock Ownership Map](../ref/OwnershipMap.md)
 //-----------------------------------------------------------------------------------------------------------
-ProcessTable_t processTable = { { 0, -1, 0, 90 }, (volatile ProcessControlBlock_t **)PCB_TABLE };
+ProcessTable_t processTable = { { 0, -1, 0, 90, "processTable" }, (volatile ProcessControlBlock_t **)PCB_TABLE };
 
 
 
@@ -306,6 +306,7 @@ void ProcessInit(void)
     readyQueue.lock.core = -1;
     readyQueue.lock.daif = 0;
     readyQueue.lock.lock = 0;
+    readyQueue.lock.name = "readyQueue";
     readyQueue.ring.next = readyQueue.ring.prev = &readyQueue.ring;
 
     blockedQueue.ring.pcb = NULL;
@@ -313,6 +314,7 @@ void ProcessInit(void)
     blockedQueue.lock.core = -1;
     blockedQueue.lock.daif = 0;
     blockedQueue.lock.lock = 0;
+    blockedQueue.lock.name = "blockedQueue";
     blockedQueue.ring.next = blockedQueue.ring.prev = &blockedQueue.ring;
 
     delayedQueue.ring.pcb = NULL;
@@ -320,6 +322,7 @@ void ProcessInit(void)
     delayedQueue.lock.core = -1;
     delayedQueue.lock.daif = 0;
     delayedQueue.lock.lock = 0;
+    delayedQueue.lock.name = "delayedQueue";
     delayedQueue.ring.next = delayedQueue.ring.prev = &delayedQueue.ring;
 
     MemoryVisibilityBarrier();
