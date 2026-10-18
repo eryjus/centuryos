@@ -916,6 +916,7 @@ void Debugger(void)
         else if (MATCH("brk"))          BreakCores();
         else if (MATCH("run"))          ResumeCores();
         else if (MATCH("pid"))          DebugPid();
+        else if (MATCH("stack"))        DumpKernelStacks();
         else kprintf("Invalid input: %s\n", debugToken);
     }
 }

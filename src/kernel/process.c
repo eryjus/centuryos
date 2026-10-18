@@ -853,28 +853,28 @@ void ProcessKillPid(uint32_t pid)
 //! releasing all held locks.  All of the TTBR0 is deallocated as well.
 //! @param      pcb     The process which is terminated
 //---------------------------------------------------------------------------------------------
-void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
+void ProcessDestroy(volatile ProcessControlBlock_t */*pcb*/)
 {
     // -- first, relase all locks held by this process
-    for (int i = 0; i < pcb->lockStack.locksHeld; i ++) {
-        pcb->lockStack.stack[i]->daif = 0;
-        pcb->lockStack.stack[i]->core = -1;
-        pcb->lockStack.stack[i]->lock = 0;
-
-        MemoryVisibilityBarrier();
-    }
-
-
-    // perform user-space cleanup
-    if (pcb->type == PROCESS_TYPE_USER) {
-
-    }
+//    for (int i = 0; i < pcb->lockStack.locksHeld; i ++) {
+//        pcb->lockStack.stack[i]->daif = 0;
+//        pcb->lockStack.stack[i]->core = -1;
+//        pcb->lockStack.stack[i]->lock = 0;
+//
+//        MemoryVisibilityBarrier();
+//    }
+//
+//
+//    // perform user-space cleanup
+//    if (pcb->type == PROCESS_TYPE_USER) {
+//
+//    }
 
 //    FreeKernelStack((void *)pcb->kernelStackBase);
 
 
     // release the pcb back to the heap
-    HeapFree((void *)pcb);
+//    HeapFree((void *)pcb);
 }
 
 
@@ -896,27 +896,27 @@ void ProcessReaper(void)
 {
     while (true) {
         bool didSomething = false;
-
-
-        SpinlockLock(&processTable.lock);
-
-        for (int i = 0; i < MAX_PROCESSES; i ++) {
-            if (processTable.array[i] != NULL) {
-                volatile ProcessControlBlock_t *pcb = processTable.array[i];
-
-                if (pcb->state == PROCESS_STATE_TERMINATED || pcb->state == PROCESS_STATE_ZOMBIE) {
-                    processTable.array[i] = NULL;
-                    didSomething = true;
-
-                    // release the lock on the table while we destroy this process
-                    SpinlockUnlock(&processTable.lock);
-                    ProcessDestroy(pcb);
-                    SpinlockLock(&processTable.lock);
-                }
-            }
-        }
-
-        SpinlockUnlock(&processTable.lock);
+//
+//
+//        SpinlockLock(&processTable.lock);
+//
+//        for (int i = 0; i < MAX_PROCESSES; i ++) {
+//            if (processTable.array[i] != NULL) {
+//                volatile ProcessControlBlock_t *pcb = processTable.array[i];
+//
+//                if (pcb->state == PROCESS_STATE_TERMINATED || pcb->state == PROCESS_STATE_ZOMBIE) {
+//                    processTable.array[i] = NULL;
+//                    didSomething = true;
+//
+//                    // release the lock on the table while we destroy this process
+//                    SpinlockUnlock(&processTable.lock);
+//                    ProcessDestroy(pcb);
+//                    SpinlockLock(&processTable.lock);
+//                }
+//            }
+//        }
+//
+//        SpinlockUnlock(&processTable.lock);
 
 
         if (!didSomething) {

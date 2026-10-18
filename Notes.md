@@ -41,7 +41,7 @@ I should be able to ignore locks under rank 50 since those are the only ones han
 Tests ran clean; commiting and merging to #803.
 
 
-## 804
+## #804
 
 Starting to code for dumping held locks in the Debugger.
 
@@ -64,13 +64,31 @@ Done.
 ---
 
 
-## 808
+## #808
 
 Working on this.  I have a shell of a `ProcessDestroy()` function built which will release all locked spinlocks for a terminated process.  It will also release the PCB, but does not yet perform all the required cleanup.  The point of this issue was to release the locks, which is done.
 
 ---
 
 
-## 809
+## #809
 
+This caused problems; see #811.
 
+---
+
+### #811
+
+This caused additional prpblems; see #812
+
+---
+
+#### #812
+
+Cleanup all critical bugs.
+
+---
+
+##### #813
+
+Starting with the fact that `Panic()` stopped working, this is likely due to something with the stack.
