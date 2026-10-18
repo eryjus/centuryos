@@ -147,6 +147,7 @@
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuBootCleanup(void);
+pfn_t MmuUnmapKernelPage(addr64_t addr);
 
 void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr);

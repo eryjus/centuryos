@@ -289,6 +289,8 @@ pfn_t PmmAlloc(PmmOrder_t order)
 //    ----------------------------------------------------------------------------
 void PmmFree(pfn_t pfn, PmmOrder_t order)
 {
+    if (pfn.frameBlock == 0) return;
+
     SpinlockLock(&pmm.lock);
 
     pfn_t cur_pfn = pfn;

@@ -270,8 +270,11 @@ void SetTcr_El1(void)
 //! released.
 //! This function will be used sparingly as most kernel pages are not to be removed.
 //-------------------------------------------------------------------------------------
-void MmuUnmapKernelPage(addr64_t addr)
+pfn_t MmuUnmapKernelPage(addr64_t addr)
 {
+    pfn_t rv = { 0 };
+
+
     // check that the mapping exists at L1
     uint64_t *t1 = (uint64_t *)MmuKernelL1Table();
     uint64_t o1 = MmuKernelL1Offset(addr);
@@ -302,6 +305,7 @@ void MmuUnmapKernelPage(addr64_t addr)
 
                     if (e3 & 1) {
                         // something exists at L3 -- and it is always a 4K page
+                        rv.frameBlock = t3[o3];
                         t3[o3] = 0;
 
                         // shoot down the page
@@ -390,6 +394,8 @@ void MmuUnmapKernelPage(addr64_t addr)
     }
 
     // the L1 kernel table will never be removed
+
+    return rv;
 }
 
 

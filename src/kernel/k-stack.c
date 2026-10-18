@@ -82,8 +82,6 @@ void *AllocateKernelStack(void)
 //    -------------------
 void FreeKernelStack(void* stackTop)
 {
-    SavePanicEl1("The `FreeKernelStack()` function is not fully implemented!\n");
-    // TODO: Redmine #693
     addr64_t stack = (addr64_t)stackTop;
 
 
@@ -94,13 +92,13 @@ void FreeKernelStack(void* stackTop)
     if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1))) + STACK_SIZE;
 
     stack -= PAGE_SIZE;
-    //MmuUnmapPage(stack);
+    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
 
     stack -= PAGE_SIZE;
-    //MmuUnmapPage(stack);
+    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
 
     stack -= PAGE_SIZE;
-    //MmuUnmapPage(stack);
+    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
 
     // -- this final adjustment puts the stack back to the bottom
     stack -= PAGE_SIZE;

@@ -870,6 +870,8 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
 
     }
 
+//    FreeKernelStack((void *)pcb->kernelStackBase);
+
 
     // release the pcb back to the heap
     HeapFree((void *)pcb);
