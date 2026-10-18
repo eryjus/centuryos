@@ -12,8 +12,8 @@ This map is current as of changes made on 16-Sep.
 |  3   | `blockedQueue.lock`        | `Spinlock_t`  | Interrupt |
 |  90  | `procTable.lock`           | `Spinlock_t`  | Process   |
 |  99  | `schedulerLock`            | `Spinlock_t`  | Unused    |
-| 100  | `pmm.lock`                 | `Spinlock_t`  | Process   |
-| 150  | `heapLock`                 | `Spinlock_t`  | Process   |
+| 100  | `heapLock`                 | `Spinlock_t`  | Process   |
+| 150  | `pmm.lock`                 | `Spinlock_t`  | Process   |
 | 999  | `spinlocks[SPIN_UART0]`    | `Spinlock_t`  | Process   |
 | 9999 | `panicLock`                | `Spinlock_t`  | Interrupt |
 
