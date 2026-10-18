@@ -49,6 +49,13 @@ KernelStackManader_t kStackMgr = { 0llu };
 
 
 
+//----------------------------------------------------------------
+//! This variable holds the specific stack for calls to @ref Panic
+//----------------------------------------------------------------
+void *panicStack;
+
+
+
 //------------------------------
 //! Output which stacks are used
 //------------------------------
@@ -103,6 +110,8 @@ void *AllocateKernelStack(void)
 
                 MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
+
+                kprintf("Allocated a stack at TOS %p, base %p\n", stack, stack - 4096 * 4);
 
                 return (void *)stack;
             }

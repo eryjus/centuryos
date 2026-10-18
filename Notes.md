@@ -92,3 +92,154 @@ Cleanup all critical bugs.
 ##### #813
 
 Starting with the fact that `Panic()` stopped working, this is likely due to something with the stack.
+
+Cleaning up the output, I am stepping on the guard page.
+
+```
+Allocated a stack at TOS 0xffffff9000020000, base 0xffffff900001c000
+Allocated a stack at TOS 0xffffff9000024000, base 0xffffff9000020000
+Allocated a stack at TOS 0xffffff9000028000, base 0xffffff9000024000
+Allocated a stack at TOS 0xffffff900002c000, base 0xffffff9000028000
+Allocated a stack at TOS 0xffffff9000030000, base 0xffffff900002c000
+Allocated a stack at TOS 0xffffff9000034000, base 0xffffff9000030000
+Allocated a stack at TOS 0xffffff9000038000, base 0xffffff9000034000
+Allocated a stack at TOS 0xffffff900003c000, base 0xffffff9000038000
+Allocated a stack at TOS 0xffffff9000040000, base 0xffffff900003c000
+Allocated a stack at TOS 0xffffff9000044000, base 0xffffff9000040000
+
+Kernel Page Table Translation for Address: 0xffffff9000040fe0
+
+ Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags
+--------+--------------------+-------------+------+--------------------+--------------------------
+ Table1 | 0xfffffffffffff000 |      64     |      | 0x00000000000ba000 |
+ Table2 | 0xffffffffffe40000 |      0      |      | 0x00000000000bb000 |
+   3    | unmapped!
+
+Allocated a stack at TOS 0xffffff9000048000, base 0xffffff9000044000
+Allocated a stack at TOS 0xffffff900004c000, base 0xffffff9000048000
+```
+
+The guard page is at the bottom of the 16K block.  This looks like a stack oberflow.  Which is confirmed as the stack is slowly whittled down:
+
+```
+X29=ffffff9000043e30 X30=ffffff800008cbfc  SP=ffffff9000043e30
+X29=ffffff9000043e30 X30=ffffff800008cc24  SP=ffffff9000043e30
+X29=ffffff9000043e30 X30=ffffff800008cc24  SP=ffffff9000043e30
+X29=ffffff9000043ef0 X30=ffffff8000085bd4  SP=ffffff9000043ef0
+X29=ffffff9000043ef0 X30=ffffff8000085bd4  SP=ffffff9000043ec0
+X29=ffffff9000043ef0 X30=ffffff8000085c08  SP=ffffff9000043ec0
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+X29=ffffff9000043e00 X30=ffffff800008cbfc  SP=ffffff9000043e00
+```
+
+It also looks like the stack is overwritten:
+
+```
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000044000      3   ffffff8000083280 - vectorIrqEL1h
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000044000      3   ffffff8000083284 - vectorIrqEL1h
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000043fe0      ?   ffffff8000083898 - HandlerMoreIrq (inferred)
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000043fe0      3   ffffff8000083898 - HandlerMoreIrq
+Taking exception 5 [IRQ] on CPU 2
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000044000      3   ffffff8000085020 - AllocateKernelStack!!!
+X29=bcbcbcbcbcbcbcbc X30=dededededededede  SP=ffffff9000044000      3   ffffff8000085020 - AllocateKernelStack!!!
+X29=ffffff9000043ff0 X30=ffffff8000085048  SP=ffffff9000043ff0      3   ffffff800008b940 - Reschedule
+X29=ffffff9000043fb0 X30=ffffff800008b974  SP=ffffff9000043fb0      3   ffffff8000084a20 - HeapAlloc?
+X29=ffffff9000043f70 X30=ffffff8000084a4c  SP=ffffff9000043f70      3   ffffff8000085fd0 - SpinlockTry
+X29=ffffff9000043f20 X30=ffffff8000085fe8  SP=ffffff9000043f20
+X29=ffffff9000043f20 X30=ffffff8000085fe8  SP=ffffff9000043f20
+X29=ffffff9000043f20 X30=ffffff8000085e58  SP=ffffff9000043f20
+X29=ffffff9000043f20 X30=ffffff8000085e58  SP=ffffff9000043f20
+X29=ffffff9000043f50 X30=ffffff8000085fe8  SP=ffffff9000043f50
+X29=ffffff9000043f70 X30=ffffff8000084a4c  SP=ffffff9000043f70
+X29=ffffff9000043f70 X30=ffffff8000084a7c  SP=ffffff9000043f70
+X29=ffffff9000043f70 X30=ffffff8000084a7c  SP=ffffff9000043f70
+X29=ffffff9000043f30 X30=ffffff8000084954  SP=ffffff9000043f30
+```
+
+So, there is more than 1 stack problem.
+
+---
+
+Aree there 2 stacks steppinfg on each other?  There does not appear to be but it does look like the kernel stack is pulling double duty when it should not.
+
+Maybe `Panic()` needs its own stack?  It would be best for debugging.
+
+---
+
+So, I have a spinlock problem which is voluntarily panicking.
+
+```
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008e06c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cf48  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cc5c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cc5c  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008ccb0  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008ccb0  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cc84  SP=ffffff9000047b50
+X29=ffffff9000047b50 X30=ffffff800008cc84  SP=ffffff9000047b50
+X29=ffffff9000047c40 X30=ffffff8000085c68  SP=ffffff9000047c10      0   kprintf
+X29=ffffff9000047c40 X30=ffffff8000085c84  SP=ffffff9000047c10      0   Uart0Write
+X29=ffffff9000047be0 X30=ffffff800008c6e8  SP=ffffff9000047be0      0   SpinlockTry
+X29=ffffff9000047bc0 X30=ffffff8000086048  SP=ffffff9000047bc0      0   SpinlockTry
+X29=ffffff9000047b90 X30=ffffff8000086048  SP=ffffff9000047b90      0   SpinlockTry
+X29=ffffff9000047b90 X30=ffffff8000086048  SP=ffffff9000047b90      0   SpinlockTry
+X29=ffffff9000047b90 X30=ffffff8000085fdc  SP=ffffff9000047b90      0   SavePanicEl1
+X29=ffffff9000047b90 X30=ffffff8000085fdc  SP=ffffff9000047b70      0   DoPanic
+X29=ffffff9000047b60 X30=ffffff8000082d00  SP=ffffff9000047b60      0   Panic
+X29=ffffff90000479e0 X30=ffffff80000878ac  SP=ffffff90000479e0      0   SpinlockLock
+X29=ffffff90000479c0 X30=ffffff8000086048  SP=ffffff90000479c0      0   SpinlockTry
+```
+
+Panic is calling kprintf whick is obtaining the UART lock, a lower lock rank!
+
+---
+
+##### #814
+
+Now I have a new behavior with `Panic()`.  I am getting panic within panic within panic.  So, something is `Panic()` is causing panic.  I think I am going to work my way backwards.
+
+The fault within `Panic()` has been resolved I think.  Now to go after the original fault.
+
+---
+
+
+```
+Core 2 Log:
+Attempting to acquire lock (null) with rank 100.  Held locks are:
+  lock Heap is held with rank 150
+```
+
+Looks like I am calling `SpinlockLock()` out of sequence.  I changed Heap and PMM ranks.
+
+I also need to clean up all errors in this same manner so I can find the details.
+
+---
+
+This is done.
+
+
+#### #812 (Reprise)
+
+This is working properly now.  Committing.

@@ -51,6 +51,28 @@ Spinlock_t *spinlockUart0 = &spinLocks[SPIN_UART0];
 
 
 
+//-------------------------------------------------------------------------------------------
+//! Panic the kernel due to a spinlock issue
+//! This function will properly panic the kernel because of a spinlock issue.  It will output
+//! a list of the locks already held with a description of the reason for the panic.
+//! @param      msg         The reason for the spinlock fault
+//! @param      lock        The lock to acquire which causes the fault
+//-------------------------------------------------------------------------------------------
+static void SpinlockPanic(const char *msg, Spinlock_t *lock)
+{
+    SpinlockStack_t *stack = &CurrentProcess()->lockStack;
+
+    logprintf(GetCpuCore(), msg);
+    logprintf(GetCpuCore(), "Attempting to acquire lock %s with rank %d.  Held locks are:\n", lock->name, lock->rank);
+
+    for (int i = stack->locksHeld - 1; i >= 0;i --) {
+        logprintf(GetCpuCore(), "  lock %s is held with rank %d\n", stack->stack[i]->name, stack->stack[i]->rank);
+    }
+    SavePanicEl1(msg);
+}
+
+
+
 //------------------------------------------------------------------------
 //! Perform the locking checks for obtaining a lock.
 //! This function wlil perform all the checks related to acwuiring a lock.
@@ -64,19 +86,19 @@ static void CheckLocks(Spinlock_t *lock)
         SpinlockStack_t *stack = &CurrentProcess()->lockStack;
         for (int i = 0; i < stack->locksHeld; i ++) {
             if (stack->stack[i] == lock) {
-                SavePanicEl1("Lock is already held by this process");
+                SpinlockPanic("Lock is already held by this process", lock);
             }
         }
 
         // Check if too many locks are held
         if (stack->locksHeld >= MAX_LOCK) {
-            SavePanicEl1("Too many locks are held for the current MAX_LOCK number");
+            SpinlockPanic("Too many locks are held for the current MAX_LOCK number", lock);
         }
 
 
         // Check if the new lock is ranked > prior lock
         if (stack->locksHeld > 0 && stack->stack[stack->locksHeld - 1]->rank > lock->rank) {
-            SavePanicEl1("The rank of the new lock is less than that on the stack, acquiring out of sequence");
+            SpinlockPanic("The rank of the new lock is less than that on the stack, acquiring out of sequence", lock);
         }
     }
 }
@@ -160,11 +182,11 @@ uint64_t SpinlockUnlockNoRestore(Spinlock_t *lock)
                 kprintf("%2d: %s (%d)\n", i, stack->stack[i]->name, stack->stack[i]->rank);
             }
 
-            SavePanicEl1("Popping locks off the stack out of sequence");
+            SpinlockPanic("Popping locks off the stack out of sequence", lock);
         }
 
         if (stack->locksHeld <= 0) {
-            SavePanicEl1("Unlocking when no locks are on the lock stack");
+            SpinlockPanic("Unlocking when no locks are on the lock stack", lock);
         }
     }
 

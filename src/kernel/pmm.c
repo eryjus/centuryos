@@ -334,7 +334,7 @@ void PmmInit(void)
         pmm.dirties[i] = NULL_PFN;
     }
     pmm.lock.lock = 0;
-    pmm.lock.rank = 100;
+    pmm.lock.rank = 150;
     pmm.pageFrames = (PageFrame_t *)PMM_BUDDY_TABLE;
 
 
