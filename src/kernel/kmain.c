@@ -225,7 +225,7 @@ void Init(void)
 
     // Be rude and get the UART lock before we end
 
-    SpinlockLock(spinlockUart0);
+//    SpinlockLock(spinlockUart0);
     EndProcess();
     while (true) {}
 }

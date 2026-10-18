@@ -18,6 +18,21 @@
 
 
 
+//-------------------------------------------------------------------------------------------------------------
+//! Retrieve the pointer to the current processes @ref ProcessControlBlock_t struture.
+//! While controlling race conditions, retrieve the pointer to the current @ref ProcessControlBlock_t struture.
+//! @return     pointer to the current @ref ProcessControlBlock_t
+//-------------------------------------------------------------------------------------------------------------
+ProcessControlBlock_t *CurrentProcess(void) {
+    // disable interrupts to eliminate the race condition
+    uint64_t daif = DisableIRQ();
+    ProcessControlBlock_t *rv = cpu[GetCpuCore()].curThread;
+    RestoreIRQ(daif);
+    return rv;
+}
+
+
+
 //------------------------------------------------------------------------------------------------
 //! Compare the priorities of 2 PCBs
 //! Compares the priorities of 2 Process Control Blocks (PCBs) and returns if the priority of the

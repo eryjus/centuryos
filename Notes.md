@@ -214,3 +214,29 @@ X29=ffffff90000479c0 X30=ffffff8000086048  SP=ffffff90000479c0      0   Spinlock
 
 Panic is calling kprintf whick is obtaining the UART lock, a lower lock rank!
 
+---
+
+##### #814
+
+Now I have a new behavior with `Panic()`.  I am getting panic within panic within panic.  So, something is `Panic()` is causing panic.  I think I am going to work my way backwards.
+
+The fault within `Panic()` has been resolved I think.  Now to go after the original fault.
+
+---
+
+
+```
+Core 2 Log:
+Attempting to acquire lock (null) with rank 100.  Held locks are:
+  lock Heap is held with rank 150
+```
+
+Looks like I am calling `SpinlockLock()` out of sequence.  I changed Heap and PMM ranks.
+
+I also need to clean up all errors in this same manner so I can find the details.
+
+---
+
+This is done.
+
+

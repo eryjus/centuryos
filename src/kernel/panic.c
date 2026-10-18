@@ -967,7 +967,7 @@ void Panic(void)
 
     uint64_t *sp = (uint64_t *)ReadSP();
     int cnt = 0;
-    kprintf("Currnet stack dump at: %p\n", sp);
+    kprintf("Current stack dump at: %p\n", sp);
 
     for (int i = 0; i < 20; i ++) {
         kprintf(" [%3d] (%p): %p\n", i, &(sp[i]), sp[i]);
@@ -992,6 +992,7 @@ void Panic(void)
     int count = 0;
     kprintf("Stack Traceback for %p\n", fp);
     while (fp && ++count < 50) {
+        if (fp == 0xbcbcbcbcbcbcbcbc) break;
         uint64_t lr = *(uint64_t *)(fp + 8); // Return address
         kprintf("  %p\n", lr);
         fp = *(uint64_t *)fp; // Next frame
