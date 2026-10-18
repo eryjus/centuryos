@@ -692,7 +692,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 exit:
     SpinlockUnlock(&processTable.lock);
-    DumpProcTable();
+//    DumpProcTable();
 
     return rv;
 }

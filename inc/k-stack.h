@@ -23,6 +23,11 @@
 #define STACK_SIZE (16 * 1024)
 
 
+
+extern void *panicStack;
+
+
+
 //
 // -- Kernel stack management functions
 //    ---------------------------------

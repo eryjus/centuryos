@@ -83,6 +83,9 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     // code 0 does not call LatePerCoreInit()
     cpu[0].online = true;
 
+    panicStack = AllocateKernelStack();
+
+
     //---------------------------------------------------------------------------------------------------------------
     // Complete the 1-time initialization for the system.
     //---------------------------------------------------------------------------------------------------------------
@@ -200,6 +203,8 @@ void Core3Main(void)
 //    -----------------------------------------------
 void Init(void)
 {
+    MmuPrintKernelMapping(0xffffff9000040fe0);
+
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("PrintL", PrintL, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));

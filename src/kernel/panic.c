@@ -15,15 +15,6 @@
 
 
 
-//--------------------------------------------------------------------------------------
-//! Spinlock used to prevent race conditions in Panic().
-//! The @ref panicLock spinlock is used to mitigate a race condition when multiple cores
-//! fault at exactly the same moment.
-//--------------------------------------------------------------------------------------
-static Spinlock_t panicLock = { 0, -1, 0, 9999, "panic" };
-
-
-
 //---------------------------------------------------------------
 //! This is a common array of strings.
 //! This array of strings are used in several internal functions.
@@ -871,7 +862,7 @@ void Panic(void)
     // -- is is technically possible that more than 1 core fault
     //    out at the exact same time.  Mitigate a race.
     DisableInterrupts();
-    SpinlockLock(&panicLock);
+
 
     scheduleEnable = false;
     MemoryVisibilityBarrier();          // make sure the write is visible before proceeding
