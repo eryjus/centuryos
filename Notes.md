@@ -240,3 +240,6 @@ I also need to clean up all errors in this same manner so I can find the details
 This is done.
 
 
+#### #812 (Reprise)
+
+This is working properly now.  Committing.
