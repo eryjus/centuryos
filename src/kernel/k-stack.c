@@ -61,24 +61,22 @@ void *panicStack;
 //------------------------------
 void DumpKernelStacks(void)
 {
-//    int used = 0;
+    int used = 0;
 
-//    kprintf("Dumping kernel stack usage:\n\n");
-//    kprintf("  Kernel Stack Base\n");
-//    kprintf("  ------------------\n");
+    kprintf("Dumping kernel stack usage:\n\n");
+    kprintf("  Kernel Stack Base\n");
+    kprintf("  -----------------\n");
 
-//    for (int i = 0; i < STACK_ARRAY_SIZE; i ++) {
-//        if (kStackMgr.map[i] == (~((uint64_t)0))) continue;
-//
-//        for (int j = 0; j < 64; j ++) {
-//            if ((kStackMgr.map[i] & (1 << j))) {
-//                kprintf("  %p\n", (((i * 64) + j) * STACK_SIZE) + STACK_START);
-//                used ++;
-//            }
-//        }
-//    }
+    for (int i = 0; i < STACK_ARRAY_SIZE; i ++) {
+        for (int j = 0; j < 64; j ++) {
+            if ((kStackMgr.map[i] & (1 << j))) {
+                kprintf("  %p\n", (((i * 64) + j) * STACK_SIZE) + STACK_START);
+                used ++;
+            }
+        }
+    }
 
-//    kprintf("\n%d stacks used\n", used);
+    kprintf("\n%d stacks used\n", used);
 }
 
 

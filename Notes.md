@@ -243,3 +243,12 @@ This is done.
 #### #812 (Reprise)
 
 This is working properly now.  Committing.
+
+
+### #811
+
+This is not working.  It is reporting only 2 stacks used.  There should be at least 16 used.
+
+A quick fix sorted this out.
+
+
