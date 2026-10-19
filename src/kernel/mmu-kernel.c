@@ -395,6 +395,7 @@ pfn_t MmuUnmapKernelPage(addr64_t addr)
 
     // the L1 kernel table will never be removed
 
+    rv.frameBlock &= 0xfffff000;
     return rv;
 }
 

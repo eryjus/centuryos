@@ -23,16 +23,15 @@
 #define STACK_SIZE (16 * 1024)
 
 
+
+extern void *panicStack;
+
+
+
 //
-// -- Returns virtual address of the *top* of the usable stack (mapped and ready for SP)
-//    ----------------------------------------------------------------------------------
+// -- Kernel stack management functions
+//    ---------------------------------
 void *AllocateKernelStack(void);
-
-
-
-//
-// -- Frees a previously allocated stack (frees frames)
-//    -------------------------------------------------
 void FreeKernelStack(void* stackTop);
-
+void DumpKernelStacks(void);
 

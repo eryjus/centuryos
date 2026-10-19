@@ -299,18 +299,7 @@ extern ProcQueue_t delayedQueue;
 
 
 
-//-------------------------------------------------------------------------------------------------------------
-//! Retrieve the pointer to the current processes @ref ProcessControlBlock_t struture.
-//! While controlling race conditions, retrieve the pointer to the current @ref ProcessControlBlock_t struture.
-//! @return     pointer to the current @ref ProcessControlBlock_t
-//-------------------------------------------------------------------------------------------------------------
-inline ProcessControlBlock_t *CurrentProcess(void) {
-    // disable interrupts to eliminate the race condition
-    uint64_t daif = DisableIRQ();
-    ProcessControlBlock_t *rv = cpu[GetCpuCore()].curThread;
-    RestoreIRQ(daif);
-    return rv;
-}
+ProcessControlBlock_t *CurrentProcess(void);
 
 
 
