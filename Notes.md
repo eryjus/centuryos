@@ -1,4 +1,4 @@
-# Notes
+# Notes - #792
 
 This note is going to be used while I am traveling.  It will be used to keep track of things so that I can update Redmine properly when I get back.
 
@@ -6,7 +6,7 @@ This note is going to be used while I am traveling.  It will be used to keep tra
 
 This change as caused instability.  A global lock count should be used to check the proper time to enable the lock stack.
 
-I believe the solution here will be to add a "turn on lock tracking" into the Late CPU Init function.
+I believe the solution here will be to add a "turn on lock tracking into the Late CPU Init function.
 
 ---
 
@@ -250,5 +250,14 @@ This is working properly now.  Committing.
 This is not working.  It is reporting only 2 stacks used.  There should be at least 16 used.
 
 A quick fix sorted this out.
+
+---
+
+
+## #809
+
+Back to this.  I need to build a dedicated test to confirm this is working properly.  However, that is really #810.
+
+
 
 
