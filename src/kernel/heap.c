@@ -484,7 +484,7 @@ size_t HeapExpand(void)
 
     while (kHeap->endAddr < newEnd) {
         pfn_t pfn = PmmAlloc(ORD_4K);
-        MmuMapPage((addr64_t)kHeap->endAddr, pfn.frameBlock, PTE_KERNEL_DATA);
+        MmuMapPage((addr64_t)kHeap->endAddr, pfn.physAddr, PTE_KERNEL_DATA);
         kHeap->endAddr += PAGE_SIZE;
         rv += PAGE_SIZE;
     }
@@ -647,7 +647,7 @@ void HeapInit(void)
 
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
         kprintf("Mapping Heap page %p\n",vAddr);
-        MmuMapPage(vAddr, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+        MmuMapPage(vAddr, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
         MmuPrintKernelMapping(vAddr);
     }
 

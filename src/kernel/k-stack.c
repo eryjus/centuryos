@@ -100,13 +100,13 @@ void *AllocateKernelStack(void)
                 // -- now we have the base of the stack, skip the guard page and then map the other pages
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
                 kprintf("Allocated a stack at TOS %p, base %p\n", stack, stack - 4096 * 4);

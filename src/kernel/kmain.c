@@ -68,10 +68,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     MmuMapPageBlock2M(0xffffffe000c00000, 0x3fc00000, PTE_KERNEL_DEVICE_2M);
     MmuMapPageBlock2M(0xffffffe000e00000, 0x3fe00000, PTE_KERNEL_DEVICE_2M);
 
-    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
-    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
-    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
-    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_0, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_1, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_2, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
+    MmuMapPage((addr64_t)IPI_MEM_TO_3, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
 
 	// -- initialize UART for Raspi3
     uart0Driver.Init(&uart0Driver, NULL);
@@ -104,10 +104,10 @@ void kMain(uint64_t /* dtb_ptr32 */, uint64_t /* x1 */, uint64_t /* x2 */, uint6
     //-----------------------------------------------------------------------------------------------
     //  These allocations can only be done after PMM Init, because we need properly aligned 2M blocks
     //-----------------------------------------------------------------------------------------------
-    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
-    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
-    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
-    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).frameBlock, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_0, PmmAlloc(ORD_2M).physAddr, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_1, PmmAlloc(ORD_2M).physAddr, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_2, PmmAlloc(ORD_2M).physAddr, PTE_KERNEL_DATA_2M);
+    MmuMapPageBlock2M(LOG_CORE_3, PmmAlloc(ORD_2M).physAddr, PTE_KERNEL_DATA_2M);
 
 
 

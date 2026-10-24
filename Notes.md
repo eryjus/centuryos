@@ -302,3 +302,21 @@ Kernel Page Table Translation for Address: 0xffffffc000000000
 So, yes, it appears that a frame is being used twice.  This will be rough to debug.
 
 
+### #815
+
+Now to figure out the mapping issue.  Whatever is going on is corrupting the kernel heap.
+
+---
+
+I need to spend some time making the `pfn_t` structure consistent across the board.  In some places I am shifting the contents; in some cases I am not.  I need to clean that up in this issue.
+
+This change should suffienently break everything:
+
+```c
+typedef struct pfn_t {
+    uint32_t physAddr;          //!< This is the physical address of the frame block, no shifting!
+    PmmOrder_t ord;             //!< The order of this frame block
+} pfn_t;
+```
+
+

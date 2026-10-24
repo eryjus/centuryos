@@ -1,18 +1,23 @@
 //===================================================================================================================
-//
-//  pmm.c -- This file implements the CPU Physical Memory Manager (PMM)
-//
-//        Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
-//
-// Define some of the internals needed for the PMM itslef, abtracting it here so that the implementation can
-// change as needed as long as the interface remains the same.
-//
-// -----------------------------------------------------------------------------------------------------------------
-//
-//     Date      Tracker  Version  Pgmr  Description
-//  -----------  -------  -------  ----  ---------------------------------------------------------------------------
-//  2025-Sep-08   #615     0.0.0   ADCL  Initial version
-//
+//!
+//! @file      pmm.c This file implements the CPU Physical Memory Manager (PMM)
+//!
+//! @copyright      Copyright (c)  2025-2026 -- Adam Clark; See LICENSE.md
+//!
+//! Define some of the internals needed for the PMM itslef, abtracting it here so that the implementation can
+//! change as needed as long as the interface remains the same.
+//!
+//! This implementation is a buddy implementation.  The max frame block size is set to 2M.  This is set as it
+//! is also the largest size of page block that can be mapped without mapping all of address space.
+//!
+//! With 1GB physical RAM and the minimum allocation being 4K, there are a possible 256K total frames which
+//! need to be tracked.  This will be done in a mapped array since this must also be done without using the
+//! Heap or PMM to keep track of itself.
+//!
+//! |    Date     | Tracker | Version | Pgmr | Description                                                      |
+//! | ----------- | ------- | ------- | ---- | ---------------------------------------------------------------- |
+//! | 2025-Sep-08 |  #615   |  0.0.0  | ADCL | Initial version                                                  |
+//!
 //===================================================================================================================
 
 
@@ -21,107 +26,124 @@
 
 
 
-//
-// -- Define some of the internals needed for the PMM itslef, abtracting it here so that the implementation can
-//    change as needed as long as the interface remains the same.
-//    ---------------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------
+// Define some of the internals needed for the PMM itslef, abtracting it here so that the implementation can
+// change as needed as long as the interface remains the same.
+//-----------------------------------------------------------------------------------------------------------
+
+
+//--------------------------------------------------------------------------------
+//! The max order of PMM frame blocks which can be allocated.
+//! This max value results in a frame block size of `4096 << PMM_MAX_ORDER`, or 2M
+//--------------------------------------------------------------------------------
 #define PMM_MAX_ORDER   9                           // 2M
-#define PMM_MAX_FRAMES  ((1 << 30) / 0x1000)     // 1 GiB / 4 KiB
 
 
 
-//
-// -- These flags will be used to manage the PMM Page Frame status
-//    ------------------------------------------------------------
+//-----------------------------------------------
+//! The max frame address is 1GB, or `(1 << 30)`.
+//! The RPi3b has max physical memory of 1GB.
+//-----------------------------------------------
+#define PMM_MAX_FRAMES  (1 << 30)                   // 1 GiB / 4 KiB
+
+
+
+
+//---------------------------------------------------------------
+//! These flags will be used to manage the PMM Page Frame status.
+//! @todo       Are these even used??
+//---------------------------------------------------------------
 enum {
-    PMM_FLAG_UNUSED         = (0),          // this structure is not used to represent anything meaningful
-    PMM_FLAG_FREE_CLEAN     = (1 << 1),     // this page frame is free and the contents cleared
-    PMM_FLAG_ALLOCATED      = (1 << 2),     // this page frame is allocated
-    PMM_FLAG_FREE_DIRTY     = (1 << 3),     // this page frame is free, but needs to be cleaned
-    PMM_FLAG_CORE_PREALLOC  = (1 << 4),     // this page frame is free, but pre-alloc to a core for lock-less ops
+    PMM_FLAG_UNUSED         = (0),          //!< this structure is not used to represent anything meaningful
+    PMM_FLAG_FREE_CLEAN     = (1 << 1),     //!< this page frame is free and the contents cleared
+    PMM_FLAG_ALLOCATED      = (1 << 2),     //!< this page frame is allocated
+    PMM_FLAG_FREE_DIRTY     = (1 << 3),     //!< this page frame is free, but needs to be cleaned
+    PMM_FLAG_CORE_PREALLOC  = (1 << 4),     //!< this page frame is free, but pre-alloc to a core for lock-less ops
 };
 
 
 
-//
-// -- These flags will be used to manage the PMM Page Frame Zone (in case I need more than 1)
-//    ---------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
+//! These flags will be used to manage the PMM Page Frame Zone (in case I need more than 1).
+//! @todo       Are these even used??
+//------------------------------------------------------------------------------------------
 enum {
-    PMM_ZONE_NORMAL         = 0,            // this is considered normal memory
-    PMM_ZONE_DMA            = 1,            // this is considered memory for DMA operations
+    PMM_ZONE_NORMAL         = 0,            //!< this is considered normal memory
+    PMM_ZONE_DMA            = 1,            //!< this is considered memory for DMA operations
 };
 
 
 
-//
-// -- Create a NULL PFN for use in lists
-//    ----------------------------------
-const pfn_t NULL_PFN = { UINT32_MAX };
+//---------------------------------------------------------------------------------------
+//! Create a NULL PFN for use in lists.
+//! The `NULL_PFN` is used to determine that a PFN does not contain a proper frame block.
+//---------------------------------------------------------------------------------------
+const pfn_t NULL_PFN = { UINT32_MAX, ORD_UNK };
 
 
 
-//
-// -- This structure will keep track of each frame on the system
-//    ----------------------------------------------------------
+//-------------------------------------------------------------
+//! This structure will keep track of each frame on the system.
+//-------------------------------------------------------------
 typedef struct PageFrame_t {
-    uint32_t flags;                         // -- 4 bytes
-    uint8_t order;                          // -- 1 byte
-    uint8_t zone;                           // -- 1 byte; reserved for future use
-    pfn_t prev;                             // -- 4 bytes; index of the prev node (~0 == none)
-    pfn_t next;                             // -- 4 bytes; index of the next node (~0 == none)
-} PageFrame_t;                              // -- 14 bytes, aligned to 16 bytes by compiler
+    uint32_t flags;                         //!< The flags for the Page Frame
+    uint8_t order;                          //!< The order of the page frame
+    uint8_t zone;                           //!< The zone of the page frame
+    pfn_t prev;                             //!< The previous page frame in the list
+    pfn_t next;                             //!< The next page frame in the list
+} PageFrame_t;
 
 
 
-//
-// -- This is the structure to manage the PMM
-//    ---------------------------------------
+//------------------------------------------
+//! This is the structure to manage the PMM.
+//------------------------------------------
 typedef struct PMM_t {
-    Spinlock_t lock;                        // -- lock to protect this structure
-    bool initialized;                       // -- is the pmm initialized?
-    PageFrame_t *pageFrames;                // -- This is the array of PageFrame buddies
-    pfn_t buddies[PMM_MAX_ORDER + 1];       // -- cleared buddies which are ready to allocate as-is
-    pfn_t dirties[PMM_MAX_ORDER + 1];       // -- everything will start here; future task will clear these
+    Spinlock_t lock;                        //!< lock to protect this structure
+    bool initialized;                       //!< is the pmm initialized?
+    PageFrame_t *pageFrames;                //!< This is the array of PageFrame buddies
+    pfn_t buddies[PMM_MAX_ORDER + 1];       //!< cleared buddies which are ready to allocate as-is
+    pfn_t dirties[PMM_MAX_ORDER + 1];       //!< everything will start here; future task will clear these
 } PMM_t;
 
 
 
-//
-// -- this is the sturcture for the actual PMM
-//    ----------------------------------------
+//-------------------------------------------
+//! this is the sturcture for the actual PMM.
+//-------------------------------------------
 PMM_t pmm = {0};
 
 
 
-//
-// -- Some helper functions for Page Frame Numbers
-//    --------------------------------------------
-inline bool IsNullPfn(pfn_t pfn) { return pfn.frameBlock == UINT32_MAX; }
-inline pfn_t PhysicalToPfn(addr64_t pa) { pfn_t rv; rv.frameBlock = pa >> 12; return rv; }
-inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.frameBlock) << 12; }
+//----------------------------------------------
+// Some helper functions for Page Frame Numbers.
+//----------------------------------------------
+inline bool IsNullPfn(pfn_t pfn) { return (pfn.physAddr == UINT32_MAX); }
+inline pfn_t PhysicalToPfn(addr64_t pa, PmmOrder_t o) { pfn_t rv; rv.physAddr = pa; rv.ord = o; return rv; }
+inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.physAddr); }
 inline PageFrame_t *PfnToPageFrame(pfn_t pfn) {
-    if (pfn.frameBlock >= PMM_MAX_FRAMES && pfn.frameBlock != UINT32_MAX) {
-        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.frameBlock, PMM_MAX_FRAMES);
+    if (pfn.physAddr >= PMM_MAX_FRAMES && pfn.physAddr != UINT32_MAX) {
+        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.physAddr, PMM_MAX_FRAMES);
         Halt();
     }
-    return &pmm.pageFrames[pfn.frameBlock];
+    return &pmm.pageFrames[pfn.physAddr];
 }
-inline pfn_t PageFrameToPfn(PageFrame_t *pf) { pfn_t rv; rv.frameBlock = (pf - pmm.pageFrames); return rv; }
-inline pfn_t BuddyOf(pfn_t pfn, int order) { pfn_t rv; rv.frameBlock = pfn.frameBlock ^ (1u << order); return rv; }
+inline pfn_t PageFrameToPfn(PageFrame_t *pf, PmmOrder_t o) { pfn_t rv; rv.physAddr = (pf - pmm.pageFrames); rv.ord = o; return rv; }
+inline pfn_t BuddyOf(pfn_t pfn) { pfn_t rv; rv.physAddr = pfn.physAddr ^ (1u << pfn.ord); return rv; }
 
 
 
 //
 // -- Insert a list into the dirty list (even if it is partially clean)
 //    -----------------------------------------------------------------
-static void PmmFreeListInsert(int order, pfn_t pfn)
+static void PmmFreeListInsert(pfn_t pfn)
 {
     PageFrame_t *pf = PfnToPageFrame(pfn);
 
-    pf->order = order;
+    pf->order = pfn.ord;
     pf->flags |= PMM_FLAG_FREE_DIRTY;
 
-    pfn_t head = pmm.dirties[order];
+    pfn_t head = pmm.dirties[pfn.ord];
     pf->next = head;
     pf->prev = NULL_PFN;
 
@@ -129,7 +151,7 @@ static void PmmFreeListInsert(int order, pfn_t pfn)
         PfnToPageFrame(head)->prev = pfn;
     }
 
-    pmm.dirties[order] = pfn;
+    pmm.dirties[pfn.ord] = pfn;
 }
 
 
@@ -137,7 +159,7 @@ static void PmmFreeListInsert(int order, pfn_t pfn)
 //
 // -- Remove a block from a List
 //    --------------------------
-static void PmmFreeListRemove(int order, pfn_t pfn)
+static void PmmFreeListRemove(pfn_t pfn)
 {
     PageFrame_t *pf = PfnToPageFrame(pfn);
 
@@ -146,8 +168,8 @@ static void PmmFreeListRemove(int order, pfn_t pfn)
 
     if (!IsNullPfn(prev)) PfnToPageFrame(prev)->next = next;
     if (!IsNullPfn(next)) PfnToPageFrame(next)->prev = prev;
-    if (pmm.buddies[order].frameBlock == pfn.frameBlock) pmm.buddies[order] = next;
-    if (pmm.dirties[order].frameBlock == pfn.frameBlock) pmm.dirties[order] = next;
+    if (pmm.buddies[pfn.ord].physAddr == pfn.physAddr) pmm.buddies[pfn.ord] = next;
+    if (pmm.dirties[pfn.ord].physAddr == pfn.physAddr) pmm.dirties[pfn.ord] = next;
 
     pf->prev = pf->next = NULL_PFN;
 
@@ -178,17 +200,18 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
     // remove head from from_order
     pfn_t pfn = array[from_order];
 
-    PmmFreeListRemove(from_order, pfn);
+    PmmFreeListRemove(pfn);
 
     for (int o = from_order - 1; o >= to_order; --o) {
         pfn_t buddy;
-        buddy.frameBlock = pfn.frameBlock ^ (1U << o);
+        buddy.physAddr = pfn.physAddr ^ (1u << o);
+        buddy.ord = o;
 
         // -- the two halves: keep lower pfn as the candidate, insert the buddy into free list o
-        PmmFreeListInsert(o, buddy);
+        PmmFreeListInsert(buddy);
 
         // -- pfn remains the lower-aligned block (if buddy < pfn swap; but XOR ensures lower/upper)
-        pfn.frameBlock = (pfn.frameBlock & ~((1U << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
+        pfn.physAddr = (pfn.physAddr & ~((1u << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
     }
 
     // -- pfn is now the block of to_order available for allocation (but not inserted)
@@ -218,12 +241,14 @@ static pfn_t PmmAllocFrom(pfn_t *array, int order)
     } else {
         pfn = array[order];
 
-        PmmFreeListRemove(order, pfn);
+        PmmFreeListRemove(pfn);
     }
 
     // mark allocated
     PfnToPageFrame(pfn)->flags = PMM_FLAG_ALLOCATED;
     PfnToPageFrame(pfn)->order = order;
+
+    pfn.ord = order;
 
     return pfn;
 }
@@ -251,7 +276,8 @@ pfn_t PmmAlloc(PmmOrder_t order)
     if (unlikely(!pmm.initialized)) {
         // -- if we get to this point, only core0 is running; no lock required
         pfn_t rv;
-        rv.frameBlock = (uint32_t)(earlyPmmLoc & 0xffffffff);
+        rv.physAddr = (uint32_t)(earlyPmmLoc & 0xffffffff);
+        rv.ord = order;
         earlyPmmLoc += (4096 << order);
         return rv;
     }
@@ -269,15 +295,13 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
         if (!IsNullPfn(rv)) {
             // -- clear the frame(s) since it is dirty
-            uint64_t *ptr = (uint64_t *)PhysicalToVirtual(rv.frameBlock << 12);
+            uint64_t *ptr = (uint64_t *)PhysicalToVirtual(rv.physAddr << 12);
 
             for (uint64_t i = 0; i < ((4096u << order) / 8); i ++) ptr[i] = 0;
         }
     }
 
     SpinlockUnlock(&pmm.lock);
-
-    rv.frameBlock <<= 12;
 
     return rv;
 }
@@ -287,34 +311,34 @@ pfn_t PmmAlloc(PmmOrder_t order)
 //
 // -- API Function to free a contiguous block of physical memory
 //    ----------------------------------------------------------------------------
-void PmmFree(pfn_t pfn, PmmOrder_t order)
+void PmmFree(pfn_t pfn)
 {
-    if (pfn.frameBlock == 0) return;
-
-    pfn.frameBlock >>= 12;
+    if (pfn.physAddr == 0) return;
 
     SpinlockLock(&pmm.lock);
 
     pfn_t cur_pfn = pfn;
-    int cur_order = order;
+    cur_pfn.ord = pfn.ord;
+    int cur_order = pfn.ord;
 
     while (cur_order < (int)PMM_MAX_ORDER) {
-        pfn_t buddy = BuddyOf(cur_pfn, cur_order);
+        pfn_t buddy = BuddyOf(cur_pfn);
+        buddy.ord = cur_pfn.ord;
         PageFrame_t *bpf = PfnToPageFrame(buddy);
 
         if (!(bpf->flags & (PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY))) break;
         if (bpf->order != cur_order) break;
 
         // -- remove buddy from free list and merge
-        PmmFreeListRemove(cur_order, buddy);
+        PmmFreeListRemove(buddy);
 
-        if (buddy.frameBlock < cur_pfn.frameBlock) cur_pfn = buddy;
+        if (buddy.physAddr < cur_pfn.physAddr) cur_pfn = buddy;
 
         cur_order++;
     }
 
     // -- insert merged block
-    PmmFreeListInsert(cur_order, cur_pfn);
+    PmmFreeListInsert(cur_pfn);
 
     SpinlockUnlock(&pmm.lock);
 }
@@ -351,19 +375,23 @@ void PmmInit(void)
     framesEnd -= 0x400000;
 
 
+    kprintf("PMM Init: early init leaves off at %p\n", earlyPmmLoc);
+    kprintf("PMM End at %p\n", framesEnd);
+
+
     //-----------------------------------------------------------------------
     //  This section will free individual pages until we get to a 2M boundary
     //-----------------------------------------------------------------------
     addr64_t addr = firstBuddyAddr;
     while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr, ORD_4K));
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
         pf->order = ORD_4K;
         pf->zone = PMM_ZONE_NORMAL;
 
-        PmmFree(PhysicalToPfn(addr), ORD_4K);
+        PmmFree(PhysicalToPfn(addr, ORD_4K));
 
         addr += 4096;
     }
@@ -375,14 +403,16 @@ void PmmInit(void)
     while (addr < framesEnd) {
         if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
 
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr, ORD_2M));
+
+        kprintf("PMM Freeing 2M block at %p\n", pf);
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
         pf->order = ORD_2M;
         pf->zone = PMM_ZONE_NORMAL;
 
-        PmmFree(PhysicalToPfn(addr), PMM_MAX_ORDER);
+        PmmFree(PhysicalToPfn(addr, ORD_2M));
 
         addr += (4096 << PMM_MAX_ORDER);
     }
@@ -392,14 +422,14 @@ void PmmInit(void)
     //  now, scavange the rest of the memory until we get to the end of memory
     //------------------------------------------------------------------------
     while (addr < framesEnd) {
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr));
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(addr, ORD_4K));
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
         pf->order = ORD_4K;
         pf->zone = PMM_ZONE_NORMAL;
 
-        PmmFree(PhysicalToPfn(addr), ORD_4K);
+        PmmFree(PhysicalToPfn(addr, ORD_4K));
 
         addr += 4096;
     }
@@ -409,7 +439,7 @@ void PmmInit(void)
     //  finally for the lower memory, allocate all the used Page Frames and release anything left
     //-------------------------------------------------------------------------------------------
     for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
-        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a));
+        PageFrame_t *pf = PfnToPageFrame(PhysicalToPfn(a, ORD_4K));
 
         pf->flags = 0;
         pf->next = pf->prev = NULL_PFN;
@@ -417,11 +447,13 @@ void PmmInit(void)
         pf->zone = PMM_ZONE_NORMAL;
 
         if (a >= (earlyPmmLoc)) {
-            PmmFree(PhysicalToPfn(a), 0);
+            PmmFree(PhysicalToPfn(a, ORD_4K));
         }
     }
 
+    kprintf("PMM Init: final pmm early init location at %p\n", earlyPmmLoc);
     pmm.initialized = true;
+    PmmPrintStat();
 }
 
 
