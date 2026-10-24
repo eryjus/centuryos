@@ -669,7 +669,7 @@ EarlyKernelMmuInit:
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
 
-    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x0, x0, #FRAME              // move to the next page
     add     x1, x1, #FRAME              // move to the next frame
     b       .loop1                      // iterate
 
@@ -686,7 +686,7 @@ EarlyKernelMmuInit:
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
-    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x0, x0, #FRAME              // move to the next page
     add     x1, x1, #FRAME              // move to the next frame
     b       .loop2                      // iterate
 
@@ -704,7 +704,7 @@ EarlyKernelMmuInit:
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
-    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x0, x0, #FRAME              // move to the next page
     add     x1, x1, #FRAME              // move to the next frame
     b       .loop3                      // iterate
 
@@ -721,7 +721,7 @@ EarlyKernelMmuInit:
 
     bl      EarlyMapPage                // map the page, which preserves x0, x1, and x2
 
-    add     x0, x0, #FRAME              // move to the next page 0xffffffc000000000
+    add     x0, x0, #FRAME              // move to the next page
     add     x1, x1, #FRAME              // move to the next frame
     b       .loop4                      // iterate
 

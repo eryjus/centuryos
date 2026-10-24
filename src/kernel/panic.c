@@ -923,9 +923,15 @@ void Panic(void)
 
     DumpTcr_El1();
 
-    if (far <= 0xffffffff) {
+    kprintf("\n\n");
+    PmmPrintStat();
+    kprintf("\n\n");
+    DumpHeapInfo();
+    kprintf("\n\n");
+
+    if (far <= 0x00000000ffffffffull) {
         MmuPrintUserMapping(ReadTTBR0_EL1(), far);
-    } else if (far >= 0xffffff8000000000) {
+    } else if (far >= 0xffffff8000000000u) {
         MmuPrintKernelMapping(far);
     }
 

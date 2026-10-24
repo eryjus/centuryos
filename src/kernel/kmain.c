@@ -50,6 +50,7 @@ extern void PrintM(void);
 extern void PrintN(void);
 extern void TestProcessTable(void);
 extern void UserProcess(void);
+extern void TestMemory(void);
 
 
 
@@ -220,14 +221,30 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintB", PrintB, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("PrintA", PrintA, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("Debugger", Debugger, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
+    ReadyProcess(CreateProcess("TestMemory", TestMemory, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
 //    ReadyProcess(CreateProcess("DumpProcTable", TestProcessTable, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
-//    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
+    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
 
     // Be rude and get the UART lock before we end
 
 //    SpinlockLock(spinlockUart0);
     EndProcess();
     while (true) {}
+}
+
+
+
+void TestMemory(void)
+{
+    PmmPrintStat();
+
+    for (int i = 0; i < 100; i ++) {
+        ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
+    }
+
+    DelayMs(100000);
+    PmmPrintStat();
+    EndProcess();
 }
 
 

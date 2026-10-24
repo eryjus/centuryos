@@ -38,6 +38,7 @@ static inline uint64_t MmuKernelL3Offset(addr64_t addr) { return (addr >> (12)) 
 //-------------------------------------------------------------------------------------
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 {
+    if (cpu[0].online) kprintf("Mapping 4K address %p to frame at %p\n", addr, loc);
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
@@ -88,6 +89,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //-------------------------------------------------------------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
+    if (cpu[0].online) kprintf("Mapping 2M address %p to frame at %p\n", addr, loc);
     addr &= (~0xfffff);
     loc &= (~0xfffff);
     flags |= 0x03;
@@ -178,9 +180,9 @@ void MmuPrintKernelMapping(addr64_t addr)
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table1 | %p |      %d\t   |      | %p |\n", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Table1 | %p |     %3d     |      | %p |\n", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block1 | %p |      %d\t   |  1G  | %p | ", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Block1 | %p |     %3d     |  1G  | %p | ", MmuKernelL1Table(), MmuKernelL1Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
             kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
             kprintf("%s", entry & (1ul << 11) ? "" : "G ");
@@ -203,9 +205,9 @@ void MmuPrintKernelMapping(addr64_t addr)
 
     if (entry & 1) {
         if (entry & 2) {
-            kprintf(" Table2 | %p |      %d\t   |      | %p |\n", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Table2 | %p |     %3d     |      | %p |\n", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
         } else {
-            kprintf(" Block2 | %p |      %d\t   |  2M  | %p | ", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
+            kprintf(" Block2 | %p |     %3d     |  2M  | %p | ", MmuKernelL2Table(addr), MmuKernelL2Offset(addr), entry & 0x0000fffffffff000);
             kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
             kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
             kprintf("%s", entry & (1ul << 11) ? "" : "G ");
@@ -227,7 +229,7 @@ void MmuPrintKernelMapping(addr64_t addr)
     entry = ((uint64_t *)MmuKernelL3Table(addr))[MmuKernelL3Offset(addr)];
 
     if (entry & 1) {
-        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", MmuKernelL3Table(addr), MmuKernelL3Offset(addr), entry & 0x0000fffffffff000);
+        kprintf("  Page3 | %p |     %3d     |  4K  | %p | ", MmuKernelL3Table(addr), MmuKernelL3Offset(addr), entry & 0x0000fffffffff000);
         kprintf("%s", entry & (1ul << 54) ? "UXN " : "");
         kprintf("%s", entry & (1ul << 53) ? "PXN " : "");
         kprintf("%s", entry & (1ul << 11) ? "" : "G ");
@@ -259,6 +261,95 @@ void SetTcr_El1(void)
 
 
 
+//-------------------------------------------------------
+//! Clean up the mapping for the L3 table entry
+//! The L3 table might be:
+//! * no mapping
+//! * mapped to a page
+//! @param      addr        The virtual address to unmap
+//! @param      freeFrame   Whether to free the frame
+//-------------------------------------------------------
+static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
+{
+    // check that the mapping exists at L3
+    uint64_t *t3 = (uint64_t *)MmuKernelL3Table(addr);
+    uint64_t o3 = MmuKernelL3Offset(addr);
+    uint64_t e3 = t3[o3];
+
+
+    if (e3 & 3) {
+        if (freeFrame) {
+            pfn_t pfn = { e3 & 0xfffff000 };
+            kprintf("1. Freeing PFN %x\n", pfn.frameBlock);
+            PmmFree(pfn, ORD_4K);
+        }
+
+
+        t3[o3] = 0;
+
+
+        // Can the table be released?
+        for (int i = 0; i < 512; i ++) {
+            if (t3[i] & 1) return;
+        }
+
+        pfn_t pfn = { (uint64_t)t3 & 0xfffff000 };
+        kprintf("2. Freeing PFN %x\n", pfn.frameBlock);
+        PmmFree(pfn, ORD_4K);
+    }
+}
+
+
+
+//-------------------------------------------------------
+//! Clean up the mapping for the L2 table entry
+//! The L2 table might be:
+//! * no mapping
+//! * mapped to a L3 table
+//! * mapped to a 2MB page block
+//! @param      addr        The virtual address to unmap
+//! @param      freeFrame   Whether to free the frame
+//-------------------------------------------------------
+static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
+{
+    // check that the mapping exists at L2
+    uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
+    uint64_t o2 = MmuKernelL2Offset(addr);
+    uint64_t e2 = t2[o2];
+
+
+    if (e2 & 1) {
+        // something exists at L2
+
+        if (e2 & 2) {
+            // that something is a normal table
+            MmuUnmapKernelPageL3(addr, freeFrame);
+        } else {
+            // that somethins is a 2M page block
+            if (freeFrame) {
+                pfn_t pfn = { e2 & 0xfffff000 };
+                PmmFree(pfn, ORD_2M);
+                kprintf("3. Freeing PFN %x\n", pfn.frameBlock);
+            }
+        }
+
+
+        t2[o2] = 0;
+
+
+        // Can the table be released?
+        for (int i = 0; i < 512; i ++) {
+            if (t2[i] & 1) return;
+        }
+
+        pfn_t pfn = { ((uint32_t)((uint64_t)t2)) & 0xfffff000 };
+        kprintf("4. Freeing PFN %x\n", pfn.frameBlock);
+        PmmFree(pfn, ORD_4K);
+    }
+}
+
+
+
 //-------------------------------------------------------------------------------------
 //! Unmap a page from virtual memory space
 //! Based on the address space and the contents of the entry's nG flag, the virtual
@@ -269,12 +360,11 @@ void SetTcr_El1(void)
 //! L3 table and then walking up the tree checking each table to see if it can be
 //! released.
 //! This function will be used sparingly as most kernel pages are not to be removed.
+//! @param      addr        The virtual address to unmap
+//! @param      freeFrame   Whether to free the frame
 //-------------------------------------------------------------------------------------
-pfn_t MmuUnmapKernelPage(addr64_t addr)
+void MmuUnmapKernelPage(addr64_t addr, bool freeFrame)
 {
-    pfn_t rv = { 0 };
-
-
     // check that the mapping exists at L1
     uint64_t *t1 = (uint64_t *)MmuKernelL1Table();
     uint64_t o1 = MmuKernelL1Offset(addr);
@@ -282,121 +372,13 @@ pfn_t MmuUnmapKernelPage(addr64_t addr)
 
 
     if (e1 & 1) {
-        // something exists at L1
+        // something exists at L1, table or 1G entry
+
         if (e1 & 2) {
-            // that something is a normal table
-
-            // check that the mapping exists at L2
-            uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
-            uint64_t o2 = MmuKernelL2Offset(addr);
-            uint64_t e2 = t2[o2];
-
-
-            if (e2 & 1) {
-                // something exists at L2
-                if (e2 & 2) {
-                    // that something is a normal table
-
-                    // check that the mapping exists at L3
-                    uint64_t *t3 = (uint64_t *)MmuKernelL3Table(addr);
-                    uint64_t o3 = MmuKernelL3Offset(addr);
-                    uint64_t e3 = t3[o3];
-
-
-                    if (e3 & 1) {
-                        // something exists at L3 -- and it is always a 4K page
-                        rv.frameBlock = t3[o3];
-                        t3[o3] = 0;
-
-                        // shoot down the page
-                        MemoryVisibilityBarrier();
-                        DSB_ISHST();
-                        TLBI_VAAE1(addr);
-                        DSB_ISH();
-                        ISB();
-                    }
-
-                    // check if the L3 table can be removed
-                    bool emptyTable = true;
-                    for (int i = 0; i < 512; i ++) {
-                        if (t3[i] & 1) {
-                            emptyTable = false;
-                            break;
-                        }
-                    }
-
-
-                    // if empty, free the table
-                    if (emptyTable) {
-                        uint64_t frame = e2 & 0xfffff000;
-                        pfn_t pfn = { frame };
-                        t2[o2] = 0;
-                        PmmFree(pfn, ORD_4K);
-
-
-                        // shoot down the whole TLB instead of 1G of 4K pages
-                        MemoryVisibilityBarrier();
-                        DSB_ISHST();
-                        TLBI_VAAE1(MmuKernelL3Table(addr));
-                        TLBI_VAAE1(addr);
-                        DSB_ISH();
-                        ISB();
-                    }
-                } else {
-                    // someting is a 2M page block
-                    uint64_t frame = e2 & 0xfffff000;
-                    pfn_t pfn = { frame };
-                    t2[o2] = 0;
-                    PmmFree(pfn, ORD_2M);
-                }
-
-                t2[o2] = 0;
-
-                // shoot down each page in the 2M address
-                for (int i = 0; i < 0x200000; i += 4096) {
-                    MemoryVisibilityBarrier();
-                    DSB_ISHST();
-                    TLBI_VAAE1(MmuKernelL2Table(addr));
-                    TLBI_VAAE1((addr & 0xffffffffffe00000) + i);
-                    DSB_ISH();
-                    ISB();
-                }
-            }
-
-            // check if the L2 table can be removed
-            bool emptyTable = true;
-            for (int i = 0; i < 512; i ++) {
-                if (t2[i] & 1) {
-                    emptyTable = false;
-                    break;
-                }
-            }
-
-
-            // if empty, free the table
-            if (emptyTable) {
-                uint64_t frame = e1 & 0xfffff000;
-                pfn_t pfn = { frame };
-                t1[o1] = 0;
-                PmmFree(pfn, ORD_4K);
-
-
-                // shoot down the whole TLB instead of 1G of 4K pages
-                MemoryVisibilityBarrier();
-                DSB_ISHST();
-                TLBI_VMALLE1IS();
-                DSB_ISH();
-                ISB();
-            }
-        } else {
-            // someting is a 1G page block, which will never have reclaimable PMM memory
+            // at this level, there can only be another table we can free.
+            MmuUnmapKernelPageL2(addr, freeFrame);
         }
     }
-
-    // the L1 kernel table will never be removed
-
-    rv.frameBlock &= 0xfffff000;
-    return rv;
 }
 
 

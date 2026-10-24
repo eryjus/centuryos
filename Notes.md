@@ -256,8 +256,49 @@ A quick fix sorted this out.
 
 ## #809
 
-Back to this.  I need to build a dedicated test to confirm this is working properly.  However, that is really #810.
+Back to this.  I need to build a dedicated test to confirm this is working properly.  However, that is really #810.  So, I commit this one.
 
 
+## #810
+
+So, this needs to be a kernel process since that is where the memory is being reclaimed.
+
+However, before I get into writing this test, I need to run an extended test overnight.  8 hours of testing.  15 minutes per test.  32 tests total.
+
+---
+
+Tests were clean.  Now for a dedicated test for checking the kernel memory recovery.
+
+---
+
+I found some code which was not being run, and now the kernel is deadlocking again.
+
+---
+
+OK, this is getting crazy.  The only thing that I am certain about is that the heap is no longer being initialized properly, causing faults.
+
+The mapping for address `0xffffffc000003000` appears to be replaced with a 2M mapping.
+
+So, why would this be happening?  The obvious answer would be that the mamory is being remapped.  This does not appear to be the case.  So, the next thing might be the frame (physical memory) for the table is being overwritten.  Let's see if I can find a test for that.
+
+Here is a clue:
+
+```
+#define HEAP_MAGIC              ((uint32_t)0xBAB6BADC)
+```
+
+This is making it into the mapping.
+
+```
+Kernel Page Table Translation for Address: 0xffffffc000000000
+
+ Level  | Table Address      | Table Index | Size | Page Frame Addr    | Entry Flags
+--------+--------------------+-------------+------+--------------------+--------------------------
+ Table1 | 0xfffffffffffff000 |     256     |      | 0x0000000000000000 |
+ Block2 | 0xfffffffffff00000 |       0     |  2M  | 0x00000000bab6b000 | UXN PXN SH(2) Attr(7)
+ Offset | 0x0000000000000000
+```
+
+So, yes, it appears that a frame is being used twice.  This will be rough to debug.
 
 

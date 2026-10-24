@@ -126,38 +126,38 @@ void *AllocateKernelStack(void)
 //    -------------------
 void FreeKernelStack(void *stackTop)
 {
-//    addr64_t stack = (addr64_t)stackTop;
-//
+    addr64_t stack = (addr64_t)stackTop;
+
     kprintf("Freeing Kernel stack at %p\n", stackTop);
     DumpKernelStacks();
-//
-//
-//    //
-//    // -- perform some sanity checks
-//    //    --------------------------
-//    if (stack < STACK_START || stack > STACK_START + (STACK_ARRAY_SIZE * 64 * STACK_SIZE)) return;
-//    if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1))) + STACK_SIZE;
-//
-//    stack -= PAGE_SIZE;
-//    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
-//
-//    stack -= PAGE_SIZE;
-//    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
-//
-//    stack -= PAGE_SIZE;
-//    PmmFree(MmuUnmapKernelPage(stack), ORD_4K);
-//
-//    // -- this final adjustment puts the stack back to the bottom
-//    stack -= PAGE_SIZE;
-//    stack -= STACK_START;
-//    stack /= STACK_SIZE;
-//
-//    int i = stack / 64;
-//    int j = stack % 64;
-//
-//    kStackMgr.map[i] &= ~(1 << j);
-//
-//    DumpKernelStacks();
+
+
+    //
+    // -- perform some sanity checks
+    //    --------------------------
+    if (stack < STACK_START || stack > STACK_START + (STACK_ARRAY_SIZE * 64 * STACK_SIZE)) return;
+    if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1))) + STACK_SIZE;
+
+    stack -= PAGE_SIZE;
+//    MmuUnmapKernelPage(stack, false);
+
+    stack -= PAGE_SIZE;
+//    MmuUnmapKernelPage(stack, false);
+
+    stack -= PAGE_SIZE;
+//    MmuUnmapKernelPage(stack, false);
+
+    // -- this final adjustment puts the stack back to the bottom
+    stack -= PAGE_SIZE;
+    stack -= STACK_START;
+    stack /= STACK_SIZE;
+
+    int i = stack / 64;
+    int j = stack % 64;
+
+    kStackMgr.map[i] &= ~(1 << j);
+
+    DumpKernelStacks();
 }
 
 

@@ -26,7 +26,7 @@
 struct PerCpuData_t cpu[4] = {
     {
         .coreId = 0,
-        .online = true,
+        .online = false,
         .curThread = NULL,
         .idleThread = NULL,
         .svcStack = NULL,
