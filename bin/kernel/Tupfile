@@ -1,7 +1,7 @@
 include_rules
 
 
-: $(WS)/obj/kernel/*.o | $(WS)/src/kernel/linker.ld |> aarch64-elf-gcc -g -T $(WS)/src/kernel/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=kernel8.map %f -lgcc -o %o |> kernel8.elf | kernel8.map
+: $(WS)/obj/kernel/boot.o | $(WS)/lib/kernel/libcent.a $(WS)/src/kernel/linker.ld |> aarch64-elf-gcc -g -T $(WS)/src/kernel/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=kernel8.map %f -L $(WS)/lib/kernel -lcent -lgcc -o %o |> kernel8.elf | kernel8.map
 : kernel8.elf |> aarch64-elf-objdump -D %f > %o |> kernel8.dis
 : kernel8.elf |> aarch64-elf-nm -n %f > %o |> kernel8.sym
 : kernel8.elf |> aarch64-elf-objdump -s -j .rodata %f > %o |> kernel8.str

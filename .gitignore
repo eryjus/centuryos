@@ -21,6 +21,6 @@ obj/kernel/*.o
 obj/pgm/*.o
 obj/pgm/**/*.o
 
-lib/*.a
+lib/**/*.a
 
 

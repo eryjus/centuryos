@@ -515,8 +515,6 @@ bool Reschedule(void)
     if (unlikely(core->needResched)) {
         if (unlikely(core->noResched)) goto exit;
 
-        UartPutC_NoLock(core->coreId + '0');
-
         switch(pcb->state) {
         case PROCESS_STATE_READY:
         case PROCESS_STATE_RUNNING:
