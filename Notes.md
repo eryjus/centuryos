@@ -340,6 +340,11 @@ As for init, this is working now and will need to be confirmed once `PmmFree()` 
 
 This is working with no changes.
 
+#### #819
+
+I believe I have `PmmAlloc()` working again.  The kernel is certainly not faulting anymore.  I am going to commit this until I can complete the changes and write a proper test.
+
+
 
 
 

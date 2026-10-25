@@ -218,6 +218,9 @@ static void PmmFreeListInsert(pfn_t pfn)
     }
 
     pmm.dirties[pfn.ord] = pfn;
+
+    uint64_t idx = pfn.physAddr >> 12;
+    pmm.freePageFrames[idx] = pf;
 }
 
 
@@ -239,7 +242,10 @@ static void PmmFreeListRemove(pfn_t pfn)
 
     pf->prev = pf->next = NULL_PFN;
 
-    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
+    uint64_t idx = pfn.physAddr >> 12;
+    pmm.freePageFrames[idx] = NULL;
+
+//    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
 }
 
 
@@ -270,19 +276,19 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
 
     for (int o = from_order - 1; o >= to_order; --o) {
         pfn_t buddy;
-        buddy.physAddr = pfn.physAddr ^ (1u << o);
+        buddy.physAddr = pfn.physAddr ^ (4096u << o);
         buddy.ord = o;
 
         // -- the two halves: keep lower pfn as the candidate, insert the buddy into free list o
         PmmFreeListInsert(buddy);
 
         // -- pfn remains the lower-aligned block (if buddy < pfn swap; but XOR ensures lower/upper)
-        pfn.physAddr = (pfn.physAddr & ~((1u << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
+        pfn.physAddr = (pfn.physAddr & ~((4096u << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
     }
 
     // -- pfn is now the block of to_order available for allocation (but not inserted)
     PageFrameHeader_t *pf = GetPageFrameHdr(pfn);
-    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
+//    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
     pf->order = to_order;
 
     return pfn;
@@ -309,12 +315,6 @@ static pfn_t PmmAllocFrom(pfn_t *array, int order)
 
         PmmFreeListRemove(pfn);
     }
-
-    // mark allocated
-    GetPageFrameHdr(pfn)->flags = PMM_FLAG_ALLOCATED;
-    GetPageFrameHdr(pfn)->order = order;
-
-    pfn.ord = order;
 
     return pfn;
 }
@@ -344,7 +344,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
         pfn_t rv;
         rv.physAddr = (uint32_t)(earlyPmmLoc & 0xffffffff);
         rv.ord = order;
-        earlyPmmLoc += (4096 << order);
+        earlyPmmLoc += (4096u << order);
         return rv;
     }
 
@@ -361,7 +361,7 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
         if (!IsNullPfn(rv)) {
             // -- clear the frame(s) since it is dirty
-            uint64_t *ptr = (uint64_t *)PhysicalToVirtual(rv.physAddr << 12);
+            uint64_t *ptr = (uint64_t *)PhysicalToVirtual(rv.physAddr);
 
             for (uint64_t i = 0; i < ((4096u << order) / 8); i ++) ptr[i] = 0;
         }
