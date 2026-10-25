@@ -110,7 +110,7 @@ typedef struct PageFrameHeader_t {
 typedef struct PMM_t {
     Spinlock_t lock;                        //!< lock to protect this structure
     bool initialized;                       //!< is the pmm initialized?
-    PageFrameHeader_t *pageFrames;          //!< This is the array of PageFrame buddies
+    PageFrameHeader_t **freePageFrames;     //!< This is the array of PageFrame buddies
     pfn_t buddies[PMM_MAX_ORDER + 1];       //!< cleared buddies which are ready to allocate as-is
     pfn_t dirties[PMM_MAX_ORDER + 1];       //!< everything will start here; future task will clear these
 } PMM_t;
@@ -131,39 +131,71 @@ PMM_t pmm = { 0 };
 //----------------------------------------------
 
 
-//-------------------------------------
+//----------------------------------------------------------
 //! Check if the `pfn_t` is a NULL pfn.
-//-------------------------------------
+//! Check the given pfn number to see if it is the NULL_PFN.
+//! @param      pfn         The pfn number to check
+//! @returns    Whether the pfn number is the @ref NULL_PFN
+//----------------------------------------------------------
 inline bool IsNullPfn(pfn_t pfn) { return (pfn.physAddr == NULL_PFN.physAddr); }
+
+
+
+//----------------------------------------------------------
+//! Check if the `pfn_t` is a free pfn.
+//! Check the given pfn number to see if it is free.
+//! @param      pfn         The pfn number to check
+//! @returns    Whether the pfn number is free
+//----------------------------------------------------------
+inline bool IsFreePageFrame(pfn_t pfn) {
+    uint64_t idx = pfn.physAddr >> 12;
+    return (pmm.freePageFrames[idx] == NULL);
+}
 
 
 
 //--------------------------------------------------------------------------------------------------------
 //! Given a `pfn_t` variable, convert this to the `PageFrameHeader_t` structure at the start of the frame.
+//! Convert a pfn physical address to the virtual address for that PFN number
+//! @param      pfn         The pfn number to convert to a virtual address
+//! @returns    The virtual address of the PFN number in physical memory
+//! @retval     NULL        When the pfn number is the NULL_PFN
 //--------------------------------------------------------------------------------------------------------
-inline PageFrameHeader_t *GetPageFrameHdr(pfn_t pfn) { return (PageFrameHeader_t *)PhysicalToVirtual((addr64_t)pfn.physAddr); }
+inline PageFrameHeader_t *GetPageFrameHdr(pfn_t pfn) {
+    if (IsNullPfn(pfn)) return NULL;
+    return (PageFrameHeader_t *)PhysicalToVirtual((addr64_t)pfn.physAddr);
+}
 
 
 
-//----------------------------------------------------------
+//------------------------------------------------------------------------
 //! Make a `pfn_t` value from the `PageFrameHeader` pointer.
-//----------------------------------------------------------
-inline pfn_t MakePfn(PageFrameHeader_t *frame) { pfn_t pfn;  pfn.physAddr = (uint32_t)(((addr64_t)frame) & 0xffffffff); pfn.ord = frame->order; return pfn; }
+//! Take an address of a frame header and turn that into a PFN structure.
+//! @param      frame       The virtual address of the frame header
+//! @returns    The PFN number of this address
+//! @retval     NULL_PFN    When the frame address is NULL
+//------------------------------------------------------------------------
+inline pfn_t MakePfn(PageFrameHeader_t *frame) {
+    if (frame == NULL) return NULL_PFN;
+    pfn_t pfn;
+    pfn.physAddr = VirtualToPhysical(frame) & 0xffffffff;
+    pfn.ord = frame->order;
+    return pfn;
+}
 
 
 
-
-//inline pfn_t PhysicalToPfn(addr64_t pa, PmmOrder_t o) { pfn_t rv; rv.physAddr = pa; rv.ord = o; return rv; }
-//inline addr64_t PfnToPhysical(pfn_t pfn) { return ((uint64_t)pfn.physAddr); }
-//inline PageFrame_t *PfnToPageFrame(pfn_t pfn) {
-//    if (pfn.physAddr >= PMM_MAX_FRAMES && pfn.physAddr != UINT32_MAX) {
-//        kprintf("ERROR: trying to find buddy %x; max = %x\n", pfn.physAddr, PMM_MAX_FRAMES);
-//        Halt();
-//    }
-//    return &pmm.pageFrames[pfn.physAddr];
-//}
-//inline pfn_t PageFrameToPfn(PageFrame_t *pf, PmmOrder_t o) { pfn_t rv; rv.physAddr = (pf - pmm.pageFrames); rv.ord = o; return rv; }
-inline pfn_t BuddyOf(pfn_t pfn) { pfn_t rv; rv.physAddr = pfn.physAddr ^ (1u << pfn.ord); return rv; }
+//-------------------------------------------------------------------------
+//! Given a PFN number, find its buddy
+//! @param      pfn         The PFN of the frame of which to find its buddy
+//! @returns    The pfn's buddy
+//-------------------------------------------------------------------------
+inline pfn_t BuddyOf(pfn_t pfn) {
+    pfn_t rv;
+    rv.physAddr = pfn.physAddr ^ (4096u << pfn.ord);
+    rv.ord = pfn.ord;
+    return rv;
+}
 
 
 
@@ -344,6 +376,10 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
 //
 // -- API Function to free a contiguous block of physical memory
+//    For this to work, I need to eliminate the conversion from pfn to virtual address
+//    and replace it with a scan of the dirty and buddy lists.  Alternatively, I can
+//    use the PMM structure for the buddyList element and try to do a lookup there
+//    for free buddies.  This would deserve a rename of that field.
 //    ----------------------------------------------------------------------------
 void PmmFree(pfn_t pfn)
 {
@@ -355,23 +391,28 @@ void PmmFree(pfn_t pfn)
     cur_pfn.ord = pfn.ord;
     int cur_order = pfn.ord;
 
+    kprintf("Trying to combine buddy %p\n", pfn.physAddr);
+
     while (cur_order < (int)PMM_MAX_ORDER) {
         pfn_t buddy = BuddyOf(cur_pfn);
-        buddy.ord = cur_pfn.ord;
         PageFrameHeader_t *bpf = GetPageFrameHdr(buddy);
+        kprintf(".. checking buddy at %p with order %d; ", buddy.physAddr, buddy.ord);
 
         if (!(bpf->flags & (PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY))) break;
         if (bpf->order != cur_order) break;
 
-        // -- remove buddy from free list and merge
+        //  remove buddy from free list and merge
+        kprintf("found\n");
         PmmFreeListRemove(buddy);
 
         if (buddy.physAddr < cur_pfn.physAddr) cur_pfn = buddy;
 
         cur_order++;
+        cur_pfn.ord ++;
     }
 
-    // -- insert merged block
+    //  insert merged block
+    kprintf("no more found\n");
     PmmFreeListInsert(cur_pfn);
 
     SpinlockUnlock(&pmm.lock);
@@ -379,34 +420,38 @@ void PmmFree(pfn_t pfn)
 
 
 
-//
-// -- Initialize the PMM to take over all physical allocations
-//    We will need to initilize PMM_MAX_FRAMES PageFrame_t structures.
-//    ----------------------------------------------------------------
+//--------------------------------------------------------------------------------
+//! Initialize the PMM to take over all physical allocations.
+//! This function is called before the heap is available.  Therefore, it cannot
+//! allocate any new memory.  All calls to the MMU need to be handled before
+//! the @ref earlyPmmLoc is captured.  In short, there are some tight restrictions
+//! on this initialization.
+//--------------------------------------------------------------------------------
 void PmmInit(void)
 {
-    // -- Get the end of normal memory for page frames (device memory)
+    //  Get the end of normal memory for page frames (device memory)
     uint64_t framesEnd = 0x3f000000;
 
-    // -- make sure the buddies lists are both empty; spinlock already 0 (unlocked)
+    //  even though the struct was initialized to NULL, make sure the buddies lists are both empty
     for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
         pmm.buddies[i] = NULL_PFN;
         pmm.dirties[i] = NULL_PFN;
     }
+
     pmm.lock.lock = 0;
     pmm.lock.rank = 150;
-    pmm.pageFrames = (PageFrameHeader_t *)PMM_BUDDY_TABLE;
+    pmm.freePageFrames = (PageFrameHeader_t **)PMM_BUDDY_TABLE;
 
 
-    // -- map the whole of the Page Frames table in 2M increments
+    //  map the whole of the Page Frames table in 2M increments
     MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00000000, framesEnd - 0x00200000, PTE_KERNEL_DATA_2M);
     MmuMapPageBlock2M(PMM_BUDDY_TABLE + 0x00200000, framesEnd - 0x00400000, PTE_KERNEL_DATA_2M);
+    framesEnd -= 0x400000;
 
 
-    // -- get the early PMM allocation location (64-bit address in physical memory)
+    //  get the early PMM allocation location (64-bit address in physical memory)
     extern uint64_t earlyPmmLoc;
     addr64_t firstBuddyAddr = earlyPmmLoc;
-    framesEnd -= 0x400000;
 
 
     kprintf("PMM Init: early init leaves off at %p\n", earlyPmmLoc);
@@ -418,6 +463,7 @@ void PmmInit(void)
     //-----------------------------------------------------------------------
     addr64_t addr = firstBuddyAddr;
     while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
+        kprintf("PMM Init: Freeing 4K block at %p\n", addr);
         pfn_t pfn;
 
         pfn.physAddr = addr;
@@ -433,7 +479,9 @@ void PmmInit(void)
     //  Now for all the 2M blocks (which are the highest order), insert those into the table
     //--------------------------------------------------------------------------------------
     while (addr < framesEnd) {
+        //  early break if less than 2M avail for this block
         if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
+        kprintf("PMM Init: Freeing 2M block at %p\n", addr);
 
         pfn_t pfn;
 
@@ -450,6 +498,7 @@ void PmmInit(void)
     //  now, scavange the rest of the memory until we get to the end of memory
     //------------------------------------------------------------------------
     while (addr < framesEnd) {
+        kprintf("PMM Init: Freeing 4K block at %p\n", addr);
         pfn_t pfn;
 
         pfn.physAddr = addr;
@@ -458,21 +507,6 @@ void PmmInit(void)
         PmmFree(pfn);
 
         addr += 4096;
-    }
-
-
-    //-------------------------------------------------------------------------------------------
-    //  finally for the lower memory, allocate all the used Page Frames and release anything left
-    //-------------------------------------------------------------------------------------------
-    for (volatile addr64_t a = 0; a < firstBuddyAddr; a += 4096) {
-        pfn_t pfn;
-
-        pfn.physAddr = a;
-        pfn.ord = ORD_4K;
-
-        if (a >= (earlyPmmLoc)) {
-            PmmFree(pfn);
-        }
     }
 
     kprintf("PMM Init: final pmm early init location at %p\n", earlyPmmLoc);
