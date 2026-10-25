@@ -319,4 +319,13 @@ typedef struct pfn_t {
 } pfn_t;
 ```
 
+#### #816
+
+So, I do need the Frame Header structure.  It is used as temporary storage to keep track of the free frames.  I cannot use the Heap or PMM for recurisve dependencies.
+
+---
+
+This compiles for now, but still faults out.
+
+
 
