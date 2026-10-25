@@ -424,16 +424,12 @@ void PmmFree(pfn_t pfn)
     cur_pfn.ord = pfn.ord;
     int cur_order = pfn.ord;
 
-    kprintf("Trying to combine buddy %p\n", pfn.physAddr);
-
     while (cur_order < (int)PMM_MAX_ORDER) {
         pfn_t buddy = BuddyOf(cur_pfn);
-        kprintf(".. checking buddy at %p with order %d; ", buddy.physAddr, buddy.ord);
 
         if (!IsFreePageFrame(buddy)) break;
 
         //  remove buddy from free list and merge
-        kprintf("found\n");
         PmmFreeListRemove(buddy);
 
         if (buddy.physAddr < cur_pfn.physAddr) cur_pfn = buddy;
@@ -443,7 +439,6 @@ void PmmFree(pfn_t pfn)
     }
 
     //  insert merged block
-    kprintf("no more found\n");
     PmmFreeListInsert(cur_pfn);
 
     SpinlockUnlock(&pmm.lock);
@@ -485,16 +480,11 @@ void PmmInit(void)
     addr64_t firstBuddyAddr = earlyPmmLoc;
 
 
-    kprintf("PMM Init: early init leaves off at %p\n", earlyPmmLoc);
-    kprintf("PMM End at %p\n", framesEnd);
-
-
     //-----------------------------------------------------------------------
     //  This section will free individual pages until we get to a 2M boundary
     //-----------------------------------------------------------------------
     addr64_t addr = firstBuddyAddr;
     while (addr & ((4096 << PMM_MAX_ORDER) - 1)) {
-        kprintf("PMM Init: Freeing 4K block at %p\n", addr);
         pfn_t pfn;
 
         pfn.physAddr = addr;
@@ -512,7 +502,6 @@ void PmmInit(void)
     while (addr < framesEnd) {
         //  early break if less than 2M avail for this block
         if (framesEnd - addr < (4096 << PMM_MAX_ORDER)) break;
-        kprintf("PMM Init: Freeing 2M block at %p\n", addr);
 
         pfn_t pfn;
 
@@ -529,7 +518,6 @@ void PmmInit(void)
     //  now, scavange the rest of the memory until we get to the end of memory
     //------------------------------------------------------------------------
     while (addr < framesEnd) {
-        kprintf("PMM Init: Freeing 4K block at %p\n", addr);
         pfn_t pfn;
 
         pfn.physAddr = addr;
@@ -540,9 +528,7 @@ void PmmInit(void)
         addr += 4096;
     }
 
-    kprintf("PMM Init: final pmm early init location at %p\n", earlyPmmLoc);
     pmm.initialized = true;
-    PmmPrintStat();
 }
 
 

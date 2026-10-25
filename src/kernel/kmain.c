@@ -204,7 +204,7 @@ void Core3Main(void)
 //    -----------------------------------------------
 void Init(void)
 {
-    MmuPrintKernelMapping(0xffffff9000040fe0);
+//    MmuPrintKernelMapping(0xffffff9000040fe0);
 
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_HIGH, 0));

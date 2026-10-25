@@ -693,7 +693,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
-    kprintf(".. Adding process %s to the processTable\n", name);
+//    kprintf(".. Adding process %s to the processTable\n", name);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {

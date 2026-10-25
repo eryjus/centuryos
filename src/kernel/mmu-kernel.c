@@ -38,7 +38,7 @@ static inline uint64_t MmuKernelL3Offset(addr64_t addr) { return (addr >> (12)) 
 //-------------------------------------------------------------------------------------
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (cpu[0].online) kprintf("Mapping 4K address %p to frame at %p\n", addr, loc);
+//    if (cpu[0].online) kprintf("Mapping 4K address %p to frame at %p\n", addr, loc);
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
@@ -89,7 +89,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //-------------------------------------------------------------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (cpu[0].online) kprintf("Mapping 2M address %p to frame at %p\n", addr, loc);
+//    if (cpu[0].online) kprintf("Mapping 2M address %p to frame at %p\n", addr, loc);
     addr &= (~0xfffff);
     loc &= (~0xfffff);
     flags |= 0x03;
@@ -285,7 +285,6 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
     if (e3 & 3) {
         if (freeFrame) {
             pfn_t pfn = { e3 & 0xfffff000, ORD_4K };
-            kprintf("1. Freeing PFN %x\n", pfn.physAddr);
             PmmFree(pfn);
         }
 
@@ -299,7 +298,6 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
         }
 
         pfn_t pfn = { (uint64_t)t3 & 0xfffff000, ORD_4K };
-        kprintf("2. Freeing PFN %x\n", pfn.physAddr);
         PmmFree(pfn);
     }
 }
@@ -334,7 +332,6 @@ static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
             if (freeFrame) {
                 pfn_t pfn = { e2 & 0xfffff000, ORD_2M };
                 PmmFree(pfn);
-                kprintf("3. Freeing PFN %x\n", pfn.physAddr);
             }
         }
 
@@ -348,7 +345,6 @@ static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
         }
 
         pfn_t pfn = { ((uint32_t)((uint64_t)t2)) & 0xfffff000, ORD_4K };
-        kprintf("4. Freeing PFN %x\n", pfn.physAddr);
         PmmFree(pfn);
     }
 }
