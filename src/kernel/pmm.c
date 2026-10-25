@@ -149,7 +149,7 @@ inline bool IsNullPfn(pfn_t pfn) { return (pfn.physAddr == NULL_PFN.physAddr); }
 //----------------------------------------------------------
 inline bool IsFreePageFrame(pfn_t pfn) {
     uint64_t idx = pfn.physAddr >> 12;
-    return (pmm.freePageFrames[idx] == NULL);
+    return (pmm.freePageFrames[idx] != NULL);
 }
 
 
@@ -185,11 +185,13 @@ inline pfn_t MakePfn(PageFrameHeader_t *frame) {
 
 
 
-//-------------------------------------------------------------------------
+//----------------------------------------------------------------------------------
 //! Given a PFN number, find its buddy
+//! For the PFN provided, find its buddy.  Interestingly, this can be done simply by
+//! flipping a single bit in the address, determined by the order number.
 //! @param      pfn         The PFN of the frame of which to find its buddy
 //! @returns    The pfn's buddy
-//-------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------
 inline pfn_t BuddyOf(pfn_t pfn) {
     pfn_t rv;
     rv.physAddr = pfn.physAddr ^ (4096u << pfn.ord);
@@ -199,9 +201,12 @@ inline pfn_t BuddyOf(pfn_t pfn) {
 
 
 
-//
-// -- Insert a list into the dirty list (even if it is partially clean)
-//    -----------------------------------------------------------------
+//-------------------------------------------------------------------------
+//! Insert a list into the dirty list (even if it is partially clean).
+//! Insert a pfn into the dirty list.  In addition, add this pfn number to
+//! the `freePageFrames` array, indexed by the 4K block numbere.
+//! @param      pfn         The PFN number to isert into the dirty list
+//-------------------------------------------------------------------------
 static void PmmFreeListInsert(pfn_t pfn)
 {
     PageFrameHeader_t *pf = GetPageFrameHdr(pfn);
@@ -225,9 +230,12 @@ static void PmmFreeListInsert(pfn_t pfn)
 
 
 
-//
-// -- Remove a block from a List
-//    --------------------------
+//-----------------------------------------------------------------------
+//! Remove a block from a List.
+//! Remove a pfn from either the dirty or buddy list.  At the same time,
+//! assume that the pfn is no longer free.  If it does become free again,
+//! it will be re-added later (back to the dirty list).
+//-----------------------------------------------------------------------
 static void PmmFreeListRemove(pfn_t pfn)
 {
     PageFrameHeader_t *pf = GetPageFrameHdr(pfn);
@@ -244,15 +252,19 @@ static void PmmFreeListRemove(pfn_t pfn)
 
     uint64_t idx = pfn.physAddr >> 12;
     pmm.freePageFrames[idx] = NULL;
-
-//    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
 }
 
 
 
-//
-// -- find higher order with free block
-//    ---------------------------------
+//------------------------------------------------------------------------------------------------------
+//! Find higher order with free block.
+//! This function will find the next largest available block.  The block will be extracted
+//! and divided by other functions.
+//! @param      array       The dirty or buddy array from which to find the next higher order.
+//! @param      order       The size order of the block we were originally looking for.
+//! @returns    The order of the next higher block available.
+//! @retval     -1          When nothing was found which could be used at a higher order than requested.
+//------------------------------------------------------------------------------------------------------
 static int PmmFindHigherOrder(pfn_t *array, int order)
 {
     for (int o = order + 1; o <= (int)PMM_MAX_ORDER; o ++) {
@@ -264,17 +276,23 @@ static int PmmFindHigherOrder(pfn_t *array, int order)
 
 
 
-//
-// -- split a block at 'from_order' down to 'to_order', inserting leftover buddies
-//    ----------------------------------------------------------------------------
-static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
+//-------------------------------------------------------------------------------
+//! Split a block at 'from_order' down to 'to_order', inserting leftover buddies
+//! Given the order that was found and the order that was specified, halve the
+//! block repeatedly until we have a block of the size order we need.
+//! @param      array       The array on which the block is found
+//! @param      fromOrder   The size order of the block to be split
+//! @param      toOrder     The size order we need to allocate
+//! @returns    the pfn number of the block to allocate of size `toOrder`
+//-------------------------------------------------------------------------------
+static pfn_t PmmSplitBlockTo(pfn_t *array, int fromOrder, int toOrder)
 {
     // remove head from from_order
-    pfn_t pfn = array[from_order];
+    pfn_t pfn = array[fromOrder];
 
     PmmFreeListRemove(pfn);
 
-    for (int o = from_order - 1; o >= to_order; --o) {
+    for (int o = fromOrder - 1; o >= toOrder; --o) {
         pfn_t buddy;
         buddy.physAddr = pfn.physAddr ^ (4096u << o);
         buddy.ord = o;
@@ -286,18 +304,25 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int from_order, int to_order)
         pfn.physAddr = (pfn.physAddr & ~((4096u << (o + 1)) - 1)); // ensure pfn aligned to 2^(o+1)
     }
 
-    // -- pfn is now the block of to_order available for allocation (but not inserted)
+    // -- pfn is now the block of toOrder available for allocation (but not inserted)
     PageFrameHeader_t *pf = GetPageFrameHdr(pfn);
-//    pf->flags &= ~(PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY);
-    pf->order = to_order;
+    pf->order = toOrder;
 
     return pfn;
 }
 
 
-//
-// -- Given a queue (cleared or dirty), find a block which fits the request
-//    ---------------------------------------------------------------------
+
+//--------------------------------------------------------------------------
+//! Given a queue (cleared or dirty), find a block which fits the request.
+//! This function will be used to allocate a pfn from an array.  This array
+//! will be either the buddy array or the dirty array.  Its general purpose
+//! is for code reuse.
+//! @param      array       The array from which to allocate a block
+//! @param      order       The size order for the block required
+//! @returns    The pfn number for the block allocated from the PMM
+//! @retval     NULL_PFN    When the PMM is out of memory
+//--------------------------------------------------------------------------
 static pfn_t PmmAllocFrom(pfn_t *array, int order)
 {
     pfn_t pfn;
@@ -321,19 +346,27 @@ static pfn_t PmmAllocFrom(pfn_t *array, int order)
 
 
 
-//
-// -- API Function to allocate a contigusous block of memory of the given order:
-//    0 = 4K
-//    1 = 8K
-//    2 = 16K
-//    3 = 32K
-//    4 = 64K
-//    5 = 128K
-//    6 = 256K
-//    7 = 512K
-//    8 = 1M
-//    9 = 2M
-//    ----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------
+//! API Function to allocate a contigusous block of memory.
+//! This function will allocate a contiguous block of memory based on the following
+//! order provided:
+//! 0 = 4K
+//! 1 = 8K
+//! 2 = 16K
+//! 3 = 32K
+//! 4 = 64K
+//! 5 = 128K
+//! 6 = 256K
+//! 7 = 512K
+//! 8 = 1M
+//! 9 = 2M
+//! @param      order       The size order for the block to be allocated
+//! @returns    The pfn number for the allocated block.
+//! @retval     NULL_PFN    When the PMM is out of memory
+//! @see        @ref PmmOrder_t
+//! @see        [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @note       The calling function is required to keep track of the sizes allocated.
+//----------------------------------------------------------------------------------
 pfn_t PmmAlloc(PmmOrder_t order)
 {
     // -- earlyPmmLoc is an address in physical memory
@@ -374,13 +407,13 @@ pfn_t PmmAlloc(PmmOrder_t order)
 
 
 
-//
-// -- API Function to free a contiguous block of physical memory
-//    For this to work, I need to eliminate the conversion from pfn to virtual address
-//    and replace it with a scan of the dirty and buddy lists.  Alternatively, I can
-//    use the PMM structure for the buddyList element and try to do a lookup there
-//    for free buddies.  This would deserve a rename of that field.
-//    ----------------------------------------------------------------------------
+//------------------------------------------------------------------------------------
+//! API Function to free a contiguous block of physical memory.
+//! Return a block of memory back to the PMM.  This process will also look for
+//! buddies which are also free and merge them up to @ref PMM_MAX_ORDER.
+//! @param      pfn     The pfn to free
+//! @note       The calling function is required to keep track of the sizes allocated.
+//------------------------------------------------------------------------------------
 void PmmFree(pfn_t pfn)
 {
     if (pfn.physAddr == 0) return;
@@ -395,11 +428,9 @@ void PmmFree(pfn_t pfn)
 
     while (cur_order < (int)PMM_MAX_ORDER) {
         pfn_t buddy = BuddyOf(cur_pfn);
-        PageFrameHeader_t *bpf = GetPageFrameHdr(buddy);
         kprintf(".. checking buddy at %p with order %d; ", buddy.physAddr, buddy.ord);
 
-        if (!(bpf->flags & (PMM_FLAG_FREE_CLEAN | PMM_FLAG_FREE_DIRTY))) break;
-        if (bpf->order != cur_order) break;
+        if (!IsFreePageFrame(buddy)) break;
 
         //  remove buddy from free list and merge
         kprintf("found\n");
@@ -516,9 +547,12 @@ void PmmInit(void)
 
 
 
-//
-// -- For debugging purposes, print the status of the PMM
-//    ---------------------------------------------------
+//----------------------------------------------------------------------
+//! For debugging purposes, print the status of the PMM.
+//! This function will walk the PMM tables and perform some basic sanity
+//! checks, such as alignment.  It will output some basic statistics
+//! for debugging purposes.
+//----------------------------------------------------------------------
 void PmmPrintStat(void)
 {
     kprintf("PMM Status:\n");

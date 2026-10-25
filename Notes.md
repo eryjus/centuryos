@@ -345,6 +345,11 @@ This is working with no changes.
 I believe I have `PmmAlloc()` working again.  The kernel is certainly not faulting anymore.  I am going to commit this until I can complete the changes and write a proper test.
 
 
+#### #820
+
+This appears to be working now as well.
+
+Before I commit this one, I am going to complete the Doxygen comments.  And then run some tests.
 
 
 
