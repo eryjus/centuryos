@@ -319,4 +319,41 @@ typedef struct pfn_t {
 } pfn_t;
 ```
 
+#### #816
+
+So, I do need the Frame Header structure.  It is used as temporary storage to keep track of the free frames.  I cannot use the Heap or PMM for recurisve dependencies.
+
+---
+
+This compiles for now, but still faults out.
+
+
+#### #817
+
+I discovered a problem with `PmmFree()`, which would be used for the first time as I am cleaning up the process structures.  It would have overwritten data.  This is likely the cause of the faults in #792, but I will get there.
+
+As for init, this is working now and will need to be confirmed once `PmmFree()` is properly udpates.
+
+
+#### #818
+
+
+This is working with no changes.
+
+#### #819
+
+I believe I have `PmmAlloc()` working again.  The kernel is certainly not faulting anymore.  I am going to commit this until I can complete the changes and write a proper test.
+
+
+#### #820
+
+This appears to be working now as well.
+
+Before I commit this one, I am going to complete the Doxygen comments.  And then run some tests.
+
+
+
+
+
+
 
