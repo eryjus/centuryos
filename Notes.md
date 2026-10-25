@@ -328,4 +328,22 @@ So, I do need the Frame Header structure.  It is used as temporary storage to ke
 This compiles for now, but still faults out.
 
 
+#### #817
+
+I discovered a problem with `PmmFree()`, which would be used for the first time as I am cleaning up the process structures.  It would have overwritten data.  This is likely the cause of the faults in #792, but I will get there.
+
+As for init, this is working now and will need to be confirmed once `PmmFree()` is properly udpates.
+
+
+#### #818
+
+
+This is working with no changes.
+
+
+
+
+
+
+
 
