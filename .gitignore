@@ -20,6 +20,7 @@ bin/pgm/*.bin
 obj/kernel/*.o
 obj/pgm/*.o
 obj/pgm/**/*.o
+obj/tst/*.o
 
 lib/**/*.a
 

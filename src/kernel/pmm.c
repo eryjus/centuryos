@@ -149,7 +149,7 @@ inline bool IsNullPfn(pfn_t pfn) { return (pfn.physAddr == NULL_PFN.physAddr); }
 //----------------------------------------------------------
 inline bool IsFreePageFrame(pfn_t pfn) {
     uint64_t idx = pfn.physAddr >> 12;
-    return (pmm.freePageFrames[idx] != NULL);
+    return (pmm.freePageFrames[idx] != NULL && pmm.freePageFrames[idx]->order == pfn.ord);
 }
 
 
@@ -306,7 +306,7 @@ static pfn_t PmmSplitBlockTo(pfn_t *array, int fromOrder, int toOrder)
 
     // -- pfn is now the block of toOrder available for allocation (but not inserted)
     PageFrameHeader_t *pf = GetPageFrameHdr(pfn);
-    pf->order = toOrder;
+    pfn.ord = pf->order = toOrder;
 
     return pfn;
 }
@@ -424,7 +424,7 @@ void PmmFree(pfn_t pfn)
     cur_pfn.ord = pfn.ord;
     int cur_order = pfn.ord;
 
-    while (cur_order < (int)PMM_MAX_ORDER) {
+    while (cur_order < PMM_MAX_ORDER) {
         pfn_t buddy = BuddyOf(cur_pfn);
 
         if (!IsFreePageFrame(buddy)) break;
@@ -437,6 +437,7 @@ void PmmFree(pfn_t pfn)
         cur_order++;
         cur_pfn.ord ++;
     }
+
 
     //  insert merged block
     PmmFreeListInsert(cur_pfn);
@@ -549,20 +550,21 @@ void PmmPrintStat(void)
 
     int cleanCount[PMM_MAX_ORDER + 1];
     int dirtyCount[PMM_MAX_ORDER + 1];
-    int failedAlign[PMM_MAX_ORDER + 1];
+    int failedInteg[PMM_MAX_ORDER + 1];
     uint32_t memAvail = 0;
 
     SpinlockLock(&pmm.lock);
 
     for (int i = 0; i < PMM_MAX_ORDER + 1; i ++) {
-        cleanCount[i] = dirtyCount[i] = failedAlign[i] = 0;
+        cleanCount[i] = dirtyCount[i] = failedInteg[i] = 0;
 
         pfn_t nextClean = pmm.buddies[i];
         pfn_t nextDirty = pmm.dirties[i];
 
         while (!IsNullPfn(nextClean) || !IsNullPfn(nextDirty)) {
             if (!IsNullPfn(nextClean)) {
-                if (nextClean.physAddr & ((4096 << i) - 1)) failedAlign[i] ++;
+                if (nextClean.physAddr & ((4096 << i) - 1)) failedInteg[i] ++;
+                else if (pmm.freePageFrames[nextClean.physAddr >> 12] == NULL) failedInteg[i] ++;
 
                 cleanCount[i] ++;
                 nextClean = GetPageFrameHdr(nextClean)->next;
@@ -570,7 +572,8 @@ void PmmPrintStat(void)
             }
 
             if (!IsNullPfn(nextDirty)) {
-                if (nextDirty.physAddr & ((4096 << i) - 1)) failedAlign[i] ++;
+                if (nextDirty.physAddr & ((4096 << i) - 1)) failedInteg[i] ++;
+                else if (pmm.freePageFrames[nextDirty.physAddr >> 12] == NULL) failedInteg[i] ++;
 
                 dirtyCount[i] ++;
                 nextDirty = GetPageFrameHdr(nextDirty)->next;
@@ -587,17 +590,17 @@ void PmmPrintStat(void)
 
     kprintf("Free memory: %u MB (%d%%)\n", memAvail, pct);
     kprintf("\n");
-    kprintf("   Order  | Clean | Dirty | !Align\n");
+    kprintf("   Order  | Clean | Dirty | Integ\n");
     kprintf("----------------------------------\n");
-    kprintf(" 0   (4K) | %3d   | %3d   | %3d\n", cleanCount[0], dirtyCount[0], failedAlign[0]);
-    kprintf(" 1   (8K) | %3d   | %3d   | %3d\n", cleanCount[1], dirtyCount[1], failedAlign[1]);
-    kprintf(" 2  (16K) | %3d   | %3d   | %3d\n", cleanCount[2], dirtyCount[2], failedAlign[2]);
-    kprintf(" 3  (32K) | %3d   | %3d   | %3d\n", cleanCount[3], dirtyCount[3], failedAlign[3]);
-    kprintf(" 4  (64K) | %3d   | %3d   | %3d\n", cleanCount[4], dirtyCount[4], failedAlign[4]);
-    kprintf(" 5 (128K) | %3d   | %3d   | %3d\n", cleanCount[5], dirtyCount[5], failedAlign[5]);
-    kprintf(" 6 (256K) | %3d   | %3d   | %3d\n", cleanCount[6], dirtyCount[6], failedAlign[6]);
-    kprintf(" 7 (512K) | %3d   | %3d   | %3d\n", cleanCount[7], dirtyCount[7], failedAlign[7]);
-    kprintf(" 8   (1M) | %3d   | %3d   | %3d\n", cleanCount[8], dirtyCount[8], failedAlign[8]);
-    kprintf(" 9   (2M) | %3d   | %3d   | %3d\n", cleanCount[9], dirtyCount[9], failedAlign[9]);
+    kprintf(" 0   (4K) | %3d   | %3d   | %3d\n", cleanCount[0], dirtyCount[0], failedInteg[0]);
+    kprintf(" 1   (8K) | %3d   | %3d   | %3d\n", cleanCount[1], dirtyCount[1], failedInteg[1]);
+    kprintf(" 2  (16K) | %3d   | %3d   | %3d\n", cleanCount[2], dirtyCount[2], failedInteg[2]);
+    kprintf(" 3  (32K) | %3d   | %3d   | %3d\n", cleanCount[3], dirtyCount[3], failedInteg[3]);
+    kprintf(" 4  (64K) | %3d   | %3d   | %3d\n", cleanCount[4], dirtyCount[4], failedInteg[4]);
+    kprintf(" 5 (128K) | %3d   | %3d   | %3d\n", cleanCount[5], dirtyCount[5], failedInteg[5]);
+    kprintf(" 6 (256K) | %3d   | %3d   | %3d\n", cleanCount[6], dirtyCount[6], failedInteg[6]);
+    kprintf(" 7 (512K) | %3d   | %3d   | %3d\n", cleanCount[7], dirtyCount[7], failedInteg[7]);
+    kprintf(" 8   (1M) | %3d   | %3d   | %3d\n", cleanCount[8], dirtyCount[8], failedInteg[8]);
+    kprintf(" 9   (2M) | %3d   | %3d   | %3d\n", cleanCount[9], dirtyCount[9], failedInteg[9]);
 }
 

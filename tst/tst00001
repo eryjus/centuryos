@@ -1,0 +1,33 @@
+#! /usr/bin/env bash
+
+##=================================================================================================================
+## This script will run several tests intended to exercise several run durations:
+##
+## * 30 2-minutes tests
+## * 10 15-minute tests
+## * 2 60 minute tests
+##=================================================================================================================
+
+
+make
+for i in {1..30} ; do
+    timeout --foreground 2m make tst00001 >> `date +%Y%m%d%H%M%S`-2m.log;
+done
+for i in {1..10} ; do
+    timeout --foreground 15m make tst00001 >> `date +%Y%m%d%H%M%S`-15m.log;
+done
+for i in {1..2} ; do
+    timeout --foreground 60m make tst00001 >> `date +%Y%m%d%H%M%S`-60m.log;
+done
+
+
+
+grep Crash *.log
+if [ $? = 1 ] ; then
+    wc -m *.log
+#    rm -f *.log
+    exit 0
+fi
+
+exit 1
+
