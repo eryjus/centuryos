@@ -1,3 +1,0 @@
-include_rules
-
-: *.cc | ../lib/cent.a |> gcc -L ../lib/ -I ../inc -o %o %f -lgtest_main -lgtest -lcent -lstdc++ -lm |> test

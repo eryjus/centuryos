@@ -61,7 +61,7 @@ rpi3b: init
 ##    -----------------------------------------
 .PHONY: run
 run: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/kernel8.img
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/kernel8.elf
 
 
 
@@ -70,7 +70,7 @@ run: rpi3b
 ##    -----------------------------------------------
 .PHONY: log
 log: rpi3b
-	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec,page -kernel bin/kernel/kernel8.img
+	qemu-system-aarch64 -M raspi3b -serial stdio -D qemu.log -d in_asm,cpu,int,exec,page -kernel bin/kernel/kernel8.elf
 	util/split-log qemu.log
 
 
@@ -92,4 +92,22 @@ debug: rpi3b
 step: rpi3b
 	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/kernel8.elf -s -S
 
+
+
+
+##
+## -- Run the rpi3b test tst00001
+##    ---------------------------
+.PHONY: tst00001
+tst00001: rpi3b
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/tst00001.elf
+
+
+
+##
+## -- Run the rpi3b test tst00002
+##    ---------------------------
+.PHONY: tst00002
+tst00002: rpi3b
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/tst00002.elf
 

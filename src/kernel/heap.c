@@ -484,7 +484,7 @@ size_t HeapExpand(void)
 
     while (kHeap->endAddr < newEnd) {
         pfn_t pfn = PmmAlloc(ORD_4K);
-        MmuMapPage((addr64_t)kHeap->endAddr, pfn.frameBlock, PTE_KERNEL_DATA);
+        MmuMapPage((addr64_t)kHeap->endAddr, pfn.physAddr, PTE_KERNEL_DATA);
         kHeap->endAddr += PAGE_SIZE;
         rv += PAGE_SIZE;
     }
@@ -646,20 +646,13 @@ void HeapInit(void)
 #endif
 
     for ( ; vAddr < vLimit; vAddr += 0x1000) {
-        kprintf("Mapping Heap page %p\n",vAddr);
-        MmuMapPage(vAddr, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
-        MmuPrintKernelMapping(vAddr);
+        MmuMapPage(vAddr, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
     }
 
     // -- Set up the heap structure and list of open blocks
     KHeapFooter_t *tmpFtr;
 
     for (unsigned int i = 0; i < sizeof(fixedList); i ++) ((uint8_t *)fixedList)[i] = 0;
-
-    kprintf("AFTER FIXED LIST INIT\n");
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
 
     // -- Build the first free block which is all allocated
     fixedList[0].block = (KHeapHeader_t *)heapStart;
@@ -668,56 +661,28 @@ void HeapInit(void)
     fixedList[0].size = INITIAL_HEAP;
 
 
-    kprintf("AFTER FIXED LIST [0]\n");
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
-
     _heap.strAddr = (uint8_t *)heapStart;
     _heap.endAddr = ((uint8_t *)_heap.strAddr) + fixedList[0].size;
     _heap.maxAddr = (uint8_t *)MMU_HEAP_END;
 
 
-    kprintf("AFTER STRUCTURE INIT\n");
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
-
     _heap.heapMemory = _heap.heap512 = _heap.heap1K =
             _heap.heap4K = _heap.heap16K = &fixedList[0];
 
 
-    kprintf("AFTER POINTER ASSIGN\n");
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
-
-    kprintf("Create the first block\n");
     fixedList[0].block->_magicUnion.magicHole = HEAP_MAGIC;
     fixedList[0].block->_magicUnion.isHole = 1;
     fixedList[0].block->size = fixedList[0].size;
     fixedList[0].block->entry = &fixedList[0];
 
 
-    kprintf("AFTER BLOCK INIT\n");          // <-- first bad
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
-
-    kprintf("Create the first footer\n");
     tmpFtr = (KHeapFooter_t *)(((char *)fixedList[0].block) +
             fixedList[0].size - sizeof(KHeapFooter_t));
-    kprintf("  Footer Location = %p\n", tmpFtr);
 
-    for (addr64_t va = MMU_HEAP_START; va < INITIAL_HEAP + MMU_HEAP_START; va += 0x1000) {
-        MmuPrintKernelMapping(va);
-    }
 
     tmpFtr->_magicUnion.magicHole = fixedList[0].block->_magicUnion.magicHole;
-    kprintf("  Populated the magic number; set the first block\n");
     tmpFtr->hdr = fixedList[0].block;
 
-    kprintf("Final initialization\n");
     fixedListUsed = 1;
     kHeap = &_heap;
 

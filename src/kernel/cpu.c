@@ -111,7 +111,6 @@ void EarlyPerCoreInit(int c)
     struct PerCpuData_t *core = &(cpu[c]);
 
     // -- allocate stacks for this core
-    kprintf("Early core init for core %d\n", c);
     core->irqStack = (void *)AllocateKernelStack();
     core->fiqStack = (void *)AllocateKernelStack();
     core->svcStack = (void *)AllocateKernelStack();

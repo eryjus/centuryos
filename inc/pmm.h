@@ -39,6 +39,7 @@ typedef enum {
     ORD_512K = 7,   //!< 512K frame
     ORD_1M   = 8,   //!< 1M frame
     ORD_2M   = 9,   //!< 2M frame
+    ORD_UNK  = -1,  //!< Unknown size
 } PmmOrder_t;
 
 
@@ -49,7 +50,8 @@ typedef enum {
 //! in a non-trivial type (structure).
 //------------------------------------------------------------------------------------------------------------
 typedef struct pfn_t {
-    uint32_t frameBlock;        //!< This is the physical address of the frame block, not a frame number
+    uint32_t physAddr;          //!< This is the physical address of the frame block, no shifting!
+    PmmOrder_t ord;             //!< The order of this frame block
 } pfn_t;
 
 
@@ -59,7 +61,7 @@ typedef struct pfn_t {
 //--------------------------------------------------
 void PmmInit(void);
 pfn_t PmmAlloc(PmmOrder_t order);
-void PmmFree(pfn_t pfn, PmmOrder_t order);
+void PmmFree(pfn_t pfn);
 void PmmPrintStat(void);
 
 

@@ -38,7 +38,7 @@ static inline uint64_t MmuKernelL3Offset(addr64_t addr) { return (addr >> (12)) 
 //-------------------------------------------------------------------------------------
 void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (cpu[0].online) kprintf("Mapping 4K address %p to frame at %p\n", addr, loc);
+//    if (cpu[0].online) kprintf("Mapping 4K address %p to frame at %p\n", addr, loc);
     addr &= (~0xfff);
     loc &= (~0xfff);
     flags |= 0x03;
@@ -47,14 +47,14 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuKernelL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
+        t1[o1] = PmmAlloc(ORD_4K).physAddr | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
     uint64_t o2 = MmuKernelL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
+        t2[o2] = PmmAlloc(ORD_4K).physAddr | flags;
     }
 
     uint64_t *t3 = (uint64_t *)MmuKernelL3Table(addr);
@@ -89,7 +89,7 @@ void MmuMapPage(addr64_t addr, uint64_t loc, uint64_t flags)
 //-------------------------------------------------------------------------------------
 void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
 {
-    if (cpu[0].online) kprintf("Mapping 2M address %p to frame at %p\n", addr, loc);
+//    if (cpu[0].online) kprintf("Mapping 2M address %p to frame at %p\n", addr, loc);
     addr &= (~0xfffff);
     loc &= (~0xfffff);
     flags |= 0x03;
@@ -98,7 +98,7 @@ void MmuMapPageBlock2M(addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuKernelL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
+        t1[o1] = PmmAlloc(ORD_4K).physAddr | flags;
     }
 
     uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
@@ -143,8 +143,13 @@ void MmuBootCleanup(void)
     // -- The 64K block at address 0x00000 to 0x30000 can now be freed
     pfn_t pfn;
 
-    pfn.frameBlock = 0x00000;
-    PmmFree(pfn, 6);
+    pfn.physAddr = 0x00000;
+    pfn.ord = ORD_128K;
+    PmmFree(pfn);
+
+    pfn.physAddr = 0x20000;
+    pfn.ord = ORD_64K;
+    PmmFree(pfn);
 }
 
 
@@ -279,9 +284,8 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
 
     if (e3 & 3) {
         if (freeFrame) {
-            pfn_t pfn = { e3 & 0xfffff000 };
-            kprintf("1. Freeing PFN %x\n", pfn.frameBlock);
-            PmmFree(pfn, ORD_4K);
+            pfn_t pfn = { e3 & 0xfffff000, ORD_4K };
+            PmmFree(pfn);
         }
 
 
@@ -293,9 +297,8 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
             if (t3[i] & 1) return;
         }
 
-        pfn_t pfn = { (uint64_t)t3 & 0xfffff000 };
-        kprintf("2. Freeing PFN %x\n", pfn.frameBlock);
-        PmmFree(pfn, ORD_4K);
+        pfn_t pfn = { (uint64_t)t3 & 0xfffff000, ORD_4K };
+        PmmFree(pfn);
     }
 }
 
@@ -327,9 +330,8 @@ static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
         } else {
             // that somethins is a 2M page block
             if (freeFrame) {
-                pfn_t pfn = { e2 & 0xfffff000 };
-                PmmFree(pfn, ORD_2M);
-                kprintf("3. Freeing PFN %x\n", pfn.frameBlock);
+                pfn_t pfn = { e2 & 0xfffff000, ORD_2M };
+                PmmFree(pfn);
             }
         }
 
@@ -342,9 +344,8 @@ static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
             if (t2[i] & 1) return;
         }
 
-        pfn_t pfn = { ((uint32_t)((uint64_t)t2)) & 0xfffff000 };
-        kprintf("4. Freeing PFN %x\n", pfn.frameBlock);
-        PmmFree(pfn, ORD_4K);
+        pfn_t pfn = { ((uint32_t)((uint64_t)t2)) & 0xfffff000, ORD_4K };
+        PmmFree(pfn);
     }
 }
 

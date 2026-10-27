@@ -56,7 +56,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o1 = MmuUserL1Offset(addr);
 
     if ((t1[o1] & 0x1) == 0) {
-        t1[o1] = PmmAlloc(ORD_4K).frameBlock | flags;
+        t1[o1] = PmmAlloc(ORD_4K).physAddr | flags;
     }
 
     addr64_t a1 = t1[o1] & 0x0000fffffffff000;
@@ -65,7 +65,7 @@ void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags)
     uint64_t o2 = MmuUserL2Offset(addr);
 
     if ((t2[o2] & 0x1) == 0) {
-        t2[o2] = PmmAlloc(ORD_4K).frameBlock | flags;
+        t2[o2] = PmmAlloc(ORD_4K).physAddr | flags;
     }
 
     addr64_t a2 = t2[o2] & 0x0000fffffffff000;
@@ -267,9 +267,9 @@ void MmuUnmapUserPage(addr64_t ttbr0, addr64_t addr)
                     // if empty, free the table
                     if (emptyTable) {
                         uint64_t frame = e2 & 0xfffff000;
-                        pfn_t pfn = { frame };
+                        pfn_t pfn = { frame, ORD_4K };
                         t2[o2] = 0;
-                        PmmFree(pfn, ORD_4K);
+                        PmmFree(pfn);
 
 
                         // shoot down the whole TLB instead of 1G of 4K pages
@@ -283,9 +283,9 @@ void MmuUnmapUserPage(addr64_t ttbr0, addr64_t addr)
                 } else {
                     // someting is a 2M page block
                     uint64_t frame = e2 & 0xfffff000;
-                    pfn_t pfn = { frame };
+                    pfn_t pfn = { frame, ORD_2M };
                     t2[o2] = 0;
-                    PmmFree(pfn, ORD_2M);
+                    PmmFree(pfn);
                 }
 
                 t2[o2] = 0;
@@ -314,9 +314,9 @@ void MmuUnmapUserPage(addr64_t ttbr0, addr64_t addr)
             // if empty, free the table
             if (emptyTable) {
                 uint64_t frame = e1 & 0xfffff000;
-                pfn_t pfn = { frame };
+                pfn_t pfn = { frame, ORD_4K };
                 t1[o1] = 0;
-                PmmFree(pfn, ORD_4K);
+                PmmFree(pfn);
 
 
                 // shoot down the whole TLB instead of 1G of 4K pages

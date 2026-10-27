@@ -51,14 +51,14 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
     uint64_t ro = (img->dataStart - img->roStart) / 4096;
     uint64_t data = (img->bssStart - img->dataStart) / 4096;
     uint64_t bss = (img->bssEnd - img->bssStart) / 4096;
-    addr64_t ttbr0 = PmmAlloc(ORD_4K).frameBlock;
+    addr64_t ttbr0 = PmmAlloc(ORD_4K).physAddr;
     addr64_t loc = text;
 
     for (uint64_t i = 0; i < text; i ++) {
         // map the text section
         pfn_t frame = PmmAlloc(ORD_4K);
-        memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_CODE);
+        memcpy(PhysicalToVirtual(frame.physAddr), image, 4096);
+        MmuMapUserPage(ttbr0, loc, frame.physAddr, PTE_USER_CODE);
         loc += 4096;
         image += 4096;
     }
@@ -66,8 +66,8 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
     for (uint64_t i = 0; i < ro; i ++) {
         // map the rodata section
         pfn_t frame = PmmAlloc(ORD_4K);
-        memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_RODATA);
+        memcpy(PhysicalToVirtual(frame.physAddr), image, 4096);
+        MmuMapUserPage(ttbr0, loc, frame.physAddr, PTE_USER_RODATA);
         loc += 4096;
         image += 4096;
     }
@@ -75,8 +75,8 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
     for (uint64_t i = 0; i < data; i ++) {
         // map the data section
         pfn_t frame = PmmAlloc(ORD_4K);
-        memcpy(PhysicalToVirtual(frame.frameBlock), image, 4096);
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_DATA);
+        memcpy(PhysicalToVirtual(frame.physAddr), image, 4096);
+        MmuMapUserPage(ttbr0, loc, frame.physAddr, PTE_USER_DATA);
         loc += 4096;
         image += 4096;
     }
@@ -87,10 +87,10 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
 
         // quick and dirty memset
         for (int i = 0; i < 4096; i ++) {
-            ((uint8_t *)PhysicalToVirtual(frame.frameBlock))[i] = 0;
+            ((uint8_t *)PhysicalToVirtual(frame.physAddr))[i] = 0;
         }
 
-        MmuMapUserPage(ttbr0, loc, frame.frameBlock, PTE_USER_DATA);
+        MmuMapUserPage(ttbr0, loc, frame.physAddr, PTE_USER_DATA);
         loc += 4096;
         image += 4096;
     }

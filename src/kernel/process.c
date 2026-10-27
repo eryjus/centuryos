@@ -285,7 +285,7 @@ void ProcessInit(void)
     //  This 1 4K page will hold pointers to 512 processes (current OS limit is 64)
     //  A second page will increase that to 1024 processes.
     //-----------------------------------------------------------------------------
-    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+    MmuMapPage(PCB_TABLE, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
 
 
     //---------------------------------------------------------------------------------
@@ -515,8 +515,6 @@ bool Reschedule(void)
     if (unlikely(core->needResched)) {
         if (unlikely(core->noResched)) goto exit;
 
-        UartPutC_NoLock(core->coreId + '0');
-
         switch(pcb->state) {
         case PROCESS_STATE_READY:
         case PROCESS_STATE_RUNNING:
@@ -683,7 +681,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
         rv->context.spsr_el1 = 0x0;
 
         for (int i = 0; i < USER_MAX_STACK_FRAMES; i ++) {
-            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).frameBlock, PTE_USER_DATA);
+            MmuMapUserPage(ttbr0, USER_INITIAL_SP - ((i + 1) * 4096), PmmAlloc(ORD_4K).physAddr, PTE_USER_DATA);
         }
     } else {
         rv->context.ttbr0_el1 = 0;
@@ -693,7 +691,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
-    kprintf(".. Adding process %s to the processTable\n", name);
+//    kprintf(".. Adding process %s to the processTable\n", name);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {

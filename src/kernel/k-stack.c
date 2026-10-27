@@ -100,16 +100,16 @@ void *AllocateKernelStack(void)
                 // -- now we have the base of the stack, skip the guard page and then map the other pages
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-                MmuMapPage(stack, PmmAlloc(ORD_4K).frameBlock, PTE_KERNEL_DATA);
+                MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-                kprintf("Allocated a stack at TOS %p, base %p\n", stack, stack - 4096 * 4);
+//                kprintf("Allocated a stack at TOS %p, base %p\n", stack, stack - 4096 * 4);
 
                 return (void *)stack;
             }
@@ -128,10 +128,6 @@ void FreeKernelStack(void *stackTop)
 {
     addr64_t stack = (addr64_t)stackTop;
 
-    kprintf("Freeing Kernel stack at %p\n", stackTop);
-    DumpKernelStacks();
-
-
     //
     // -- perform some sanity checks
     //    --------------------------
@@ -139,13 +135,13 @@ void FreeKernelStack(void *stackTop)
     if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1))) + STACK_SIZE;
 
     stack -= PAGE_SIZE;
-//    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, false);
 
     stack -= PAGE_SIZE;
-//    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, false);
 
     stack -= PAGE_SIZE;
-//    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, false);
 
     // -- this final adjustment puts the stack back to the bottom
     stack -= PAGE_SIZE;
@@ -156,8 +152,6 @@ void FreeKernelStack(void *stackTop)
     int j = stack % 64;
 
     kStackMgr.map[i] &= ~(1 << j);
-
-    DumpKernelStacks();
 }
 
 
