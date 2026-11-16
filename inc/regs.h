@@ -90,7 +90,7 @@ inline void WFE(void) { __asm__ volatile("dmb sy\n wfe" ::: "memory"); }
 //! Data Memory Barrier at the System Level.
 //! This is the most common used data barrier.  It is used for ordering stores/loads when sequence matters.
 //---------------------------------------------------------------------------------------------------------
-inline void MemoryVisibilityBarrier(void) { DMB_SY(); }
+inline void MemoryVisibilityBarrier(void) { DMB_SY(); ISB(); }
 
 
 

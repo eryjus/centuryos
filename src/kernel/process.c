@@ -795,9 +795,11 @@ more:
     }
 
     pcb->state = state;
+    MemoryVisibilityBarrier();
 
     if (q) {
-        EnqueueProcess(q, pcb, cmp);
+        SpinlockLock(&q->lock);
+        EnqueueProcess_NoLock(q, pcb, cmp);
         CurrentProcess()->daif = SpinlockUnlockNoRestore(&q->lock);
     }
 

@@ -43,26 +43,6 @@
 
 
 
-#include "types.h"
-#include "driver.h"
-#include "cpu.h"
-#include "regs.h"
-#include "pic.h"
-#include "pmm.h"
-#include "mmu.h"
-#include "spinlock.h"
-#include "mmio.h"
-#include "uart.h"
-#include "ansi.h"
-#include "error.h"
-#include "heap.h"
-#include "process.h"
-#include "k-stack.h"
-#include "syscall.h"
-
-#include "debugger.h"
-
-
 
 //
 // -- Some compiler hints
@@ -155,4 +135,27 @@ int logprintf(int core, const char *fmt, ...);
 
 
 void PrintLog(int l);
+
+
+
+
+#include "types.h"
+#include "driver.h"
+#include "cpu.h"
+#include "regs.h"
+#include "pic.h"
+#include "pmm.h"
+#include "mmu.h"
+#include "spinlock.h"
+#include "mmio.h"
+#include "uart.h"
+#include "ansi.h"
+#include "error.h"
+#include "heap.h"
+#include "process.h"
+#include "k-stack.h"
+#include "syscall.h"
+
+#include "debugger.h"
+
 
