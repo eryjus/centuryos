@@ -183,7 +183,7 @@ This is a `ProcessControlBlock_t` structure.
 | `context`         | Always          | IRQ Current Process | IRQ Current Process  | The entire `AArch64Context_t` structure.  See note 1.              |
 | `pid`             | Always          | None                | None                 | Written on init; read-only thereafter.                             |
 | `state`           | On a queue      | queue.lock          | queue.lock           | Make sure the lock is held before changing this element.           |
-| `state`           | current process | None                | None                 | Make sure the change is made after acquiring the lock.             |
+| `state`           | current process | None                | None                 |                                                                    |
 | `daif`            | Always          | Current Process     | Current Process      |                                                                    |
 | `type`            | Always          | None                | Init                 |                                                                    |
 | `priority`        | Always          | None                | Init                 |                                                                    |
