@@ -111,3 +111,11 @@ tst00001: rpi3b
 tst00002: rpi3b
 	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/tst00002.elf
 
+
+##
+## -- Run the rpi3b test tst00003
+##    ---------------------------
+.PHONY: tst00003
+tst00003: rpi3b
+	qemu-system-aarch64 -M raspi3b -serial stdio -kernel bin/kernel/tst00003.elf
+
