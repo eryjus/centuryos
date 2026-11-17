@@ -109,8 +109,6 @@ void *AllocateKernelStack(void)
                 MmuMapPage(stack, PmmAlloc(ORD_4K).physAddr, PTE_KERNEL_DATA);
                 stack += PAGE_SIZE;
 
-//                kprintf("Allocated a stack at TOS %p, base %p\n", stack, stack - 4096 * 4);
-
                 return (void *)stack;
             }
         }
@@ -132,16 +130,16 @@ void FreeKernelStack(void *stackTop)
     // -- perform some sanity checks
     //    --------------------------
     if (stack < STACK_START || stack > STACK_START + (STACK_ARRAY_SIZE * 64 * STACK_SIZE)) return;
-    if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1))) + STACK_SIZE;
+    if (stack & (~(STACK_SIZE - 1))) stack = (stack & (~(STACK_SIZE - 1)));
 
     stack -= PAGE_SIZE;
-    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, true);
 
     stack -= PAGE_SIZE;
-    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, true);
 
     stack -= PAGE_SIZE;
-    MmuUnmapKernelPage(stack, false);
+    MmuUnmapKernelPage(stack, true);
 
     // -- this final adjustment puts the stack back to the bottom
     stack -= PAGE_SIZE;

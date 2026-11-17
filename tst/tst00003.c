@@ -42,7 +42,7 @@ void Init(void)
     kprintf("Starting position:\n");
     PmmPrintStat();
 
-    for (int i = 0; i < 1; i ++) {
+    for (int i = 0; i < 100; i ++) {
         ReadyProcess(CreateProcess("Test", TestProc, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
         DelayMs(500);
     }
