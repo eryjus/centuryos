@@ -274,13 +274,13 @@ void SetTcr_El1(void)
 //! @param      addr        The virtual address to unmap
 //! @param      freeFrame   Whether to free the frame
 //-------------------------------------------------------
-static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
+static bool MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
 {
     // check that the mapping exists at L3
     uint64_t *t3 = (uint64_t *)MmuKernelL3Table(addr);
     uint64_t o3 = MmuKernelL3Offset(addr);
     uint64_t e3 = t3[o3];
-
+    int core = GetCpuCore();
 
     if (e3 & 3) {
         if (freeFrame) {
@@ -290,16 +290,24 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
 
 
         t3[o3] = 0;
+        if (core != 0) IpiSend(0, IPI_SHOOTDOWN, addr, 0, 0);
+        if (core != 1) IpiSend(1, IPI_SHOOTDOWN, addr, 0, 0);
+        if (core != 2) IpiSend(2, IPI_SHOOTDOWN, addr, 0, 0);
+        if (core != 3) IpiSend(3, IPI_SHOOTDOWN, addr, 0, 0);
 
 
         // Can the table be released?
         for (int i = 0; i < 512; i ++) {
-            if (t3[i] & 1) return;
+            if (t3[i] & 1) return false;
         }
 
         pfn_t pfn = { (uint64_t)t3 & 0xfffff000, ORD_4K };
         PmmFree(pfn);
+
+        return true;
     }
+
+    return false;
 }
 
 
@@ -313,12 +321,13 @@ static void MmuUnmapKernelPageL3(addr64_t addr, bool freeFrame)
 //! @param      addr        The virtual address to unmap
 //! @param      freeFrame   Whether to free the frame
 //-------------------------------------------------------
-static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
+static bool MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
 {
     // check that the mapping exists at L2
     uint64_t *t2 = (uint64_t *)MmuKernelL2Table(addr);
     uint64_t o2 = MmuKernelL2Offset(addr);
     uint64_t e2 = t2[o2];
+    bool canFree = false;
 
 
     if (e2 & 1) {
@@ -326,27 +335,36 @@ static void MmuUnmapKernelPageL2(addr64_t addr, bool freeFrame)
 
         if (e2 & 2) {
             // that something is a normal table
-            MmuUnmapKernelPageL3(addr, freeFrame);
+            canFree = MmuUnmapKernelPageL3(addr, freeFrame);
         } else {
             // that somethins is a 2M page block
             if (freeFrame) {
                 pfn_t pfn = { e2 & 0xfffff000, ORD_2M };
                 PmmFree(pfn);
             }
+            canFree = true;
         }
 
 
-        t2[o2] = 0;
+        if (canFree) {
+            t2[o2] = 0;
+        } else {
+            return false;
+        }
 
 
         // Can the table be released?
         for (int i = 0; i < 512; i ++) {
-            if (t2[i] & 1) return;
+            if (t2[i] & 1) return false;
         }
 
         pfn_t pfn = { ((uint32_t)((uint64_t)t2)) & 0xfffff000, ORD_4K };
         PmmFree(pfn);
+
+        return true;
     }
+
+    return false;
 }
 
 
@@ -370,6 +388,7 @@ void MmuUnmapKernelPage(addr64_t addr, bool freeFrame)
     uint64_t *t1 = (uint64_t *)MmuKernelL1Table();
     uint64_t o1 = MmuKernelL1Offset(addr);
     uint64_t e1 = t1[o1];
+    uint64_t daif = DisableIRQ();
 
 
     if (e1 & 1) {
@@ -380,6 +399,8 @@ void MmuUnmapKernelPage(addr64_t addr, bool freeFrame)
             MmuUnmapKernelPageL2(addr, freeFrame);
         }
     }
+
+    RestoreIRQ(daif);
 }
 
 
