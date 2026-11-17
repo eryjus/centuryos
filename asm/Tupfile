@@ -1,5 +1,5 @@
 include_rules
 
 
-: foreach $(WS)/asm/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I ../inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -S -o - -O2 -Wall -Wextra %f | sed -n 's/.*equ \(.*\)/.equ \1/p' > %o |> %B.inc
+: foreach $(WS)/asm/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I ../kernel/inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -S -o - -O2 -Wall -Wextra %f | sed -n 's/.*equ \(.*\)/.equ \1/p' > %o |> %B.inc
 

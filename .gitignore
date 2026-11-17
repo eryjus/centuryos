@@ -8,6 +8,14 @@ split-log
 
 *.log
 
+kernel/bin/*.img
+kernel/bin/*.elf
+kernel/bin/*.map
+kernel/bin/*.sym
+kernel/bin/*.dis
+kernel/bin/*.str
+
+
 bin/kernel/*.img
 bin/kernel/*.elf
 bin/kernel/*.map
@@ -17,7 +25,8 @@ bin/kernel/*.str
 bin/pgm/*.elf
 bin/pgm/*.bin
 
-obj/kernel/*.o
+kernel/obj/*.o
+
 obj/pgm/*.o
 obj/pgm/**/*.o
 obj/tst/*.o
