@@ -691,7 +691,6 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
 
 
     // -- add this process to the to the global table
-//    kprintf(".. Adding process %s to the processTable\n", name);
     SpinlockLock(&processTable.lock);
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
@@ -886,6 +885,8 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
 
     }
 
+
+
     FreeKernelStack((void *)pcb->kernelStackBase);
 
 
@@ -936,7 +937,7 @@ void ProcessReaper(void)
 
 
         if (!didSomething) {
-            DelayMs(10000);
+            DelayMs(1000);
         }
     }
 }
