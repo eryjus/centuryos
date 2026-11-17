@@ -1,10 +1,10 @@
 include_rules
 
 
-: $(WS)/kernel/obj/boot.o | $(WS)/lib/kernel/libcent.a $(WS)/kernel/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=kernel8.map %f -L $(WS)/lib/kernel -lcent -lgcc -o %o |> kernel8.elf | kernel8.map
+: $(WS)/kernel/obj/boot.o | $(WS)/kernel/lib/libcent.a $(WS)/kernel/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=kernel8.map %f -L $(WS)/kernel/lib -lcent -lgcc -o %o |> kernel8.elf | kernel8.map
 : kernel8.elf |> aarch64-elf-objdump -D %f > %o |> kernel8.dis
 : kernel8.elf |> aarch64-elf-nm -n %f > %o |> kernel8.sym
 : kernel8.elf |> aarch64-elf-objdump -s -j .rodata %f > %o |> kernel8.str
 : kernel8.elf | kernel8.dis kernel8.sym kernel8.str |> aarch64-elf-objcopy %f -O binary %o |> kernel8.img
 
-: foreach $(WS)/obj/tst/*.o | $(WS)/kernel/obj/boot.o $(WS)/lib/kernel/libcent.a $(WS)/kernel/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=%B.map -L $(WS)/lib/kernel $(WS)/kernel/obj/boot.o %f -lcent -lgcc -o %o |> %B.elf | %B.map
+: foreach $(WS)/obj/tst/*.o | $(WS)/kernel/obj/boot.o $(WS)/kernel/lib/libcent.a $(WS)/kernel/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=%B.map -L $(WS)/kernel/lib $(WS)/kernel/obj/boot.o %f -lcent -lgcc -o %o |> %B.elf | %B.map
