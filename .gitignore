@@ -14,23 +14,12 @@ kernel/bin/*.map
 kernel/bin/*.sym
 kernel/bin/*.dis
 kernel/bin/*.str
-
-
-bin/kernel/*.img
-bin/kernel/*.elf
-bin/kernel/*.map
-bin/kernel/*.sym
-bin/kernel/*.dis
-bin/kernel/*.str
-bin/pgm/*.elf
-bin/pgm/*.bin
-
+kernel/lib/*.a
 kernel/obj/*.o
 
 obj/pgm/*.o
 obj/pgm/**/*.o
 obj/tst/*.o
 
-kernel/lib/*.a
 
 
