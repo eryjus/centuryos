@@ -33,7 +33,7 @@ volatile addr64_t *startLoc = (volatile addr64_t *)0xffffff80000001d8;
 extern void Core1(void);
 extern void Core2(void);
 extern void Core3(void);
-extern void Init(void);
+extern void Init(void) __attribute__((weak));
 
 
 

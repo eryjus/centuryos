@@ -93,6 +93,11 @@ void SvcHandler(void)
     unsigned service = ReadESR_EL1() & 0xffff;
 
     switch (service) {
+    case SVC_EXIT:
+        EndProcess();
+        break;
+
+
     case SVC_YIELD:
         SvcYield();
         break;

@@ -47,7 +47,7 @@ SECTIONS
     {
         _textStart = .;
         *(.entry)
-        *(.text.*)
+        *(.text .text.*)
         . = ALIGN(4096); /* align to page size */
     } :text
 
