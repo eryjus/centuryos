@@ -364,7 +364,7 @@ static pfn_t PmmAllocFrom(pfn_t *array, int order)
 //! @returns    The pfn number for the allocated block.
 //! @retval     NULL_PFN    When the PMM is out of memory
 //! @see        @ref PmmOrder_t
-//! @see        [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see        [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note       The calling function is required to keep track of the sizes allocated.
 //----------------------------------------------------------------------------------
 pfn_t PmmAlloc(PmmOrder_t order)

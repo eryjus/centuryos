@@ -1,0 +1,4 @@
+include_rules
+
+
+: foreach $(WS)/kernel/test/obj/*.o | $(WS)/kernel/obj/boot.o $(WS)/kernel/lib/libcent.a $(WS)/kernel/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib -Wl,-Map=%B.map -L $(WS)/kernel/lib $(WS)/kernel/obj/boot.o %f -lcent -lgcc -o %o |> %B.elf | %B.map

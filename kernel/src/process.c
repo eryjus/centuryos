@@ -98,7 +98,7 @@ typedef struct ProcessTable_t {
 //! @note The @ref processTable variable is an array, but is mapped into virtual memory directly.  Therefore,
 //!       this pointer is really an array of pointers (each element will be allocated from the kernel heap).
 //! @see    ProcessInit()
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //-----------------------------------------------------------------------------------------------------------
 ProcessTable_t processTable = { { 0, -1, 0, 90, "processTable" }, (volatile ProcessControlBlock_t **)PCB_TABLE };
 
@@ -135,7 +135,7 @@ const char *stsDesc[] = {
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //----------------------------------------------------------------------------------------------------------------
 ProcQueue_t readyQueue;
 
@@ -147,7 +147,7 @@ ProcQueue_t readyQueue;
 //! @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev and
 //! @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t blockedQueue;
 
@@ -159,7 +159,7 @@ ProcQueue_t blockedQueue;
 //! queue will be set up so that @ref ProcQueue_t.ring is `NULL` and in @ref ProcQueue_t.ring the @ref WaitQueueNode_t.prev
 //! and @ref WaitQueueNode_t.next members point to @ref ProcQueue_t.ring.
 //! @see ProcessInit().
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //---------------------------------------------------------------------------------------------------------------------------
 ProcQueue_t delayedQueue;
 
@@ -169,7 +169,7 @@ ProcQueue_t delayedQueue;
 //! Check if a process queue is empty.
 //! @param   q      The queue to check if empty
 //! @return         Whether the queue is empty (`true`) or not (`false`)
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel process
 //-------------------------------------------------------------------------------------------------
 static bool QueueEmpty_NoLock(ProcQueue_t *q)
@@ -205,7 +205,7 @@ static void DequeueProcess_NoLock(ProcessControlBlock_t *pcb)
 //! Dequeue a process from a its process queue.
 //! This function will dequeue a process from its queue, checking to make sure it is not already de-queued.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel process
 //---------------------------------------------------------------------------------------------------------
 static void DequeueProcess(ProcessControlBlock_t *pcb)
@@ -227,7 +227,7 @@ static void DequeueProcess(ProcessControlBlock_t *pcb)
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
 //! @param  cmp     The @ref ProcessCompare function to use.
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
@@ -254,7 +254,7 @@ static void EnqueueProcess_NoLock(ProcQueue_t *q, ProcessControlBlock_t *pcb, Pr
 //! @param  q       The @ref ProcQueue_t for the queue on which to place the pcb.
 //! @param  pcb     The @ref ProcessControlBlock_t of the process to dequeue.
 //! @param  cmp     The @ref ProcessCompare function to use.
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel process
 //------------------------------------------------------------------------------------------------------
 static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCompare cmp)
@@ -278,7 +278,7 @@ static void EnqueueProcess(ProcQueue_t *q, ProcessControlBlock_t *pcb, ProcessCo
 //--------------------------------------------------------------------------------------
 void ProcessInit(void)
 {
-    extern uint8_t _binary_______bin_pgm_idle_bin_start[];
+    extern uint8_t _binary____user_space_bin_idle_bin_start[];
 
 
     //-----------------------------------------------------------------------------
@@ -300,7 +300,7 @@ void ProcessInit(void)
     for (int i = 0; i < 4; i ++) {
         if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
-        ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary_______bin_pgm_idle_bin_start);
+        ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary____user_space_bin_idle_bin_start);
         processTable.array[0] = NULL;
         pcb->name[4] = i + '0';
         pcb->core_affinity = i;
@@ -358,7 +358,7 @@ void ProcessInit(void)
 //!     5   Debugger                           5    4    3   RUN         1
 //!     6   PrintA                             3    3    1   HLD         0
 //! @endcode
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Debugger
 //------------------------------------------------------------------------------------
 void DumpProcTable(void)
@@ -421,7 +421,7 @@ void DumpProcTable(void)
 //!     8   PrintC                             3
 //!     9   PrintD                             3
 //! @endcode
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note           Debugger
 //------------------------------------------------------------------------------------------------------
 static void DumpQueue(ProcQueue_t *q)
@@ -610,7 +610,7 @@ exit:
 //! Create a new Process in the @ref PROCESS_STATE_STARTING status.
 //! Creates a nre process, adding it to the @ref processTable in the @ref PROCESS_STATE_STARTING
 //! status.  All of the register values in @ref ProcessControlBlock_t will be set to 0.
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel Process
 //----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0)
@@ -718,7 +718,7 @@ exit:
 //! to the @ref readyQueue.
 //! @param  pcb     The process to move to the @ref readyQueue
 //! @return         The value passed in the pcb parameter
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note        Kernel Process
 //------------------------------------------------------------------------------------------------
 ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
@@ -739,7 +739,7 @@ ProcessControlBlock_t *ReadyProcess(ProcessControlBlock_t *pcb)
 //! @param  state   The new state of the process after this call
 //! @param  q       The queue on which to place the process; if NULL, do not queue the process
 //! @param  cmp     The compare function used to determine queue order
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //! @note           Kernel Process
 //--------------------------------------------------------------------------------------------------------
 void DoBlockProcess(ProcessState_t state, ProcQueue_t *q, ProcessCompare cmp)
@@ -816,7 +816,7 @@ more:
 //! @param  pid     The PID for which to find its @ref ProcessControlBlock_t.
 //! @returns        The associated @ref ProcessControlBlock_t for the pid.
 //! @retval     NULL    when the pid is not found.
-//! @see [Lock Ownership Map](../ref/OwnershipMap.md)
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
 //--------------------------------------------------------------------------------------------------------
 volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 {
