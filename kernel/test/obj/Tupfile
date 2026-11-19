@@ -1,0 +1,8 @@
+include_rules
+
+
+# Compile the tests
+: foreach $(WS)/kernel/test/src/*.s | $(WS)/asm/asm.inc |> aarch64-elf-as -I $(WS)/asm -o %o %f |> %B.o
+: foreach $(WS)/kernel/test/src/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I $(WS)/include -I $(WS)/kernel/inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -c -o %o -O2 -Wall -Wextra %f |> %B.o
+
+

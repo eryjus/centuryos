@@ -1,0 +1,4 @@
+include_rules
+
+
+: $(WS)/kernel/obj/*.o |> ar cr %o %f |> libcent.a

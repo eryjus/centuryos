@@ -943,11 +943,11 @@ WARN_LOGFILE           =
 # spaces. See also FILE_PATTERNS and EXTENSION_MAPPING
 # Note: If this tag is empty the current directory is searched.
 
-INPUT                    = ../inc                           \
-                            ../src                          \
-                            ../ref/ExceptionStack.md        \
-                            ../ref/UserMemoryMap.md         \
-                            ../ref/OwnershipMap.md          \
+INPUT                    = ../kernel/inc                    \
+                            ../kernel/src                   \
+                            ref/ExceptionStack.md           \
+                            ref/UserMemoryMap.md            \
+                            ref/OwnershipMap.md             \
                             ../LICENSE.md                   \
                             ../README.md
 
