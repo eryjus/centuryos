@@ -151,6 +151,7 @@ void MmuUnmapKernelPage(addr64_t addr, bool freeFrame);
 
 void MmuMapUserPage(addr64_t ttbr0, addr64_t addr, uint64_t loc, uint64_t flags);
 void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr);
+void MmuUnmapUserMemorySpace(addr64_t ttbr0);
 
 
 //

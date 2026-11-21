@@ -183,7 +183,7 @@ void MmuPrintUserMapping(addr64_t ttbr0, addr64_t addr)
     entry = t3[o3];
 
     if (entry & 1) {
-        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", (addr64_t)t2 & ~(0xfff), o3, entry & 0x0000fffffffff000);
+        kprintf("  Page3 | %p |      %d\t   |  4K  | %p | ", (addr64_t)t3 & ~(0xfff), o3, entry & 0x0000fffffffff000);
         kprintf("%s ", entry & (1ul << 54) ? "XN" : "xn");
         kprintf("%s ", entry & (1ul << 11) ? "g" : "G");
         kprintf("%s ", entry & (1ul << 10) ? "AF" : "af");
@@ -333,5 +333,46 @@ void MmuUnmapUserPage(addr64_t ttbr0, addr64_t addr)
 
     // the L1 kernel table will never be removed
 }
+
+
+
+//-------------------------------------------------
+//  Unmap an entire user-space program memory space
+//-------------------------------------------------
+void MmuUnmapUserMemorySpace(addr64_t ttbr0)
+{
+    uint64_t *t1 = (uint64_t *)PhysicalToVirtual(ttbr0 & 0xfffff000);
+    for (int x = 0; x < 2; x ++) {
+        if ((t1[x] & 1) == 0) continue;
+
+        uint64_t *t2 = (uint64_t *)PhysicalToVirtual(t1[x] & 0xfffff000);
+        for (int y = 0; y < 512; y ++) {
+            if ((t2[y] & 1) == 0) continue;
+
+            uint64_t *t3 = (uint64_t *)PhysicalToVirtual(t2[y] & 0xfffff000);
+            for (int z = 0; z < 512; z ++) {
+                if ((t3[z] & 1) == 0) continue;
+
+                // -- free the page
+                pfn_t pfn = { t3[z] & 0xfffff000, ORD_4K };
+                PmmFree(pfn);
+            }
+
+            // -- free the table
+            pfn_t pfn = { t2[y] & 0xfffff000, ORD_4K };
+            PmmFree(pfn);
+        }
+
+        // -- free the table
+        pfn_t pfn = { t1[x] & 0xfffff000, ORD_4K };
+        PmmFree(pfn);
+    }
+
+    // -- free the main table
+    pfn_t pfn = { ttbr0 & 0xfffff000, ORD_4K };
+    PmmFree(pfn);
+}
+
+
 
 

@@ -90,7 +90,13 @@ void FiqHandler(void)
 //----------------------------------------------------------------------------------
 void SvcHandler(void)
 {
+    unsigned ec = (ReadESR_EL1() >> 26) & 0x3f;
     unsigned service = ReadESR_EL1() & 0xffff;
+
+    if (ec != 0x15) {
+        extern void Panic(void) __attribute__((noreturn));
+        Panic();
+    }
 
     switch (service) {
     case SVC_EXIT:
@@ -109,7 +115,7 @@ void SvcHandler(void)
 
     default: {
             char msg[128];
-            sprintf(msg, "Unknown or Unsupported Service call: %x", service);
+            sprintf(msg, "Unknown or Unsupported Service call: 0x%x", service);
             SavePanicEl1(msg);
         }
     }
