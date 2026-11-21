@@ -881,10 +881,9 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
 
 
     // perform user-space cleanup
-    if (pcb->type == PROCESS_TYPE_USER) {
-
+    if (pcb->type == PROCESS_TYPE_USER && pcb->context.ttbr0_el1 != 0) {
+        MmuUnmapUserMemorySpace(pcb->context.ttbr0_el1);
     }
-
 
 
     FreeKernelStack((void *)pcb->kernelStackBase);

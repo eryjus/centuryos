@@ -18,7 +18,6 @@
 // -- To keep this in the first portion of the binary
 //    -----------------------------------------------
     .globl  _start
-    .org    0x10000            // -- make sure this is before the .section directive to keep things clean
     .section    .entry
 
 

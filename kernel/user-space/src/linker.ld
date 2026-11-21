@@ -98,12 +98,13 @@ SECTIONS
      *    ------------------------
      */
     /DISCARD/ : {
-        *(.text) /* Discard stray .text sections not in .text.boot */
+/*        *(.text) /* Discard stray .text sections not in .text.boot */
         *(.comment)
         *(.note*)
         *(.eh_frame)
         *(.rel.*)
         *(.rela.*)
+        *(.debug*)
     }
 }
 

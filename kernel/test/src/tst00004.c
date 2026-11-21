@@ -38,11 +38,12 @@ void Init(void)
     PmmPrintStat();
 
     for (int i = 0; i < 100; i ++) {
+        kprintf("%d\n", i);
         ReadyProcess(LaunchUserProgram("Test", _binary____user_space_bin_exit_bin_start));
         DelayMs(500);
     }
 
-    DelayMs(1500);
+    DelayMs(15000);     // pause for 15 seconds to let the reaper win the race
     kprintf("\n\nEnding position:\n");
     PmmPrintStat();
 

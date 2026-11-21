@@ -11,22 +11,22 @@
 
 make
 for i in {1..30} ; do
-    timeout --foreground 2m make tst00001 >> `date +%Y%m%d%H%M%S`-2m.log;
+    timeout --foreground 2m make tst00001 >> t001-`date +%Y%m%d%H%M%S`-2m.log;
 done
 for i in {1..8} ; do
-    timeout --foreground 15m make tst00001 >> `date +%Y%m%d%H%M%S`-15m.log;
+    timeout --foreground 15m make tst00001 >> t001-`date +%Y%m%d%H%M%S`-15m.log;
 done
 for i in {1..2} ; do
-    timeout --foreground 60m make tst00001 >> `date +%Y%m%d%H%M%S`-60m.log;
+    timeout --foreground 60m make tst00001 >> t001-`date +%Y%m%d%H%M%S`-60m.log;
 done
 
 
 ## Find problems that need to be called out
-grep -El '(Crash|ASSERT)' *.log
+grep -El '(Crash|ASSERT)' t001-*.log
 if [ $? = 1 ] ; then
     ## remove logs which show no problem to reduce the noise
-    rm -f `grep -EL '(Crash|ASSERT)' *.log`
-    wc -m *.log
+    rm -f `grep -EL '(Crash|ASSERT)' t001-*.log`
+    wc -m t001-*.log
     exit 0
 fi
 

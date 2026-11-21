@@ -52,7 +52,7 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
     uint64_t data = (img->bssStart - img->dataStart) / 4096;
     uint64_t bss = (img->bssEnd - img->bssStart) / 4096;
     addr64_t ttbr0 = PmmAlloc(ORD_4K).physAddr;
-    addr64_t loc = text;
+    addr64_t loc = img->textStart;
 
     for (uint64_t i = 0; i < text; i ++) {
         // map the text section
@@ -95,8 +95,7 @@ ProcessControlBlock_t *LaunchUserProgram(const char *name, void *image)
         image += 4096;
     }
 
-
-    return CreateProcess(name, (void (*)(void))text, PROCESS_TYPE_USER, PROCESS_PTY_MED, ttbr0);
+    return CreateProcess(name, (void (*)(void))img->textStart, PROCESS_TYPE_USER, PROCESS_PTY_MED, ttbr0);
 }
 
 
