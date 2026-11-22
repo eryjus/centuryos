@@ -870,6 +870,8 @@ void ProcessKillPid(uint32_t pid)
 //---------------------------------------------------------------------------------------------
 void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
 {
+    kprintf("Reaping %s\n", pcb->name);
+
     // -- first, relase all locks held by this process
     for (int i = 0; i < pcb->lockStack.locksHeld; i ++) {
         pcb->lockStack.stack[i]->daif = 0;

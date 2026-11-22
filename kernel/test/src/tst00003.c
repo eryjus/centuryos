@@ -36,15 +36,20 @@ void TestProc(void) {
 //    -----------------------------------------
 void Init(void)
 {
-    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW, 0));
+    char buf[64];
+
+    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
     DelayMs(500);
 
     kprintf("Starting position:\n");
     PmmPrintStat();
 
     for (int i = 0; i < 100; i ++) {
-        kprintf("%d\n", i);
-        ReadyProcess(CreateProcess("Test", TestProc, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
+        kprintf("Starting Test%d\n", i);
+        sprintf(buf, "Test%d", i);
+        ReadyProcess(CreateProcess(buf, TestProc, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
+
+
         DelayMs(500);
     }
 

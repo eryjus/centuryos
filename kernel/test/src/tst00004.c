@@ -31,7 +31,7 @@ extern uint8_t _binary____user_space_bin_exit_bin_start[];
 //    -----------------------------------------
 void Init(void)
 {
-    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_LOW, 0));
+    ReadyProcess(CreateProcess("Reaper", ProcessReaper, PROCESS_TYPE_KERNEL, PROCESS_PTY_OS, 0));
     DelayMs(500);
 
     kprintf("Starting position:\n");

@@ -63,9 +63,6 @@ void Init(void)
     }
 
 
-//    kprintf("\n\nIntermediate position:\n");
-//    PmmPrintStat();
-
     for (int i = 0; i < MAX_FRAMES; i ++) {
         PmmFree(array[i]);
     }
