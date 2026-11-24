@@ -213,6 +213,9 @@ typedef struct ProcessControlBlock_t {
     uint32_t pid;                       //!< Process ID.
                                         //! @concurrency @ref ProcessControlBlock_t::pid is set in @ref CreateProcess
                                         //! and is read-only thereafter.  Races are inconsequential.
+    uint32_t parentPid;                 //!< Parent Process ID.
+                                        //!  @concurrency written at creation.  May be updated when the current process
+                                        //!  or when terminated.
     volatile ProcessState_t state;      //!< Current state.
                                         //! @concurrency @ref ProcessControlBlock_t::state is questionable.  It
                                         //! is not explicitly managed in all cases and may be updated without

@@ -10,6 +10,7 @@ This map is current as of changes made on 16-Sep.
 |  1   | `readyQueue.lock`          | `Spinlock_t`  | Interrupt |
 |  2   | `delayedQueue.lock`        | `Spinlock_t`  | Interrupt |
 |  3   | `blockedQueue.lock`        | `Spinlock_t`  | Interrupt |
+|  89  | `pidLock`                  | `Spinlock_t`  | Process   |
 |  90  | `procTable.lock`           | `Spinlock_t`  | Process   |
 |  99  | `schedulerLock`            | `Spinlock_t`  | Unused    |
 | 100  | `heapLock`                 | `Spinlock_t`  | Process   |

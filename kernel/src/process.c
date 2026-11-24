@@ -18,6 +18,25 @@
 
 
 
+//--------------------------------------------
+//! The lock for manipulting the @ref nextPid.
+//--------------------------------------------
+Spinlock_t pidLock = { 0, -1, 0, 89, "nextPid" };
+
+
+
+//----------------------------------------------------------------------------
+//! The next process ID that will be used.
+//! This is the next process ID that will be used for creating a process.  All
+//! idle processes are PID 0 (there are 4 of them).  After that, each process
+//! get a PID starting from 1.
+//! @concurrency Protected by @ref pidLock
+//----------------------------------------------------------------------------
+static uint32_t nextPid = 0;
+
+
+
+
 //-------------------------------------------------------------------------------------------------------------
 //! Retrieve the pointer to the current processes @ref ProcessControlBlock_t struture.
 //! While controlling race conditions, retrieve the pointer to the current @ref ProcessControlBlock_t struture.
@@ -298,6 +317,8 @@ void ProcessInit(void)
     //  make 4 idle processes -- no spinlock is needed because the OS is not running.
     //-------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) {
+        nextPid = 0;
+
         if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary____user_space_bin_idle_bin_start);
@@ -309,6 +330,8 @@ void ProcessInit(void)
 
         pcb->state = PROCESS_STATE_RUNNING;
     }
+
+    nextPid = 1;
 
 
     //---------------------------------------------------------------------------------------
@@ -615,8 +638,6 @@ exit:
 //----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0)
 {
-    static uint32_t nextPid = 0;
-
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
@@ -658,7 +679,14 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->kernelStackBase = (addr64_t)(AllocateKernelStack());
     rv->context.sp_el1 = rv->kernelStackBase - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
+
+    SpinlockLock(&pidLock);
     rv->pid = nextPid ++;
+    SpinlockUnlock(&pidLock);
+
+    ProcessControlBlock_t *parent = CurrentProcess();
+    rv->parentPid = parent != NULL ?  parent->pid : 0;
+
     rv->state = PROCESS_STATE_STARTING;
     rv->type = type;
     rv->priority = pty;
@@ -822,6 +850,8 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 {
     volatile ProcessControlBlock_t *rv = NULL;
 
+    if (pid == 0) return cpu[GetCpuCore()].idleThread;
+
     SpinlockLock(&processTable.lock);
 
     // -- add this process to the to the global table
@@ -848,7 +878,7 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 //-------------------------------------------------------------------------------------------
 void ProcessKillPid(uint32_t pid)
 {
-    if (pid < 4) return;        // protect the idle processes
+    if (pid == 0) return;        // protect the idle processes
     ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)ProcessGetPcb(pid);
     if (!pcb) return;
     if (pcb == CurrentProcess()) EndProcess();
