@@ -945,9 +945,11 @@ WARN_LOGFILE           =
 
 INPUT                    = ../kernel/inc                    \
                             ../kernel/src                   \
+                            ref/ABI.md                      \
                             ref/ExceptionStack.md           \
-                            ref/UserMemoryMap.md            \
                             ref/OwnershipMap.md             \
+                            ref/UnitTests.md                \
+                            ref/UserMemoryMap.md            \
                             ../LICENSE.md                   \
                             ../README.md
 

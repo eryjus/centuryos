@@ -18,6 +18,7 @@
 
 
 #include "kernel.h"
+#include "stdlib.h"
 
 
 void PrintA(void) {
@@ -165,7 +166,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
 
-    EndProcess();
+    EndProcess(EXIT_SUCCESS);
     while (true) {}
 }
 

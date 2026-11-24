@@ -63,6 +63,7 @@ typedef enum {
     PROCESS_STATE_ZOMBIE,               //!< a dead process that needs to be cleaned up
     PROCESS_STATE_HELD,                 //!< A held process waiting for release
     PROCESS_STATE_DELAY,                //!< A process delaying for some period of time
+    PROCESS_STATE_ENDED,                //!< A process that has exited on its own
 } ProcessState_t;
 
 
@@ -214,8 +215,10 @@ typedef struct ProcessControlBlock_t {
                                         //! @concurrency @ref ProcessControlBlock_t::pid is set in @ref CreateProcess
                                         //! and is read-only thereafter.  Races are inconsequential.
     uint32_t parentPid;                 //!< Parent Process ID.
-                                        //!  @concurrency written at creation.  May be updated when the current process
+                                        //!  @concurrency Written at creation.  May be updated when the current process
                                         //!  or when terminated.
+    int exitStatus;                     //!< Exit status reported at the end of the process.
+                                        //!  @concurrency Updated on termination.
     volatile ProcessState_t state;      //!< Current state.
                                         //! @concurrency @ref ProcessControlBlock_t::state is questionable.  It
                                         //! is not explicitly managed in all cases and may be updated without
@@ -374,13 +377,8 @@ inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQ
 
 
 //--------------------------------------------------------------------------------------------------------
-//! Quit the current process running.
-//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
-//! queue.  The process must be the currently running process.
-//! @see [Lock Ownership Map](ref/OwnershipMap.md)
-//! @note           Kernel Process
+//  Quit the current process running.
 //--------------------------------------------------------------------------------------------------------
-inline void EndProcess(void) { DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone); }
-
+void EndProcess(int status);
 
 

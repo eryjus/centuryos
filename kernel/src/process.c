@@ -15,6 +15,7 @@
 
 
 #include "kernel.h"
+#include "stdlib.h"
 
 
 
@@ -688,6 +689,7 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->parentPid = parent != NULL ?  parent->pid : 0;
 
     rv->state = PROCESS_STATE_STARTING;
+    rv->exitStatus = 0;
     rv->type = type;
     rv->priority = pty;
     rv->timeSlice = pty;
@@ -881,9 +883,15 @@ void ProcessKillPid(uint32_t pid)
     if (pid == 0) return;        // protect the idle processes
     ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)ProcessGetPcb(pid);
     if (!pcb) return;
-    if (pcb == CurrentProcess()) EndProcess();
+    if (pcb == CurrentProcess()) {
+        DisableIRQ();
+        cpu[GetCpuCore()].needResched = true;
+        pcb->state = PROCESS_STATE_TERMINATED;
+        SaveYieldEl1();         // will never return from here
+    }
 
 
+    //! @todo this is a bug (#835) and will need to be fixed.
     BreakCores();
     DequeueProcess(pcb);
     pcb->state = PROCESS_STATE_TERMINATED;
@@ -975,5 +983,17 @@ void ProcessReaper(void)
 
 
 
+//--------------------------------------------------------------------------------------------------------
+//! Quit the current process running.
+//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
+//! queue.  The process must be the currently running process.
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+void EndProcess(int status)
+{
+    CurrentProcess()->exitStatus = status & 0xff;
+    DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone);
+}
 
 

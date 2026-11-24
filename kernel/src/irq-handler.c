@@ -100,7 +100,7 @@ void SvcHandler(void)
 
     switch (service) {
     case SVC_EXIT:
-        EndProcess();
+        EndProcess(CurrentProcess()->context.x0);
         break;
 
 
