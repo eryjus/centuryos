@@ -1,0 +1,22 @@
+include_rules
+
+
+# User Pgms: Copy them directly into obj files
+: foreach $(WS)/kernel/user-space/bin/*.bin |> aarch64-elf-objcopy -I binary -O elf64-littleaarch64 -B aarch64 --rename-section .data=.rodata.idle,alloc,load,readonly,data,contents --set-section-alignment .data=8 %f %o |> user-space-%B.o
+
+
+
+# Compile the main kernel
+: foreach $(WS)/kernel/src/*.s | $(WS)/kernel/asm/asm.inc |> aarch64-elf-as -I $(WS)/kernel/asm -o %o %f |> %B.o
+: foreach $(WS)/kernel/src/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I $(WS)/include -I $(WS)/kernel/inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -c -o %o -O2 -Wall -Wextra %f |> %B.o
+
+
+
+# Service 0: Yield the CPU
+: foreach $(WS)/kernel/src/yield/*.s | $(WS)/kernel/asm/asm.inc |> aarch64-elf-as -I $(WS)/kernel/asm -o %o %f |> %B.o
+: foreach $(WS)/kernel/src/yield/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I $(WS)/include -I $(WS)/kernel/inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -c -o %o -O2 -Wall -Wextra %f |> %B.o
+
+# Service 1: Panic the OS
+: foreach $(WS)/kernel/src/panic/*.s | $(WS)/kernel/asm/asm.inc |> aarch64-elf-as -I $(WS)/kernel/asm -o %o %f |> %B.o
+: foreach $(WS)/kernel/src/panic/*.c |> aarch64-elf-gcc -Werror -mgeneral-regs-only -mcmodel=large -g -I $(WS)/include -I $(WS)/kernel/inc -D AARCH64 -fno-omit-frame-pointer -ffreestanding -c -o %o -O2 -Wall -Wextra %f |> %B.o
+

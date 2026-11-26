@@ -1,4 +1,0 @@
-include_rules
-
-
-: $(WS)/obj/kernel/*.o |> ar cr %o %f |> cent.a
