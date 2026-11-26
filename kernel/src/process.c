@@ -889,6 +889,35 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 
 
 
+//-------------------------------------------------------------------------
+//! Move any child processes from the terminating process to its parent.
+//! This function will re-home any ending processes to its parent, or idle.
+//-------------------------------------------------------------------------
+void ProcessChildRehome(volatile ProcessControlBlock_t *pcb)
+{
+    SpinlockLock(&processTable.lock);
+
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        if (processTable.array[i] != NULL) {
+            ProcessControlBlock_t *child = processTable.array[i];
+
+            SpinlockUnlock(&processTable.lock);
+            SpinlockLock(&child->lock);
+
+            if (child->parentPid == pcb->pid) {
+                child->parentPid = pcb->parentPid;
+            }
+
+            SpinlockUnlock(&child->lock);
+            SpinlockLock(&processTable.lock);
+        }
+    }
+
+    SpinlockUnlock(&processTable.lock);
+}
+
+
+
 //-------------------------------------------------------------------------------------------
 //! Kill a process by its PID.
 //! Given a PID, kill the process.  If the PID it not valid, do nothing.  If the PID is self,
@@ -900,10 +929,13 @@ void ProcessKillPid(uint32_t pid)
     if (pid == 0) return;        // protect the idle processes
     ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)ProcessGetPcb(pid);
     if (!pcb) return;
+
+    ProcessChildRehome(pcb);
+
     if (pcb == CurrentProcess()) {
         DisableIRQ();
         cpu[GetCpuCore()].needResched = true;
-        pcb->state = PROCESS_STATE_TERMINATED;
+        pcb->state = PROCESS_STATE_TERMINATING;
         SaveYieldEl1();         // will never return from here
     }
 
@@ -911,7 +943,7 @@ void ProcessKillPid(uint32_t pid)
     //! @todo this is a bug (#835) and will need to be fixed.
     BreakCores();
     DequeueProcess(pcb);
-    pcb->state = PROCESS_STATE_TERMINATED;
+    pcb->state = PROCESS_STATE_TERMINATING;
     ResumeCores();
 }
 
@@ -1020,6 +1052,8 @@ void ProcessReaper(void)
 void EndProcess(int status)
 {
     ProcessControlBlock_t *pcb = CurrentProcess();
+
+    ProcessChildRehome(pcb);
 
     pcb->exitStatus = status & 0xff;
     pcb->state = PROCESS_STATE_TERMINATING;
