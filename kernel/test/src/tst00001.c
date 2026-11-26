@@ -166,7 +166,7 @@ void Init(void)
     ReadyProcess(CreateProcess("PrintM", PrintM, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
     ReadyProcess(CreateProcess("PrintN", PrintN, PROCESS_TYPE_KERNEL, PROCESS_PTY_MED, 0));
 
-    EndProcess(EXIT_SUCCESS);
+    ExitEl1(EXIT_SUCCESS);
     while (true) {}
 }
 

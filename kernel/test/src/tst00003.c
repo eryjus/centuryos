@@ -26,7 +26,7 @@
 
 
 void TestProc(void) {
-    EndProcess(EXIT_SUCCESS);
+    ExitEl1(EXIT_SUCCESS);
 }
 
 

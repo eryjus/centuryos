@@ -306,9 +306,9 @@ PanicHandler:
     mov     x1, sp                          // get the current stack
     str     x1, [x0, #AARCH64_SPEL1]        // this will save the current stack pointer into the process pcb
 
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
     mov     sp, x3                          // set the new stack
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
 
     mrs     x1, sp_el0                      // get the sp for EL0
     str     x1, [x0, #AARCH64_SPEL0]        // save it into the structure
@@ -408,9 +408,9 @@ HandlerMorePcb:
     mov     x1, sp                          // get the current stack
     str     x1, [x0, #AARCH64_SPEL1]        // this will save the current stack pointer into the process pcb
 
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
     mov     sp, x3                          // set the new stack
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
 
     mrs     x1, sp_el0                      // get the sp for EL0
     str     x1, [x0, #AARCH64_SPEL0]        // save it into the structure
@@ -515,9 +515,9 @@ RestoreTask:
     msr     sp_el0, x1                      // restore the stack
 
     ldr     x1, [x0, #AARCH64_SPEL1]        // load sp_el1 from the struture
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
     mov     sp, x1                          // restore the current stack
-    isb                                     // create an instruction sunchronizaion barrier
+    isb                                     // create an instruction synchronizaion barrier
 
 
     //

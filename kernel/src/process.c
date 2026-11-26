@@ -138,13 +138,16 @@ volatile bool scheduleEnable = false;
 //---------------------------------------------------------------------------
 const char *stsDesc[] = {
     "TERM",     // Terminated (including self-terminated)
+    "TERM",     // Terminating (final switch away from this process)
     "RDY ",     // Ready to CPU time
     "RUN ",     // Currently running on the CPU
-    "WAIT",     // Blocked and waiting for an event
+    "BLK ",     // Blocked and waiting for an event
     "STR ",     // This process is being started
     "ZMB ",     // Died for some reason (likely a fault of some kind) and waiting to be cleaned up
     "HLD ",     // Explicitly held to keep from getting CPU time
     "DLYW",     // A process delayed from execution for some period of time
+    "CLN",      // The process resources have been cleaned up
+    "WAIT",     // Waiting for a chile to complete, as in the `wait` syscall
 };
 
 
@@ -547,12 +550,20 @@ bool Reschedule(void)
             if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb, CmpPty);
             break;
 
+        case PROCESS_STATE_TERMINATING:
+            pcb->state = PROCESS_STATE_TERMINATED;
+            // fall through
+
         case PROCESS_STATE_BLOCKED:
         case PROCESS_STATE_HELD:
         case PROCESS_STATE_TERMINATED:
         case PROCESS_STATE_ZOMBIE:
         case PROCESS_STATE_DELAY:
+        case PROCESS_STATE_WAITING:
             break;
+
+        case PROCESS_STATE_CLEANED:
+            SavePanicEl1("Running process is noted as already CLEANED\n");
 
         case PROCESS_STATE_STARTING:
             SavePanicEl1("Running process is noted as STARTING\n");
@@ -700,6 +711,12 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
+    rv->lock.lock = 0;
+    rv->lock.core = -1;
+    rv->lock.daif = 0;
+    rv->lock.rank = 88;
+    rv->lock.name = rv->name;
 
     rv->lockStack.locksHeld = 0;
     for (int i = 0; i < MAX_LOCK; i ++) rv->lockStack.stack[i] = NULL;
@@ -904,11 +921,15 @@ void ProcessKillPid(uint32_t pid)
 //! Deallocate and destroy an ended process.
 //! This function will deallocate all resources for a terminated process.  This will start with
 //! releasing all held locks.  All of the TTBR0 is deallocated as well.
-//! @param      pcb     The process which is terminated
+//! @param      _pcb     The process which is terminated
 //---------------------------------------------------------------------------------------------
-void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
+void ProcessDestroy(volatile ProcessControlBlock_t *_pcb)
 {
+    ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)_pcb;
+
     kprintf("Reaping %s\n", pcb->name);
+
+    SpinlockLock(&pcb->lock);
 
     // -- first, relase all locks held by this process
     for (int i = 0; i < pcb->lockStack.locksHeld; i ++) {
@@ -920,6 +941,9 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
     }
 
 
+    ProcessControlBlock_t *parent = (ProcessControlBlock_t *)ProcessGetPcb(pcb->parentPid);
+
+
     // perform user-space cleanup
     if (pcb->type == PROCESS_TYPE_USER && pcb->context.ttbr0_el1 != 0) {
         MmuUnmapUserMemorySpace(pcb->context.ttbr0_el1);
@@ -929,8 +953,12 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
     FreeKernelStack((void *)pcb->kernelStackBase);
 
 
-    // release the pcb back to the heap
-    HeapFree((void *)pcb);
+    pcb->state = PROCESS_STATE_CLEANED;
+
+
+    SpinlockUnlock(&pcb->lock);
+
+    if (parent->state == PROCESS_STATE_WAITING) ReadyProcess(parent);
 }
 
 
@@ -961,7 +989,6 @@ void ProcessReaper(void)
                 volatile ProcessControlBlock_t *pcb = processTable.array[i];
 
                 if (pcb->state == PROCESS_STATE_TERMINATED || pcb->state == PROCESS_STATE_ZOMBIE) {
-                    processTable.array[i] = NULL;
                     didSomething = true;
 
                     // release the lock on the table while we destroy this process
@@ -992,8 +1019,11 @@ void ProcessReaper(void)
 //--------------------------------------------------------------------------------------------------------
 void EndProcess(int status)
 {
-    CurrentProcess()->exitStatus = status & 0xff;
-    DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone);
+    ProcessControlBlock_t *pcb = CurrentProcess();
+
+    pcb->exitStatus = status & 0xff;
+    pcb->state = PROCESS_STATE_TERMINATING;
+    SaveYieldEl1();         // does not return
 }
 
 

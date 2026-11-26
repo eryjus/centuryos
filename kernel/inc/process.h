@@ -56,6 +56,7 @@ struct ProcQueue_t;
 //--------------------------------------------------------
 typedef enum {
     PROCESS_STATE_TERMINATED,           //!< properly terminated and ready for use
+    PROCESS_STATE_TERMINATING,          //!< This process is being terminated
     PROCESS_STATE_READY,                //!< ready for execution by the scheduler
     PROCESS_STATE_RUNNING,              //!< running on a core
     PROCESS_STATE_BLOCKED,              //!< blocked by something (LCKW, MTXW, MSGW, etc.)
@@ -63,7 +64,8 @@ typedef enum {
     PROCESS_STATE_ZOMBIE,               //!< a dead process that needs to be cleaned up
     PROCESS_STATE_HELD,                 //!< A held process waiting for release
     PROCESS_STATE_DELAY,                //!< A process delaying for some period of time
-    PROCESS_STATE_ENDED,                //!< A process that has exited on its own
+    PROCESS_STATE_CLEANED,              //!< All components are cleaned up, leaving only the pcb
+    PROCESS_STATE_WAITING,              //!< This process is waiting for a child to complete
 } ProcessState_t;
 
 
@@ -266,6 +268,10 @@ typedef struct ProcessControlBlock_t {
                                         //! @ref ProcessControlBlock_t is placed on the @ref delayedQueue, the field
                                         //! is governed by the @ref ProcQueue_t lock.
     SpinlockStack_t lockStack;          //!< This is the list of locks held by the process.  It willbe used on termination.
+    Spinlock_t lock;                    //!< Lock for this structure when required.
+                                        //!  This lock is only required on termination, when both the `Reaper` process
+                                        //!  and the `wait` system call may want access to this structure at the same
+                                        //!  time.
     char name[32];                      //!< process name.
                                         //! @concurrency @ref ProcessControlBlock_t::priority is set in
                                         //! @ref CreateProcess and is read-only thereafter.  Races are inconsequential.
@@ -380,5 +386,14 @@ inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQ
 //  Quit the current process running.
 //--------------------------------------------------------------------------------------------------------
 void EndProcess(int status);
+
+
+
+//----------------------------------------------------------------------------------------------------
+//! Exit the current process running at EL1.
+//! When the current process wants to exit and is running at EL1, this function will complete the exit
+//! by changing to the SVC stack -- which will never be used by a process at EL1.
+//----------------------------------------------------------------------------------------------------
+void ExitEl1(int status);
 
 

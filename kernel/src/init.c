@@ -68,7 +68,7 @@ void Init(void)
     // Be rude and get the UART lock before we end
 
 //    SpinlockLock(spinlockUart0);
-    EndProcess(EXIT_SUCCESS);
+    ExitEl1(EXIT_SUCCESS);
     while (true) {}
 }
 
@@ -84,7 +84,7 @@ void TestMemory(void)
 
     DelayMs(100000);
     PmmPrintStat();
-    EndProcess(EXIT_SUCCESS);
+    ExitEl1(EXIT_SUCCESS);
 }
 
 
@@ -224,7 +224,7 @@ void PrintM(void) {
 void PrintN(void) {
     while (true) {
         kprintf("N");
-        EndProcess(EXIT_SUCCESS);
+        ExitEl1(EXIT_SUCCESS);
     }
 }
 
