@@ -1,6 +1,0 @@
-include_rules
-
-
-# Compile the common entry
-: foreach $(WS)/src/pgm/*.s |> aarch64-elf-as -o %o %f |> %B.o
-

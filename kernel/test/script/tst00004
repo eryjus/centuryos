@@ -1,0 +1,55 @@
+#! /usr/bin/env bash
+
+##=================================================================================================================
+## * 60 2-minutes tests
+##=================================================================================================================
+
+
+make
+for i in {1..30} ; do
+    timeout --foreground 2m make tst00004 >> t004-`date +%Y%m%d%H%M%S`.log;
+done
+
+exit=0
+
+for file in t004-*.log ; do
+    # Extract the Starting position block (everything after "Starting position:" up to "Ending position:")
+    starting=$(awk '
+        /^Starting position:/ { found=1; next }
+        /^0/   { found=0 }
+        found { print }
+    ' "$file")
+
+    # Extract the Ending position block (everything after "Ending position:" up to "Done")
+    ending=$(awk '
+        /^Ending position:/ { found=1; next }
+        /^Done$/            { found=0 }
+        found { print }
+    ' "$file")
+
+    # Normalize both blocks (trim trailing whitespace / empty lines)
+    starting=$(printf '%s\n' "$starting" | sed -e 's/[[:space:]]*$//' -e '/^$/d')
+    ending=$(printf '%s\n' "$ending"   | sed -e 's/[[:space:]]*$//' -e '/^$/d')
+
+    if [[ -z "$starting" || -z "$ending" ]]; then
+        echo "ERROR: Could not extract Starting or Ending position block" >&2
+        continue
+        exit=2
+    fi
+
+    if [[ "$starting" == "$ending" ]]; then
+        rm -f $file
+        continue
+    else
+        echo "FAIL: Starting and Ending positions differ" >&2
+        echo
+        echo "----- Starting -----"
+        echo "$starting"
+        echo
+        echo "----- Ending -----"
+        echo "$ending"
+        exit=1
+    fi
+done
+
+exit $exit

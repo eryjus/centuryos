@@ -1,0 +1,8 @@
+include_rules
+
+
+: $(WS)/kernel/user-space/obj/idle/*.o $(WS)/kernel/user-space/obj/entry.o | $(WS)/kernel/user-space/src/linker.ld |> aarch64-elf-gcc -g -T $(WS)/kernel/user-space/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib %f -lgcc -o %o |> idle.elf
+: idle.elf |> aarch64-elf-objcopy %f -O binary %o |> idle.bin
+
+: $(WS)/kernel/user-space/obj/exit/*.o $(WS)/kernel/user-space/obj/entry.o | $(WS)/kernel/user-space/src/linker.ld $(WS)/runtime/lib/libc.a |> aarch64-elf-gcc -g -T $(WS)/kernel/user-space/src/linker.ld -z max-page-size=0x1000 -ffreestanding -nostdlib  %f -L $(WS)/runtime/lib -lc -lgcc -o %o |> exit.elf
+: exit.elf |> aarch64-elf-objcopy %f -O binary %o |> exit.bin
