@@ -15,6 +15,26 @@
 
 
 #include "kernel.h"
+#include "stdlib.h"
+
+
+
+//--------------------------------------------
+//! The lock for manipulting the @ref nextPid.
+//--------------------------------------------
+Spinlock_t pidLock = { 0, -1, 0, 89, "nextPid" };
+
+
+
+//----------------------------------------------------------------------------
+//! The next process ID that will be used.
+//! This is the next process ID that will be used for creating a process.  All
+//! idle processes are PID 0 (there are 4 of them).  After that, each process
+//! get a PID starting from 1.
+//! @concurrency Protected by @ref pidLock
+//----------------------------------------------------------------------------
+static uint32_t nextPid = 0;
+
 
 
 
@@ -118,13 +138,16 @@ volatile bool scheduleEnable = false;
 //---------------------------------------------------------------------------
 const char *stsDesc[] = {
     "TERM",     // Terminated (including self-terminated)
+    "TERM",     // Terminating (final switch away from this process)
     "RDY ",     // Ready to CPU time
     "RUN ",     // Currently running on the CPU
-    "WAIT",     // Blocked and waiting for an event
+    "BLK ",     // Blocked and waiting for an event
     "STR ",     // This process is being started
     "ZMB ",     // Died for some reason (likely a fault of some kind) and waiting to be cleaned up
     "HLD ",     // Explicitly held to keep from getting CPU time
     "DLYW",     // A process delayed from execution for some period of time
+    "CLN",      // The process resources have been cleaned up
+    "WAIT",     // Waiting for a chile to complete, as in the `wait` syscall
 };
 
 
@@ -298,6 +321,8 @@ void ProcessInit(void)
     //  make 4 idle processes -- no spinlock is needed because the OS is not running.
     //-------------------------------------------------------------------------------
     for (int i = 0; i < 4; i ++) {
+        nextPid = 0;
+
         if (processTable.array[0]) kprintf("ERROR: Idle Process PCB entry is initialized; overwriting\n");
 
         ProcessControlBlock_t *pcb = LaunchUserProgram("idlex", _binary____user_space_bin_idle_bin_start);
@@ -309,6 +334,8 @@ void ProcessInit(void)
 
         pcb->state = PROCESS_STATE_RUNNING;
     }
+
+    nextPid = 1;
 
 
     //---------------------------------------------------------------------------------------
@@ -523,12 +550,20 @@ bool Reschedule(void)
             if (pcb != core->idleThread) EnqueueProcess(&readyQueue, pcb, CmpPty);
             break;
 
+        case PROCESS_STATE_TERMINATING:
+            pcb->state = PROCESS_STATE_TERMINATED;
+            // fall through
+
         case PROCESS_STATE_BLOCKED:
         case PROCESS_STATE_HELD:
         case PROCESS_STATE_TERMINATED:
         case PROCESS_STATE_ZOMBIE:
         case PROCESS_STATE_DELAY:
+        case PROCESS_STATE_WAITING:
             break;
+
+        case PROCESS_STATE_CLEANED:
+            SavePanicEl1("Running process is noted as already CLEANED\n");
 
         case PROCESS_STATE_STARTING:
             SavePanicEl1("Running process is noted as STARTING\n");
@@ -615,8 +650,6 @@ exit:
 //----------------------------------------------------------------------------------------------
 ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), ProcessType_t type, ProcessPty_t pty, addr64_t ttbr0)
 {
-    static uint32_t nextPid = 0;
-
     ProcessControlBlock_t *rv = HeapAlloc(sizeof(ProcessControlBlock_t), false);
 
     if (!rv) SavePanicEl1("Out of memory creating a process");
@@ -658,8 +691,16 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->kernelStackBase = (addr64_t)(AllocateKernelStack());
     rv->context.sp_el1 = rv->kernelStackBase - 32;    // leave room for the 4 registers
     rv->context.elr_el1 = (addr64_t)entry;
+
+    SpinlockLock(&pidLock);
     rv->pid = nextPid ++;
+    SpinlockUnlock(&pidLock);
+
+    ProcessControlBlock_t *parent = CurrentProcess();
+    rv->parentPid = parent != NULL ?  parent->pid : 0;
+
     rv->state = PROCESS_STATE_STARTING;
+    rv->exitStatus = 0;
     rv->type = type;
     rv->priority = pty;
     rv->timeSlice = pty;
@@ -670,6 +711,12 @@ ProcessControlBlock_t *CreateProcess(const char *name, void (*entry)(void), Proc
     rv->waitNode.queue = NULL;
     rv->waitNode.pcb = rv;
     rv->waitTimeout= 0;
+
+    rv->lock.lock = 0;
+    rv->lock.core = -1;
+    rv->lock.daif = 0;
+    rv->lock.rank = 88;
+    rv->lock.name = rv->name;
 
     rv->lockStack.locksHeld = 0;
     for (int i = 0; i < MAX_LOCK; i ++) rv->lockStack.stack[i] = NULL;
@@ -822,6 +869,8 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 {
     volatile ProcessControlBlock_t *rv = NULL;
 
+    if (pid == 0) return cpu[GetCpuCore()].idleThread;
+
     SpinlockLock(&processTable.lock);
 
     // -- add this process to the to the global table
@@ -840,6 +889,35 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 
 
 
+//-------------------------------------------------------------------------
+//! Move any child processes from the terminating process to its parent.
+//! This function will re-home any ending processes to its parent, or idle.
+//-------------------------------------------------------------------------
+void ProcessChildRehome(volatile ProcessControlBlock_t *pcb)
+{
+    SpinlockLock(&processTable.lock);
+
+    for (int i = 0; i < MAX_PROCESSES; i ++) {
+        if (processTable.array[i] != NULL) {
+            ProcessControlBlock_t *child = processTable.array[i];
+
+            SpinlockUnlock(&processTable.lock);
+            SpinlockLock(&child->lock);
+
+            if (child->parentPid == pcb->pid) {
+                child->parentPid = pcb->parentPid;
+            }
+
+            SpinlockUnlock(&child->lock);
+            SpinlockLock(&processTable.lock);
+        }
+    }
+
+    SpinlockUnlock(&processTable.lock);
+}
+
+
+
 //-------------------------------------------------------------------------------------------
 //! Kill a process by its PID.
 //! Given a PID, kill the process.  If the PID it not valid, do nothing.  If the PID is self,
@@ -848,15 +926,24 @@ volatile ProcessControlBlock_t *ProcessGetPcb(uint32_t pid)
 //-------------------------------------------------------------------------------------------
 void ProcessKillPid(uint32_t pid)
 {
-    if (pid < 4) return;        // protect the idle processes
+    if (pid == 0) return;        // protect the idle processes
     ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)ProcessGetPcb(pid);
     if (!pcb) return;
-    if (pcb == CurrentProcess()) EndProcess();
+
+    ProcessChildRehome(pcb);
+
+    if (pcb == CurrentProcess()) {
+        DisableIRQ();
+        cpu[GetCpuCore()].needResched = true;
+        pcb->state = PROCESS_STATE_TERMINATING;
+        SaveYieldEl1();         // will never return from here
+    }
 
 
+    //! @todo this is a bug (#835) and will need to be fixed.
     BreakCores();
     DequeueProcess(pcb);
-    pcb->state = PROCESS_STATE_TERMINATED;
+    pcb->state = PROCESS_STATE_TERMINATING;
     ResumeCores();
 }
 
@@ -866,11 +953,15 @@ void ProcessKillPid(uint32_t pid)
 //! Deallocate and destroy an ended process.
 //! This function will deallocate all resources for a terminated process.  This will start with
 //! releasing all held locks.  All of the TTBR0 is deallocated as well.
-//! @param      pcb     The process which is terminated
+//! @param      _pcb     The process which is terminated
 //---------------------------------------------------------------------------------------------
-void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
+void ProcessDestroy(volatile ProcessControlBlock_t *_pcb)
 {
+    ProcessControlBlock_t *pcb = (ProcessControlBlock_t *)_pcb;
+
     kprintf("Reaping %s\n", pcb->name);
+
+    SpinlockLock(&pcb->lock);
 
     // -- first, relase all locks held by this process
     for (int i = 0; i < pcb->lockStack.locksHeld; i ++) {
@@ -882,6 +973,9 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
     }
 
 
+    ProcessControlBlock_t *parent = (ProcessControlBlock_t *)ProcessGetPcb(pcb->parentPid);
+
+
     // perform user-space cleanup
     if (pcb->type == PROCESS_TYPE_USER && pcb->context.ttbr0_el1 != 0) {
         MmuUnmapUserMemorySpace(pcb->context.ttbr0_el1);
@@ -891,8 +985,12 @@ void ProcessDestroy(volatile ProcessControlBlock_t *pcb)
     FreeKernelStack((void *)pcb->kernelStackBase);
 
 
-    // release the pcb back to the heap
-    HeapFree((void *)pcb);
+    pcb->state = PROCESS_STATE_CLEANED;
+
+
+    SpinlockUnlock(&pcb->lock);
+
+    if (parent->state == PROCESS_STATE_WAITING) ReadyProcess(parent);
 }
 
 
@@ -923,7 +1021,6 @@ void ProcessReaper(void)
                 volatile ProcessControlBlock_t *pcb = processTable.array[i];
 
                 if (pcb->state == PROCESS_STATE_TERMINATED || pcb->state == PROCESS_STATE_ZOMBIE) {
-                    processTable.array[i] = NULL;
                     didSomething = true;
 
                     // release the lock on the table while we destroy this process
@@ -945,5 +1042,22 @@ void ProcessReaper(void)
 
 
 
+//--------------------------------------------------------------------------------------------------------
+//! Quit the current process running.
+//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
+//! queue.  The process must be the currently running process.
+//! @see [Lock Ownership Map](ref/OwnershipMap.md)
+//! @note           Kernel Process
+//--------------------------------------------------------------------------------------------------------
+void EndProcess(int status)
+{
+    ProcessControlBlock_t *pcb = CurrentProcess();
+
+    ProcessChildRehome(pcb);
+
+    pcb->exitStatus = status & 0xff;
+    pcb->state = PROCESS_STATE_TERMINATING;
+    SaveYieldEl1();         // does not return
+}
 
 

@@ -21,11 +21,12 @@
 
 
 #include "kernel.h"
+#include "stdlib.h"
 
 
 
 void TestProc(void) {
-    EndProcess();
+    ExitEl1(EXIT_SUCCESS);
 }
 
 

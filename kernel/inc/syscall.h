@@ -20,9 +20,8 @@
 //! Constants for system calls
 //----------------------------
 typedef enum {
-    SVC_YIELD = 100,      //!< Voluntarily Yield the CPU
-    SVC_PANIC = 101,      //!< Panic the kernel
-    SVC_QUIT = 102,       //!< Quit the running process
+    SVC_YIELD = 100,      //!< Voluntarily Yield the CPU.  @deprecated
+    SVC_PANIC = 101,      //!< Panic the kernel  @deprecated
 } Syscalls_t;
 
 

@@ -56,6 +56,7 @@ struct ProcQueue_t;
 //--------------------------------------------------------
 typedef enum {
     PROCESS_STATE_TERMINATED,           //!< properly terminated and ready for use
+    PROCESS_STATE_TERMINATING,          //!< This process is being terminated
     PROCESS_STATE_READY,                //!< ready for execution by the scheduler
     PROCESS_STATE_RUNNING,              //!< running on a core
     PROCESS_STATE_BLOCKED,              //!< blocked by something (LCKW, MTXW, MSGW, etc.)
@@ -63,6 +64,8 @@ typedef enum {
     PROCESS_STATE_ZOMBIE,               //!< a dead process that needs to be cleaned up
     PROCESS_STATE_HELD,                 //!< A held process waiting for release
     PROCESS_STATE_DELAY,                //!< A process delaying for some period of time
+    PROCESS_STATE_CLEANED,              //!< All components are cleaned up, leaving only the pcb
+    PROCESS_STATE_WAITING,              //!< This process is waiting for a child to complete
 } ProcessState_t;
 
 
@@ -213,6 +216,11 @@ typedef struct ProcessControlBlock_t {
     uint32_t pid;                       //!< Process ID.
                                         //! @concurrency @ref ProcessControlBlock_t::pid is set in @ref CreateProcess
                                         //! and is read-only thereafter.  Races are inconsequential.
+    uint32_t parentPid;                 //!< Parent Process ID.
+                                        //!  @concurrency Written at creation.  May be updated when the current process
+                                        //!  or when terminated.
+    int exitStatus;                     //!< Exit status reported at the end of the process.
+                                        //!  @concurrency Updated on termination.
     volatile ProcessState_t state;      //!< Current state.
                                         //! @concurrency @ref ProcessControlBlock_t::state is questionable.  It
                                         //! is not explicitly managed in all cases and may be updated without
@@ -260,6 +268,10 @@ typedef struct ProcessControlBlock_t {
                                         //! @ref ProcessControlBlock_t is placed on the @ref delayedQueue, the field
                                         //! is governed by the @ref ProcQueue_t lock.
     SpinlockStack_t lockStack;          //!< This is the list of locks held by the process.  It willbe used on termination.
+    Spinlock_t lock;                    //!< Lock for this structure when required.
+                                        //!  This lock is only required on termination, when both the `Reaper` process
+                                        //!  and the `wait` system call may want access to this structure at the same
+                                        //!  time.
     char name[32];                      //!< process name.
                                         //! @concurrency @ref ProcessControlBlock_t::priority is set in
                                         //! @ref CreateProcess and is read-only thereafter.  Races are inconsequential.
@@ -371,13 +383,17 @@ inline void DelayProcess(ProcessState_t state) { DoBlockProcess(state, &delayedQ
 
 
 //--------------------------------------------------------------------------------------------------------
-//! Quit the current process running.
-//! This function will move a @ref ProcessControlBlock_t entry from running and leave it removed from any
-//! queue.  The process must be the currently running process.
-//! @see [Lock Ownership Map](ref/OwnershipMap.md)
-//! @note           Kernel Process
+//  Quit the current process running.
 //--------------------------------------------------------------------------------------------------------
-inline void EndProcess(void) { DoBlockProcess(PROCESS_STATE_TERMINATED, NULL, CmpNone); }
+void EndProcess(int status);
 
+
+
+//----------------------------------------------------------------------------------------------------
+//! Exit the current process running at EL1.
+//! When the current process wants to exit and is running at EL1, this function will complete the exit
+//! by changing to the SVC stack -- which will never be used by a process at EL1.
+//----------------------------------------------------------------------------------------------------
+void ExitEl1(int status);
 
 

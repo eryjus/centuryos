@@ -10,127 +10,14 @@ This map is current as of changes made on 16-Sep.
 |  1   | `readyQueue.lock`          | `Spinlock_t`  | Interrupt |
 |  2   | `delayedQueue.lock`        | `Spinlock_t`  | Interrupt |
 |  3   | `blockedQueue.lock`        | `Spinlock_t`  | Interrupt |
+|  88  | `pcb->lock`                | `Spinlock_t`  | end/wait  |
+|  89  | `pidLock`                  | `Spinlock_t`  | Process   |
 |  90  | `procTable.lock`           | `Spinlock_t`  | Process   |
 |  99  | `schedulerLock`            | `Spinlock_t`  | Unused    |
 | 100  | `heapLock`                 | `Spinlock_t`  | Process   |
 | 150  | `pmm.lock`                 | `Spinlock_t`  | Process   |
 | 999  | `spinlocks[SPIN_UART0]`    | `Spinlock_t`  | Process   |
 | 9999 | `panicLock`                | `Spinlock_t`  | Interrupt |
-
-
-## Call Stack & Locks
-
-This section shows the call stack with the locks obtained along the way.  For the moment, this is focused on processes & the scheduler.  The other locks are mostly isolated.
-
-
-```
-IRQ
-  IrqHandler
-  Reschedule
-    EnqueueProcess [(1) readyQueue.lock: acquire/release]
-    [(2) delayedQueue.lock: acquire]
-    [(2) delayedQueue.lock: release]
-    QueueEmpty [(1) readyQueue.lock: acquire/release]
-    EnqueueProcess [(1) readyQueue.lock: acquire/release]
-    DequeueProcess [(1) readyQueue.lock: acquire/release]
-```
-
-```
-SaveYieldEl1
-  DoYield
-  Reschedule
-    EnqueueProcess [(1) readyQueue.lock: acquire/release]
-    [(2) delayedQueue.lock: acquire]
-    [(2) delayedQueue.lock: release]
-    QueueEmpty [(1) readyQueue.lock: acquire/release]
-    EnqueueProcess [(1) readyQueue.lock: acquire/release]
-    DequeueProcess [(1) readyQueue.lock: acquire/release]
-```
-
-```
-EndProcess
-  DoBlockProcess
-    SaveYieldEl1
-      DoYield
-        Reschedule
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          [(2) delayedQueue.lock: acquire]
-          [(2) delayedQueue.lock: release]
-          QueueEmpty [(1) readyQueue.lock: acquire/release]
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          DequeueProcess [(1) readyQueue.lock: acquire/release]
-```
-
-```
-DelayProcess
-  DoBlockProcess
-    [(2) delayedQueue.lock: acquire]
-      EnqueueProcess [(2) delayedQueue.lock: acquire/release] !! FIXME !!
-    [(2) delayedQueue.lock: release]
-    SaveYieldEl1
-      DoYield
-        Reschedule
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          [(2) delayedQueue.lock: acquire]
-          [(2) delayedQueue.lock: release]
-          QueueEmpty [(1) readyQueue.lock: acquire/release]
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          DequeueProcess [(1) readyQueue.lock: acquire/release]
-```
-
-```
-BlockProcess
-  DoBlockProcess
-    [(3) blockedQueue.lock: acquire]
-      EnqueueProcess [(3) blockedQueue.lock: acquire/release] !! FIXME !!
-    [(3) blockedQueue.lock: release]
-    SaveYieldEl1
-      DoYield
-        Reschedule
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          [(2) delayedQueue.lock: acquire]
-          [(2) delayedQueue.lock: release]
-          QueueEmpty [(1) readyQueue.lock: acquire/release]
-          EnqueueProcess [(1) readyQueue.lock: acquire/release]
-          DequeueProcess [(1) readyQueue.lock: acquire/release]
-```
-
-```
-ProcessGetPcb
-  [(90) processTable.lock: acquire/release]
-```
-
-```
-ReadyProcess
-  EnqueueProcess  [(1) readyQueue.lock: acquire/release]
-```
-
-```
-CreateProcess
-  HeapAlloc [(150) heapLock: acquire/release]
-  [(90) processTable.lock: acquire]
-  HeapFree [(150) heapLock: acquire/release]
-  [(90) processTable.lock: release]
-```
-
-```
-DumpDelayedQueue
-  DumpQueue [(2) delayedQueue.lock: acquire/release]
-```
-
-```
-DumpBlockedQueue
-  DumpQueue [(3) blockedQueue.lock: acquire/release]
-```
-
-```
-DumpReadyQueue
-  DumpQueue [(1) readyQueue.lock: acquire/release]
-```
-
-```
-DumpProcTable [(90) processTable.lock: acquire/release]
-```
 
 
 ## Ownerhip Map

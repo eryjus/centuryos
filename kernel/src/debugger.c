@@ -847,7 +847,8 @@ static void DebugPid(void)
 
         kprintf("Dumping Process %-8d\n", pid);
         kprintf("------------------------\n");
-        kprintf("PID . . . . . . . : %d\n", pcb->pid);
+        kprintf("PID . . . . . . . : %u\n", pcb->pid);
+        kprintf("Parent PID  . . . : %u\n", pcb->parentPid);
         kprintf("Name  . . . . . . : %-32s\n", pcb->name);
         kprintf("State . . . . . . : %s\n", stsDesc[pcb->state]);
         kprintf("Wait Timeout  . . : %llu\n", pcb->waitTimeout);
