@@ -1,0 +1,17 @@
+<map id="IpiInit" name="IpiInit">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,59,57"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="214,5,309,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="58,39,200,23,198,28,60,44"/>
+<area shape="rect" id="Node000004" href="$pic_8c.html#a741750bdae34bf118e63bda0d3279aa5" title=" " alt="" coords="107,56,165,83"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="59,48,94,57,89,60,59,53"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="387,5,510,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="309,16,374,18,369,19,310,21"/>
+<area shape="poly" id="edge6_Node000004_Node000002" title=" " alt="" coords="164,55,215,37,210,40,166,60"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="358,81,539,108"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="165,69,344,84,341,88,165,74"/>
+<area shape="rect" id="Node000007" href="$mmio_8h.html#a1beebee9f56557fd681c1e5cdcb421b3" title=" " alt="" coords="213,107,310,133"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="166,78,215,100,210,100,165,83"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="587,81,661,108"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="539,92,574,95,568,95,539,97"/>
+<area shape="poly" id="edge8_Node000007_Node000005" title=" " alt="" coords="311,111,340,109,345,109,311,116"/>
+</map>

@@ -1,0 +1,16 @@
+<map id="SetTcr_El1" name="SetTcr_El1">
+<area shape="rect" id="Node000001" title="Set the tcr_el1 register for normal operating conditions." alt="" coords="311,132,395,159"/>
+<area shape="rect" id="Node000002" href="$cpu_8c.html#ab6302104413a5b909cee1963e8ae6310" title=" " alt="" coords="144,107,256,133"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="293,136,257,132,257,127,298,136"/>
+<area shape="rect" id="Node000007" href="$mmu-kernel_8c.html#adb8c0f7b23832720bc934847bcc31fce" title=" " alt="" coords="138,157,263,184"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="298,155,264,163,263,158,293,155"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#a6823ee13dbd612933930cabe00801e2a" title=" " alt="" coords="5,5,90,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="165,99,88,46,72,35,71,30,91,42,170,96"/>
+<area shape="rect" id="Node000004" href="$kmain_8c.html#aca3bb574f8f292bb0f07ad77336d7160" title=" " alt="" coords="5,56,90,83"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="141,102,90,86,90,81,146,100"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#ab1445ac700770e614b632583d5e38d5c" title=" " alt="" coords="5,107,90,133"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="126,121,91,123,90,117,131,119"/>
+<area shape="rect" id="Node000006" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="19,157,76,184"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="146,138,77,164,75,159,141,139"/>
+<area shape="poly" id="edge7_Node000007_Node000006" title=" " alt="" coords="119,171,76,173,76,168,125,170"/>
+</map>

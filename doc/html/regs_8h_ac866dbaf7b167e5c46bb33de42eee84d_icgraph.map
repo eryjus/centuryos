@@ -1,0 +1,18 @@
+<map id="DisableInterrupts" name="DisableInterrupts">
+<area shape="rect" id="Node000001" title=" " alt="" coords="613,25,733,52"/>
+<area shape="rect" id="Node000002" href="$do-panic_8c.html#a8a247346579f36651f8c6a8f2950cf82" title=" " alt="" coords="268,25,339,52"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="607,21,565,16,476,8,388,16,340,28,339,23,387,11,476,3,565,11,612,21"/>
+<area shape="rect" id="Node000005" href="$cpu_8c.html#ab9837faa8c0cb3efdd3c2e0768d26864" title=" " alt="" coords="520,25,565,52"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="595,39,566,41,565,36,600,39"/>
+<area shape="rect" id="Node000007" href="$panic_8c.html#a1e04428a714d6c8c97cb8685f96933ee" title=" " alt="" coords="402,76,457,103"/>
+<area shape="poly" id="edge9_Node000001_Node000007" title=" " alt="" coords="603,56,566,67,457,88,457,82,564,62,598,57"/>
+<area shape="rect" id="Node000003" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title=" " alt="" coords="143,25,220,52"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="250,39,221,41,220,36,255,38"/>
+<area shape="rect" id="Node000004" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title=" " alt="" coords="5,51,95,77"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="125,50,96,58,95,53,130,48"/>
+<area shape="rect" id="Node000006" href="$irq-handler_8c.html#a9191be45c89ce439957bd2f41f5c592e" title=" " alt="" coords="387,25,472,52"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="501,39,472,41,472,36,507,39"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="508,55,458,80,456,75,503,56"/>
+<area shape="poly" id="edge7_Node000007_Node000002" title=" " alt="" coords="385,73,338,55,339,50,391,73"/>
+<area shape="poly" id="edge8_Node000007_Node000004" title=" " alt="" coords="386,89,95,70,95,64,387,84"/>
+</map>

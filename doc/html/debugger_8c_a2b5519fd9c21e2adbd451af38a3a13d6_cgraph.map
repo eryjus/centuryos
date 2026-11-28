@@ -1,0 +1,7 @@
+<map id="ResumeCores" name="ResumeCores">
+<area shape="rect" id="Node000001" title="Resume the cores executing code." alt="" coords="5,5,112,31"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title="Data Memory Barrier at the System Level." alt="" coords="160,5,316,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="112,15,146,15,146,21,112,21"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title="Data Memory Barrier at the System Level." alt="" coords="364,5,441,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="316,15,351,15,351,21,316,21"/>
+</map>

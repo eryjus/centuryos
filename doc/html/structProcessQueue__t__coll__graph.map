@@ -1,0 +1,13 @@
+<map id="ProcessQueue_t" name="ProcessQueue_t">
+<area shape="rect" id="Node000001" title=" " alt="" coords="17,97,135,123"/>
+<area shape="rect" id="Node000002" href="$structSpinlock__t.html" title=" " alt="" coords="5,7,88,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="51,46,57,72,70,96,65,98,52,74,46,47"/>
+<area shape="rect" id="Node000003" href="$structWaitQueueNode__t.html" title=" " alt="" coords="112,7,240,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="154,44,91,99,88,95,151,40"/>
+<area shape="poly" id="edge6_Node000003_Node000003" title=" " alt="" coords="255,11,267,20,258,28,240,31,240,26,256,23,261,20,252,16"/>
+<area shape="rect" id="Node000004" href="$structProcessControlBlock__t.html" title=" " alt="" coords="189,97,345,123"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="170,46,170,60,174,72,188,85,205,95,203,100,185,90,170,75,165,61,165,46"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="254,87,235,61,199,35,202,31,239,57,258,84"/>
+<area shape="rect" id="Node000005" href="$structAArch64Context__t.html" title=" " alt="" coords="318,7,447,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="358,43,283,99,280,95,355,39"/>
+</map>

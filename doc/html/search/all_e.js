@@ -1,0 +1,25 @@
+var searchData=
+[
+  ['online_0',['online',['../structPerCpuData__t.html#a58a729c0d35e21d47a618dd4be1a48d7',1,'PerCpuData_t::online'],['../cpu_8h.html#a7690a7b781ca66910b91ed84868a3748',1,'online:&#160;cpu.h']]],
+  ['ord_1',['ord',['../structpfn__t.html#ae0ef4c2552cd51ed75a8d76a63d76905',1,'pfn_t']]],
+  ['ord_5f128k_2',['ORD_128K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a93c7cbd4012c6fdf1de5af07759327ed',1,'pmm.h']]],
+  ['ord_5f16k_3',['ORD_16K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707afad5a0992911e3367f57c230db15a8c7',1,'pmm.h']]],
+  ['ord_5f1m_4',['ORD_1M',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a0fc1a6fb1aaa7210aa6d2ef024d4d997',1,'pmm.h']]],
+  ['ord_5f256k_5',['ORD_256K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a91d0ffa61612f401bc42105a67d1ec4d',1,'pmm.h']]],
+  ['ord_5f2m_6',['ORD_2M',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a7fa08ca363631072c944cbe543ced28e',1,'pmm.h']]],
+  ['ord_5f32k_7',['ORD_32K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a0c0c5f77414513cb9357921d1093750f',1,'pmm.h']]],
+  ['ord_5f4k_8',['ORD_4K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a27b0f6cc915d11291aad6582e401ef9f',1,'pmm.h']]],
+  ['ord_5f512k_9',['ORD_512K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707aa281b0d5f31429633ba65c889079dbd1',1,'pmm.h']]],
+  ['ord_5f64k_10',['ORD_64K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a2b7385aa8596097dcef9bfe5900bbc88',1,'pmm.h']]],
+  ['ord_5f8k_11',['ORD_8K',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707ac7d5ae2eb21933acab95ce38a5cf539d',1,'pmm.h']]],
+  ['ord_5funk_12',['ORD_UNK',['../pmm_8h.html#a0f80d9761e76d0d3019e3946d9675707a4c477113c0731afa60a4a1cfffbf69ec',1,'pmm.h']]],
+  ['order_13',['order',['../structPageFrameHeader__t.html#ae25ce8dba2ee4fa2c5a7df2100514314',1,'PageFrameHeader_t']]],
+  ['ordered_5flist_5fstatic_14',['ORDERED_LIST_STATIC',['../heap_8h.html#ae0a8e460bd49ec7d36019726d2967971',1,'heap.h']]],
+  ['orderedlist_5ft_15',['OrderedList_t',['../structOrderedList__t.html',1,'OrderedList_t'],['../heap_8h.html#a3be3081899aa3fdf6dc0ef010e713cc3',1,'OrderedList_t:&#160;heap.h']]],
+  ['os_16',['About Century-OS',['..//home/adam/workspace/century-os/README.md#autotoc_md17',1,'']]],
+  ['os_20license_17',['Century OS License',['../md__2home_2adam_2workspace_2century-os_2LICENSE.html',1,'']]],
+  ['output_18',['OUTPUT',['../vsnprintf_8c.html#aaa00b761f62f159cec04d98c176e4581',1,'vsnprintf.c']]],
+  ['ownerhip_20map_19',['Ownerhip Map',['../md_ref_2OwnershipMap.html#autotoc_md7',1,'']]],
+  ['ownership_20map_20',['Lock Ownership Map',['../md_ref_2OwnershipMap.html',1,'']]],
+  ['ownershipmap_2emd_21',['OwnershipMap.md',['../OwnershipMap_8md.html',1,'']]]
+];

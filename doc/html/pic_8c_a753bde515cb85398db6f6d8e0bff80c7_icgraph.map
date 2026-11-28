@@ -1,0 +1,7 @@
+<map id="DebuggerIpi" name="DebuggerIpi">
+<area shape="rect" id="Node000001" title=" " alt="" coords="259,5,350,32"/>
+<area shape="rect" id="Node000002" href="$pic_8c.html#a186c1359587b2b4a4e9dc3bbbfa8e0a6" title=" " alt="" coords="135,5,211,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="241,19,212,21,212,16,246,19"/>
+<area shape="rect" id="Node000003" href="$irq-handler_8c.html#a05dcab28e610faf1c43fafc2c2dd7172" title=" " alt="" coords="5,5,87,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="116,19,87,21,87,16,122,18"/>
+</map>

@@ -1,0 +1,22 @@
+<map id="SpinlockTry" name="SpinlockTry">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,114,96,140"/>
+<area shape="rect" id="Node000002" href="$process_8h.html#a26785b0ed7b689012901ca5feb6e3711" title=" " alt="" coords="165,38,278,64"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,111,143,81,174,69,169,73,145,85,81,115"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title=" " alt="" coords="350,12,439,39"/>
+<area shape="poly" id="edge6_Node000001_Node000003" title=" " alt="" coords="57,112,89,66,113,42,143,23,191,8,242,3,291,5,337,12,332,14,291,10,242,8,192,14,145,28,117,46,93,69,61,114"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="347,63,441,90"/>
+<area shape="poly" id="edge7_Node000001_Node000004" title=" " alt="" coords="95,118,332,83,331,88,97,123"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#a25a1d4eee13381bcf4855ff3bc5a71d5" title=" " alt="" coords="348,114,440,140"/>
+<area shape="poly" id="edge10_Node000001_Node000006" title=" " alt="" coords="96,124,334,124,332,129,96,130"/>
+<area shape="rect" id="Node000007" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title=" " alt="" coords="144,190,299,216"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="80,138,145,169,174,183,169,184,143,173,80,143"/>
+<area shape="rect" id="Node000009" href="$syscall_8h.html#a22b31da9e469957d9806c51177fc76e8" title=" " alt="" coords="170,240,273,267"/>
+<area shape="poly" id="edge11_Node000001_Node000009" title=" " alt="" coords="62,138,96,182,119,206,145,226,158,235,152,235,142,230,116,210,92,185,60,143"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="277,40,337,33,332,36,279,45"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="277,57,334,66,329,68,278,62"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="254,62,351,106,345,108,254,68"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="489,63,613,90"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="441,74,477,76,472,77,442,79"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title=" " alt="" coords="356,190,432,216"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="299,200,343,203,338,203,300,206"/>
+</map>

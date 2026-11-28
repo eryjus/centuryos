@@ -1,0 +1,10 @@
+<map id="PMM_t" name="PMM_t">
+<area shape="rect" id="Node000001" title="This is the structure to manage the PMM." alt="" coords="104,243,168,269"/>
+<area shape="rect" id="Node000002" href="$structSpinlock__t.html" title=" " alt="" coords="5,135,88,161"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="58,173,72,196,87,217,117,242,111,243,83,221,67,199,57,178"/>
+<area shape="rect" id="Node000003" href="$structPageFrameHeader__t.html" title="This structure will keep track of each frame on the system." alt="" coords="213,135,354,161"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="257,171,155,244,152,240,251,170"/>
+<area shape="rect" id="Node000004" href="$structpfn__t.html" title=" " alt="" coords="132,5,182,32"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="157,47,140,243,134,242,152,48"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="181,41,274,133,269,135,180,46"/>
+</map>

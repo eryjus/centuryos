@@ -1,0 +1,11 @@
+<map id="QueueEmpty" name="QueueEmpty">
+<area shape="rect" id="Node000001" title="Check if a process queue is empty." alt="" coords="521,5,620,31"/>
+<area shape="rect" id="Node000002" href="$process_8c.html#acd45678cf340bc3a15ba7945b034e2fc" title="Identify a new task to be given control." alt="" coords="383,5,473,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="508,21,473,21,473,15,508,15"/>
+<area shape="rect" id="Node000003" href="$do-yield_8c.html#a40db7634abf028e0e85878c0cc2592c3" title="For all entry points, yield the CPU to another process." alt="" coords="267,5,335,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="369,21,335,21,335,15,369,15"/>
+<area shape="rect" id="Node000004" href="$yield-el1_8c.html#a2d0449a9fc2e631385b7cbcb9ba0f8ec" title="When triggered from EL0, yield the CPU." alt="" coords="144,5,219,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="253,21,219,21,219,15,253,15"/>
+<area shape="rect" id="Node000005" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title="Handle an svc call All service calls from EL0 will be routed to this function." alt="" coords="5,5,96,31"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="130,21,96,21,96,15,130,15"/>
+</map>

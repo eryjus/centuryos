@@ -1,0 +1,11 @@
+<map id="sprintf" name="sprintf">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,63,57"/>
+<area shape="rect" id="Node000002" href="$kernel_8h.html#a8c57fbe18dfbf3d62b304088c255c94c" title=" " alt="" coords="111,5,182,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="62,35,97,28,93,32,64,40"/>
+<area shape="rect" id="Node000003" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="111,56,182,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="63,48,98,57,93,59,63,53"/>
+<area shape="rect" id="Node000004" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="230,31,302,57"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="182,59,217,54,212,56,183,64"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="242,81,290,108"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="182,74,230,86,225,87,182,79"/>
+</map>

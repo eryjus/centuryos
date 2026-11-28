@@ -1,0 +1,53 @@
+<map id="DebugQueryPmm" name="DebugQueryPmm">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,57,132,83"/>
+<area shape="rect" id="Node000002" href="$debugger_8c.html#af8d0a792bedfc7902a6fa15bb279b53b" title="Read input until we reach white space." alt="" coords="180,57,296,83"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,67,166,67,166,73,132,73"/>
+<area shape="rect" id="Node000004" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="585,81,643,107"/>
+<area shape="poly" id="edge9_Node000001_Node000004" title=" " alt="" coords="103,55,174,33,270,12,324,5,379,3,435,6,489,17,517,27,544,41,588,71,585,75,541,45,515,32,487,22,434,12,379,8,324,10,271,17,175,38,105,60"/>
+<area shape="rect" id="Node000009" href="$pmm_8c.html#a3546399eefeef1dc7135f3681c77cdc4" title=" " alt="" coords="186,232,290,257"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="84,81,217,220,213,224,81,85"/>
+<area shape="rect" id="Node000003" href="$debugger_8c.html#ab6161d92276ea71bf62d1f775ac6d2ad" title=" " alt="" coords="365,81,467,107"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="297,75,352,83,351,88,296,80"/>
+<area shape="rect" id="Node000008" href="$debugger_8c.html#a0dcc9c9798fbe5b8a334e09d729e91de" title="Get input from the user, until white space." alt="" coords="344,32,488,57"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="296,59,330,54,331,59,297,64"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="468,91,571,91,571,97,468,97"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="766,81,838,107"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="643,91,752,91,752,97,643,97"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="912,57,985,83"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="838,86,898,75,899,81,839,91"/>
+<area shape="rect" id="Node000007" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="925,107,973,132"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="839,97,911,110,910,116,838,103"/>
+<area shape="poly" id="edge8_Node000008_Node000004" title=" " alt="" coords="468,55,572,81,571,86,467,60"/>
+<area shape="poly" id="edge12_Node000009_Node000004" title=" " alt="" coords="252,230,292,199,343,168,403,143,465,123,571,98,572,104,467,128,405,148,345,172,295,203,256,234"/>
+<area shape="rect" id="Node000010" href="$pmm_8c.html#adf51836446181579710e6a025d7a1b84" title=" " alt="" coords="378,380,454,405"/>
+<area shape="poly" id="edge11_Node000009_Node000010" title=" " alt="" coords="249,256,287,308,314,339,345,365,366,376,364,381,343,370,310,342,282,312,245,259"/>
+<area shape="rect" id="Node000011" href="$pmm_8c.html#a535b0b97800eb332f8f8670b0f99ef23" title=" " alt="" coords="355,232,477,257"/>
+<area shape="poly" id="edge13_Node000009_Node000011" title=" " alt="" coords="290,242,341,242,341,247,290,247"/>
+<area shape="rect" id="Node000015" href="$pmm_8c.html#aa06243d1b916a1d10ec76b280d5a8583" title=" " alt="" coords="363,183,469,208"/>
+<area shape="poly" id="edge18_Node000009_Node000015" title=" " alt="" coords="284,229,355,209,356,214,285,235"/>
+<area shape="rect" id="Node000016" href="$locks_8c.html#afe6afd1f07bd89e1f3fbb2e3ce7ac5dc" title="Lock a Spinlock." alt="" coords="366,281,466,307"/>
+<area shape="poly" id="edge19_Node000009_Node000016" title=" " alt="" coords="285,255,356,275,355,280,284,260"/>
+<area shape="rect" id="Node000023" href="$locks_8c.html#a2ccd8ae69195658043824a1f75006619" title="Unlock a spinlock." alt="" coords="359,331,473,356"/>
+<area shape="poly" id="edge26_Node000009_Node000023" title=" " alt="" coords="256,255,296,285,345,316,362,323,360,328,343,320,293,289,253,260"/>
+<area shape="poly" id="edge17_Node000011_Node000004" title=" " alt="" coords="461,230,487,217,512,195,534,168,588,114,592,118,538,172,515,198,489,222,464,234"/>
+<area shape="rect" id="Node000012" href="$cpu_8c.html#ab9837faa8c0cb3efdd3c2e0768d26864" title="Halt the cpu." alt="" coords="591,183,637,208"/>
+<area shape="poly" id="edge14_Node000011_Node000012" title=" " alt="" coords="467,229,577,202,578,207,468,235"/>
+<area shape="rect" id="Node000013" href="$regs_8h.html#ac866dbaf7b167e5c46bb33de42eee84d" title="Disable all interrupts from any source." alt="" coords="741,208,863,233"/>
+<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="638,196,728,208,727,213,637,201"/>
+<area shape="rect" id="Node000014" href="$regs_8h.html#a2a0379b5c1c3344d1f1f4781a084cad1" title="Wait for Event." alt="" coords="776,159,828,184"/>
+<area shape="poly" id="edge16_Node000012_Node000014" title=" " alt="" coords="637,190,762,174,763,179,638,195"/>
+<area shape="rect" id="Node000017" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title="Disable Interrupt Requests and return the prior I flag." alt="" coords="569,232,659,257"/>
+<area shape="poly" id="edge20_Node000016_Node000017" title=" " alt="" coords="465,279,555,257,556,262,467,284"/>
+<area shape="rect" id="Node000018" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title="Read the Current Core Number where core is executing." alt="" coords="567,281,661,307"/>
+<area shape="poly" id="edge21_Node000016_Node000018" title=" " alt="" coords="466,291,553,291,553,297,466,297"/>
+<area shape="rect" id="Node000020" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title="Data Memory Barrier at the System Level." alt="" coords="536,331,692,356"/>
+<area shape="poly" id="edge23_Node000016_Node000020" title=" " alt="" coords="467,304,550,325,549,330,465,309"/>
+<area shape="rect" id="Node000022" href="$regs_8h.html#a25a1d4eee13381bcf4855ff3bc5a71d5" title="Restore Interrupt Requests from a prior I flag." alt="" coords="568,380,660,405"/>
+<area shape="poly" id="edge25_Node000016_Node000022" title=" " alt="" coords="466,304,489,316,505,328,514,341,523,353,537,365,556,375,554,379,535,370,519,357,510,344,501,332,487,320,464,309"/>
+<area shape="rect" id="Node000019" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title="Read the EL1 Software Thread ID Register." alt="" coords="740,281,864,307"/>
+<area shape="poly" id="edge22_Node000018_Node000019" title=" " alt="" coords="662,291,727,291,727,297,662,297"/>
+<area shape="rect" id="Node000021" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title="Data Memory Barrier at the System Level." alt="" coords="763,331,841,356"/>
+<area shape="poly" id="edge24_Node000020_Node000021" title=" " alt="" coords="692,341,750,341,750,346,692,346"/>
+<area shape="poly" id="edge27_Node000023_Node000020" title=" " alt="" coords="473,341,522,341,522,346,473,346"/>
+<area shape="poly" id="edge28_Node000023_Node000022" title=" " alt="" coords="468,353,555,375,554,381,467,359"/>
+</map>

@@ -1,0 +1,58 @@
+<map id="MmuL3Offset" name="MmuL3Offset">
+<area shape="rect" id="Node000001" title=" " alt="" coords="961,374,1063,399"/>
+<area shape="rect" id="Node000002" href="$mmu-kernel_8c.html#a4aca6dc29e40caa1d1ebd1460ea12db7" title="Map a 4K page to the frame provided." alt="" coords="778,222,885,247"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="983,366,846,249,850,245,987,362"/>
+<area shape="rect" id="Node000015" href="$mmu-user_8c.html#aadc3204259d280d241e566327efd2b4c" title="Map a 4K page to the frame provided." alt="" coords="764,348,899,374"/>
+<area shape="poly" id="edge21_Node000001_Node000015" title=" " alt="" coords="947,380,899,373,900,368,948,375"/>
+<area shape="rect" id="Node000016" href="$mmu-kernel_8c.html#aea0365125def3fbcba74fa906779f597" title="Print the location of a kernel page This debugging function will print the location of a page,..." alt="" coords="749,450,913,475"/>
+<area shape="poly" id="edge23_Node000001_Node000016" title=" " alt="" coords="978,408,914,439,879,452,877,447,912,434,976,403"/>
+<area shape="rect" id="Node000023" href="$mmu-user_8c.html#a8af58e4bb7c58320cbc52612caa7e3d4" title="Print the location of a user page This debugging function will print the location of a page,..." alt="" coords="754,399,909,424"/>
+<area shape="poly" id="edge31_Node000001_Node000023" title=" " alt="" coords="948,398,909,403,909,398,947,393"/>
+<area shape="rect" id="Node000003" href="$k-stack_8c.html#a05d847d6bc7644b475a9c7f4931cbf15" title=" " alt="" coords="416,196,556,222"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="764,232,556,217,557,211,765,227"/>
+<area shape="rect" id="Node000006" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="5,278,63,303"/>
+<area shape="poly" id="edge19_Node000002_Node000006" title=" " alt="" coords="809,212,759,158,724,126,684,93,639,64,591,39,540,23,487,17,307,17,249,13,201,8,180,9,158,14,136,24,112,42,88,68,70,99,56,132,47,167,38,232,37,277,32,277,33,231,42,166,51,131,65,96,84,65,109,38,133,20,156,9,179,4,201,3,249,8,307,12,487,12,541,18,593,34,642,59,687,89,727,122,763,154,813,209"/>
+<area shape="rect" id="Node000007" href="$process_8c.html#a915a760819fa7bddbee2524e20b89529" title="Initialize the process structures and prepare to task swap." alt="" coords="112,303,200,328"/>
+<area shape="poly" id="edge20_Node000002_Node000007" title=" " alt="" coords="765,245,201,313,200,308,764,240"/>
+<area shape="rect" id="Node000012" href="$heap_8c.html#af9f56f88249d5eb64e0ef82501382b05" title=" " alt="" coords="604,298,701,323"/>
+<area shape="poly" id="edge14_Node000002_Node000012" title=" " alt="" coords="789,255,685,300,682,295,787,250"/>
+<area shape="rect" id="Node000014" href="$heap_8c.html#ae63f3783273a775700ccce8d46e2c953" title=" " alt="" coords="273,196,344,222"/>
+<area shape="poly" id="edge17_Node000002_Node000014" title=" " alt="" coords="771,221,699,205,611,190,514,183,416,186,345,201,343,196,416,181,514,177,612,185,700,200,772,216"/>
+<area shape="rect" id="Node000004" href="$process_8c.html#ab63fe23b35b33b24fc0cd8fd1a7923bf" title="Create a new Process in the PROCESS_STATE_STARTING status." alt="" coords="254,348,363,374"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="461,233,327,350,323,346,458,229"/>
+<area shape="rect" id="Node000008" href="$cpu_8c.html#a9a0f2ef584d9f7d3444aaad3583aa979" title="Perform the Early Per Core Initialization." alt="" coords="249,147,368,172"/>
+<area shape="poly" id="edge9_Node000003_Node000008" title=" " alt="" coords="426,195,355,175,356,170,427,190"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="136,466,176,491"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="282,384,251,410,228,434,203,456,178,472,175,467,200,452,224,430,248,406,278,380"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="240,365,176,359,110,343,75,326,48,305,51,301,78,321,112,338,177,354,240,359"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="251,347,199,331,200,326,253,342"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="122,467,109,456,80,417,59,374,36,304,41,302,64,372,85,414,113,452,125,463"/>
+<area shape="poly" id="edge8_Node000007_Node000006" title=" " alt="" coords="98,306,62,299,63,293,99,301"/>
+<area shape="poly" id="edge13_Node000008_Node000006" title=" " alt="" coords="255,179,186,205,112,239,53,279,50,275,109,235,183,200,253,174"/>
+<area shape="rect" id="Node000009" href="$kmain_8c.html#a6823ee13dbd612933930cabe00801e2a" title=" " alt="" coords="113,52,199,78"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="276,141,200,91,180,80,183,75,203,87,279,137"/>
+<area shape="rect" id="Node000010" href="$kmain_8c.html#aca3bb574f8f292bb0f07ad77336d7160" title=" " alt="" coords="113,102,199,127"/>
+<area shape="poly" id="edge11_Node000008_Node000010" title=" " alt="" coords="251,145,198,129,199,124,253,140"/>
+<area shape="rect" id="Node000011" href="$kmain_8c.html#ab1445ac700770e614b632583d5e38d5c" title=" " alt="" coords="113,151,199,176"/>
+<area shape="poly" id="edge12_Node000008_Node000011" title=" " alt="" coords="236,164,199,165,199,160,235,159"/>
+<area shape="rect" id="Node000013" href="$heap_8c.html#a4c53e5256c26d1ff91a7add61c4ae7ed" title=" " alt="" coords="445,298,527,323"/>
+<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="590,313,527,313,527,308,590,308"/>
+<area shape="poly" id="edge16_Node000013_Node000004" title=" " alt="" coords="432,328,355,351,353,346,431,323"/>
+<area shape="poly" id="edge18_Node000014_Node000006" title=" " alt="" coords="261,226,64,285,62,279,259,221"/>
+<area shape="poly" id="edge22_Node000015_Node000004" title=" " alt="" coords="750,364,363,364,363,358,750,358"/>
+<area shape="rect" id="Node000017" href="$debugger_8c.html#a158a59594aac6c56e7ad07b087784a93" title="Dump the page tables for a given address." alt="" coords="607,499,698,524"/>
+<area shape="poly" id="edge24_Node000016_Node000017" title=" " alt="" coords="773,481,699,502,698,497,771,476"/>
+<area shape="rect" id="Node000019" href="$panic_8c.html#a1e04428a714d6c8c97cb8685f96933ee" title="Panic stop the kernel, halting all the cores This function will halt the enture OS,..." alt="" coords="625,450,680,475"/>
+<area shape="poly" id="edge27_Node000016_Node000019" title=" " alt="" coords="736,465,680,465,680,460,736,460"/>
+<area shape="rect" id="Node000018" href="$debugger_8c.html#a430e3895a952d5aecfcaa776e1f847e7" title="This is the main entry point for the debugger." alt="" coords="447,499,525,524"/>
+<area shape="poly" id="edge25_Node000017_Node000018" title=" " alt="" coords="593,514,526,514,526,509,593,509"/>
+<area shape="poly" id="edge26_Node000018_Node000005" title=" " alt="" coords="433,509,176,483,177,478,433,504"/>
+<area shape="rect" id="Node000020" href="$do-panic_8c.html#a8a247346579f36651f8c6a8f2950cf82" title="For all entry points, panic halt the OS." alt="" coords="450,450,522,475"/>
+<area shape="poly" id="edge28_Node000019_Node000020" title=" " alt="" coords="612,465,522,465,522,460,612,460"/>
+<area shape="rect" id="Node000021" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title="When triggered from EL0, panic stop the IOS." alt="" coords="269,419,348,444"/>
+<area shape="poly" id="edge29_Node000020_Node000021" title=" " alt="" coords="436,456,348,441,349,436,437,451"/>
+<area shape="rect" id="Node000022" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title="Handle an svc call All service calls from EL0 will be routed to this function." alt="" coords="111,416,201,442"/>
+<area shape="poly" id="edge30_Node000021_Node000022" title=" " alt="" coords="255,433,201,432,201,427,255,428"/>
+<area shape="poly" id="edge32_Node000023_Node000004" title=" " alt="" coords="740,405,363,369,364,363,741,400"/>
+<area shape="poly" id="edge33_Node000023_Node000019" title=" " alt="" coords="773,431,681,457,680,452,772,426"/>
+</map>

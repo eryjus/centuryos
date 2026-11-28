@@ -1,0 +1,9 @@
+<map id="ResumeCores" name="ResumeCores">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,111,57"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title=" " alt="" coords="159,31,314,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="111,41,146,43,141,45,111,47"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title=" " alt="" coords="362,5,438,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="314,29,349,26,344,27,315,35"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="378,56,422,83"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="315,53,366,64,360,64,314,59"/>
+</map>

@@ -1,0 +1,19 @@
+<map id="PmmFree" name="PmmFree">
+<area shape="rect" id="Node000001" title=" " alt="" coords="655,90,734,116"/>
+<area shape="rect" id="Node000002" href="$mmu-kernel_8c.html#adb8c0f7b23832720bc934847bcc31fce" title=" " alt="" coords="458,90,583,116"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="637,103,584,106,584,100,642,103"/>
+<area shape="rect" id="Node000004" href="$mmu-kernel_8c.html#afb3e6a2a7ac8e7d3cd0f0407e0c7b35c" title=" " alt="" coords="213,14,386,40"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="671,77,643,52,606,30,547,14,485,9,425,10,373,16,371,11,425,5,485,3,548,9,608,25,646,47,676,78"/>
+<area shape="rect" id="Node000006" href="$mmu-kernel_8c.html#a98ddb7fff0a9343929b025e2bc93d6fd" title=" " alt="" coords="434,39,607,66"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="638,88,569,69,569,64,643,87"/>
+<area shape="rect" id="Node000007" href="$mmu-user_8c.html#a7e25ebe9f2e9fe7b37ec84e421e63c68" title=" " alt="" coords="446,140,596,167"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="643,118,569,143,568,137,638,119"/>
+<area shape="rect" id="Node000008" href="$pmm_8c.html#a3ab483a1fe9196092677b49bb9c3f665" title=" " alt="" coords="486,191,556,218"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="673,127,644,157,609,181,583,193,557,201,556,195,581,188,606,177,640,153,668,129"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="271,140,328,167"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="447,120,328,150,327,145,442,121"/>
+<area shape="rect" id="Node000005" href="$mmu-kernel_8c.html#a9a309634b0235fe7bd333e67e2289957" title=" " alt="" coords="5,14,165,40"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="195,28,166,30,164,25,200,26"/>
+<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="416,41,387,40,386,34,421,40"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="468,193,327,163,328,157,473,193"/>
+</map>

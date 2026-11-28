@@ -1,0 +1,13 @@
+<map id="ReadESR_EL1" name="ReadESR_EL1">
+<area shape="rect" id="Node000001" title=" " alt="" coords="490,81,600,108"/>
+<area shape="rect" id="Node000002" href="$panic_8c.html#a1e04428a714d6c8c97cb8685f96933ee" title=" " alt="" coords="387,56,442,83"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="472,81,442,77,442,72,477,81"/>
+<area shape="rect" id="Node000005" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title=" " alt="" coords="5,56,95,83"/>
+<area shape="poly" id="edge6_Node000001_Node000005" title=" " alt="" coords="472,96,387,97,226,88,95,76,95,71,226,82,387,92,477,96"/>
+<area shape="rect" id="Node000003" href="$do-panic_8c.html#a8a247346579f36651f8c6a8f2950cf82" title=" " alt="" coords="268,5,339,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="371,50,334,35,335,30,376,51"/>
+<area shape="poly" id="edge5_Node000002_Node000005" title=" " alt="" coords="372,72,95,72,95,67,372,67"/>
+<area shape="rect" id="Node000004" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title=" " alt="" coords="143,5,220,32"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="250,19,221,21,220,16,255,18"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="128,40,88,58,86,53,133,37"/>
+</map>

@@ -1,0 +1,18 @@
+<map id="ProcQueue_t" name="ProcQueue_t">
+<area shape="rect" id="Node000001" title=" " alt="" coords="92,104,190,131"/>
+<area shape="rect" id="Node000003" href="$structWaitQueueNode__t.html" title=" " alt="" coords="5,215,133,241"/>
+<area shape="poly" id="edge10_Node000003_Node000001" title=" " alt="" coords="79,141,67,156,62,170,61,185,67,214,62,214,56,186,56,169,62,153,81,137"/>
+<area shape="rect" id="Node000002" href="$structSpinlock__t.html" title=" " alt="" coords="186,5,269,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,43,179,58,161,82,149,105,144,102,157,79,175,54,195,39"/>
+<area shape="rect" id="Node000004" href="$structProcessControlBlock__t.html" title=" " alt="" coords="150,323,305,349"/>
+<area shape="poly" id="edge8_Node000004_Node000002" title=" " alt="" coords="228,46,225,155,226,251,229,323,224,321,221,251,220,155,225,50"/>
+<area shape="rect" id="Node000006" href="$structSpinlockStack__t.html" title="This structure is a stack of locks held by a process." alt="" coords="267,155,383,181"/>
+<area shape="poly" id="edge7_Node000006_Node000002" title=" " alt="" coords="245,43,319,154,314,154,243,47"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="92,202,111,180,125,154,136,133,138,128,130,156,115,183,96,205"/>
+<area shape="poly" id="edge9_Node000003_Node000003" title=" " alt="" coords="148,217,159,228,151,237,134,241,132,236,149,233,154,228,148,223"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="64,254,66,278,75,297,86,305,103,312,152,325,147,326,102,317,83,310,71,300,61,279,62,259"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="195,314,140,277,89,244,90,239,142,272,200,313"/>
+<area shape="rect" id="Node000005" href="$structAArch64Context__t.html" title=" " alt="" coords="380,215,508,241"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="409,248,309,301,258,325,256,319,307,296,404,250"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="310,193,304,207,237,324,233,320,299,204,306,197"/>
+</map>

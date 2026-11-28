@@ -1,0 +1,22 @@
+<map id="DebugHeap" name="DebugHeap">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,105,96,131"/>
+<area shape="rect" id="Node000002" href="$debugger_8c.html#af8d0a792bedfc7902a6fa15bb279b53b" title="Read input until we reach white space." alt="" coords="144,55,260,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="89,103,150,82,151,87,90,108"/>
+<area shape="rect" id="Node000004" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="500,80,559,105"/>
+<area shape="poly" id="edge11_Node000001_Node000004" title=" " alt="" coords="96,113,485,92,486,98,96,118"/>
+<area shape="rect" id="Node000009" href="$heap_8c.html#a077e4f3fabd8d4e925104595362df5b6" title=" " alt="" coords="147,156,257,181"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="90,128,151,149,150,154,89,133"/>
+<area shape="rect" id="Node000003" href="$debugger_8c.html#ab6161d92276ea71bf62d1f775ac6d2ad" title=" " alt="" coords="329,5,431,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="248,52,319,32,320,37,249,57"/>
+<area shape="rect" id="Node000008" href="$debugger_8c.html#a0dcc9c9798fbe5b8a334e09d729e91de" title="Get input from the user, until white space." alt="" coords="308,55,452,80"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="260,65,294,65,294,70,260,70"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="426,28,453,40,502,69,499,74,451,44,424,33"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="607,80,679,105"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="559,90,593,90,593,95,559,95"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="727,55,800,80"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="678,83,713,75,714,80,679,88"/>
+<area shape="rect" id="Node000007" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="739,104,787,129"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="679,97,726,107,725,112,678,102"/>
+<area shape="poly" id="edge8_Node000008_Node000004" title=" " alt="" coords="453,77,487,83,486,88,452,82"/>
+<area shape="poly" id="edge10_Node000009_Node000004" title=" " alt="" coords="257,165,349,157,401,148,451,134,498,111,500,116,453,139,402,153,350,162,258,170"/>
+</map>

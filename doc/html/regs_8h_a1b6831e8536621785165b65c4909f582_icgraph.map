@@ -1,0 +1,23 @@
+<map id="ReadTTBR1_EL1" name="ReadTTBR1_EL1">
+<area shape="rect" id="Node000001" title=" " alt="" coords="530,56,654,83"/>
+<area shape="rect" id="Node000002" href="$debugger_8c.html#a03fde73867998a880a6e135438185a5a" title=" " alt="" coords="393,5,482,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="532,50,480,35,481,30,537,51"/>
+<area shape="rect" id="Node000006" href="$debugger_8c.html#aba4dea0d001ef6bb857c428a9eec0a3f" title=" " alt="" coords="398,56,477,83"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="512,70,477,72,477,67,517,69"/>
+<area shape="rect" id="Node000007" href="$panic_8c.html#a1e04428a714d6c8c97cb8685f96933ee" title=" " alt="" coords="410,107,465,133"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="537,88,466,114,465,109,532,89"/>
+<area shape="rect" id="Node000003" href="$debugger_8c.html#a430e3895a952d5aecfcaa776e1f847e7" title=" " alt="" coords="268,19,345,45"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="375,25,346,31,345,25,380,24"/>
+<area shape="rect" id="Node000004" href="$init_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="162,19,201,45"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="250,33,202,35,201,29,255,31"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="22,19,78,45"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="144,34,79,35,78,29,148,30"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="380,54,346,46,346,40,386,54"/>
+<area shape="rect" id="Node000008" href="$do-panic_8c.html#a8a247346579f36651f8c6a8f2950cf82" title=" " alt="" coords="271,81,342,108"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="393,112,342,104,343,99,398,112"/>
+<area shape="rect" id="Node000010" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title=" " alt="" coords="5,107,95,133"/>
+<area shape="poly" id="edge11_Node000007_Node000010" title=" " alt="" coords="394,123,95,123,95,117,395,117"/>
+<area shape="rect" id="Node000009" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title=" " alt="" coords="143,81,220,108"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="253,95,221,97,220,92,258,94"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="124,106,96,114,95,109,130,104"/>
+</map>

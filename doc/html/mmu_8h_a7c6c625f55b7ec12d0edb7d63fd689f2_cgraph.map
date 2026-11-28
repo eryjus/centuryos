@@ -1,0 +1,7 @@
+<map id="SetTcr_El1" name="SetTcr_El1">
+<area shape="rect" id="Node000001" title="Set the tcr_el1 register for normal operating conditions." alt="" coords="5,31,90,57"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a86b7abaefa7634d80aa3a4109597172c" title=" " alt="" coords="138,5,248,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="89,34,125,30,120,32,91,39"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a04f3c44ca2e04c7de3cedda56d9f3b34" title=" " alt="" coords="138,56,248,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="90,49,125,57,120,58,90,54"/>
+</map>

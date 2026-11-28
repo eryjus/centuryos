@@ -1,0 +1,46 @@
+<map id="TLBI_VAELIS" name="TLBI_VAELIS">
+<area shape="rect" id="Node000001" title=" " alt="" coords="940,93,1043,119"/>
+<area shape="rect" id="Node000002" href="$pic_8c.html#a186c1359587b2b4a4e9dc3bbbfa8e0a6" title=" " alt="" coords="800,43,877,68"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="939,91,877,71,879,66,940,86"/>
+<area shape="rect" id="Node000004" href="$mmu_8c.html#a4aca6dc29e40caa1d1ebd1460ea12db7" title=" " alt="" coords="785,332,892,357"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="977,132,850,333,846,330,972,129"/>
+<area shape="rect" id="Node000017" href="$mmu_8c.html#a71be72dcdacf4981b8e0a49c013ea020" title=" " alt="" coords="247,56,404,81"/>
+<area shape="poly" id="edge23_Node000001_Node000017" title=" " alt="" coords="926,105,404,76,405,70,926,100"/>
+<area shape="rect" id="Node000003" href="$irq-hander_8c.html#a05dcab28e610faf1c43fafc2c2dd7172" title=" " alt="" coords="647,43,730,68"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="786,58,730,58,730,53,786,53"/>
+<area shape="rect" id="Node000005" href="$k-stack_8c.html#a05d847d6bc7644b475a9c7f4931cbf15" title=" " alt="" coords="452,307,592,332"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="771,342,592,328,592,322,772,337"/>
+<area shape="rect" id="Node000008" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="5,332,63,357"/>
+<area shape="poly" id="edge21_Node000004_Node000008" title=" " alt="" coords="772,356,656,367,523,373,324,373,176,365,62,351,63,346,177,359,324,367,523,367,656,362,772,350"/>
+<area shape="rect" id="Node000009" href="$process_8c.html#a915a760819fa7bddbee2524e20b89529" title="Initialize the process structures and prepare to task swap." alt="" coords="111,508,199,533"/>
+<area shape="poly" id="edge22_Node000004_Node000009" title=" " alt="" coords="823,371,788,412,765,432,739,448,666,478,590,500,513,515,437,524,299,530,199,527,199,522,299,525,437,519,512,510,589,495,665,473,736,444,761,428,784,408,819,367"/>
+<area shape="rect" id="Node000014" href="$heap_8c.html#af9f56f88249d5eb64e0ef82501382b05" title=" " alt="" coords="640,408,737,433"/>
+<area shape="poly" id="edge16_Node000004_Node000014" title=" " alt="" coords="802,366,716,410,713,406,799,361"/>
+<area shape="rect" id="Node000016" href="$heap_8c.html#ae63f3783273a775700ccce8d46e2c953" title=" " alt="" coords="487,163,557,188"/>
+<area shape="poly" id="edge19_Node000004_Node000016" title=" " alt="" coords="801,328,546,191,548,186,803,323"/>
+<area shape="rect" id="Node000006" href="$process_8c.html#ab63fe23b35b33b24fc0cd8fd1a7923bf" title="Create a new Process in the PROCESS_STATE_STARTING status." alt="" coords="271,408,380,433"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="486,341,352,410,350,406,483,336"/>
+<area shape="rect" id="Node000010" href="$cpu_8c.html#a9a0f2ef584d9f7d3444aaad3583aa979" title="Perform the Early Per Core Initialization." alt="" coords="266,256,385,281"/>
+<area shape="poly" id="edge11_Node000005_Node000010" title=" " alt="" coords="458,306,375,284,376,279,459,301"/>
+<area shape="rect" id="Node000007" href="$kmain_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="135,459,175,484"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="269,440,175,468,174,463,268,435"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="257,420,185,410,110,391,78,376,52,360,54,355,81,372,112,386,186,405,257,415"/>
+<area shape="poly" id="edge9_Node000006_Node000009" title=" " alt="" coords="293,443,200,499,180,510,178,506,197,494,290,438"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="122,453,109,441,70,398,42,359,46,356,74,394,113,437,125,449"/>
+<area shape="poly" id="edge10_Node000009_Node000008" title=" " alt="" coords="112,502,109,498,81,462,60,423,36,359,41,357,65,421,86,460,113,495,116,498"/>
+<area shape="poly" id="edge15_Node000010_Node000008" title=" " alt="" coords="263,287,64,340,62,335,262,282"/>
+<area shape="rect" id="Node000011" href="$kmain_8c.html#a6823ee13dbd612933930cabe00801e2a" title=" " alt="" coords="112,157,197,183"/>
+<area shape="poly" id="edge12_Node000010_Node000011" title=" " alt="" coords="290,251,197,196,178,185,180,181,200,192,293,247"/>
+<area shape="rect" id="Node000012" href="$kmain_8c.html#aca3bb574f8f292bb0f07ad77336d7160" title=" " alt="" coords="112,207,197,232"/>
+<area shape="poly" id="edge13_Node000010_Node000012" title=" " alt="" coords="267,255,197,234,198,229,268,250"/>
+<area shape="rect" id="Node000013" href="$kmain_8c.html#ab1445ac700770e614b632583d5e38d5c" title=" " alt="" coords="112,256,197,281"/>
+<area shape="poly" id="edge14_Node000010_Node000013" title=" " alt="" coords="252,271,198,271,198,266,252,266"/>
+<area shape="rect" id="Node000015" href="$heap_8c.html#a4c53e5256c26d1ff91a7add61c4ae7ed" title=" " alt="" coords="481,408,563,433"/>
+<area shape="poly" id="edge17_Node000014_Node000015" title=" " alt="" coords="626,423,563,423,563,418,626,418"/>
+<area shape="poly" id="edge18_Node000015_Node000006" title=" " alt="" coords="467,423,380,423,380,418,467,418"/>
+<area shape="poly" id="edge20_Node000016_Node000008" title=" " alt="" coords="480,160,405,133,358,121,308,112,257,108,206,111,157,124,112,147,91,166,74,189,62,215,52,242,42,294,38,332,33,332,36,293,47,240,57,213,70,186,87,162,109,142,155,119,205,106,257,103,309,106,360,115,406,128,481,155"/>
+<area shape="poly" id="edge24_Node000017_Node000008" title=" " alt="" coords="234,64,202,67,170,73,139,85,112,103,89,128,71,158,58,191,48,224,39,287,38,332,32,331,34,286,43,223,53,189,66,156,85,125,109,99,137,80,168,68,201,62,233,59"/>
+<area shape="rect" id="Node000018" href="$pmm_8c.html#a3ab483a1fe9196092677b49bb9c3f665" title=" " alt="" coords="119,5,190,31"/>
+<area shape="poly" id="edge25_Node000017_Node000018" title=" " alt="" coords="268,55,190,31,191,26,269,49"/>
+<area shape="poly" id="edge26_Node000018_Node000008" title=" " alt="" coords="122,41,113,52,92,89,75,129,53,210,42,283,38,332,33,331,37,282,48,209,70,127,87,86,108,48,118,38"/>
+</map>

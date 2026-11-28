@@ -1,0 +1,36 @@
+<map id="MmuPrintUserMapping" name="MmuPrintUserMapping">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,259,160,285"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a8cee456ce4e0fd4bdcbcbb1554bb1a16" title=" " alt="" coords="246,5,325,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="85,258,98,216,122,158,158,96,180,67,206,42,233,28,229,32,209,46,184,71,162,99,127,160,103,218,90,259"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a8dc6994cc980afdd44215b2301d96e46" title=" " alt="" coords="237,56,334,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="87,257,103,224,129,180,164,133,206,93,225,83,221,87,209,97,168,137,134,183,108,226,92,259"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="238,107,332,133"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="93,257,139,206,171,176,206,150,231,138,228,142,209,154,175,180,143,209,97,260"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="451,157,494,184"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="99,256,146,223,175,207,207,193,268,178,331,170,438,168,433,170,332,175,269,183,209,199,178,212,148,228,103,260"/>
+<area shape="rect" id="Node000007" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="257,259,314,285"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="159,269,243,270,239,274,161,275"/>
+<area shape="rect" id="Node000011" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title=" " alt="" coords="208,208,363,235"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="138,256,216,237,213,241,140,260"/>
+<area shape="rect" id="Node000013" href="$mmu-user_8c.html#a75645abda7a3dce12b9576854ec6070b" title=" " alt="" coords="221,309,350,336"/>
+<area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="139,283,217,304,212,306,140,289"/>
+<area shape="rect" id="Node000014" href="$mmu-user_8c.html#a71ec6d1bf01025e7e3793d90910afbf9" title=" " alt="" coords="221,360,350,387"/>
+<area shape="poly" id="edge14_Node000001_Node000014" title=" " alt="" coords="103,283,151,314,209,346,225,354,220,355,207,350,148,319,103,288"/>
+<area shape="rect" id="Node000015" href="$mmu-user_8c.html#ac1fa34c89f7330caa6722181addc1526" title=" " alt="" coords="221,411,350,437"/>
+<area shape="poly" id="edge15_Node000001_Node000015" title=" " alt="" coords="94,283,141,338,173,369,209,396,220,404,215,404,206,401,170,374,137,342,94,289"/>
+<area shape="rect" id="Node000016" href="$mmu_8h.html#aa6f65807dfe50d48dab526d55f0a9ec4" title=" " alt="" coords="224,461,346,488"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="90,283,108,318,134,361,168,407,209,447,218,454,212,454,206,451,164,411,129,364,103,320,90,288"/>
+<area shape="rect" id="Node000017" href="$regs_8h.html#a35191a850bad437834662d27ac38fb70" title="Translation Lookaside Buffer Invalidate for VMALLE1IS." alt="" coords="221,512,350,539"/>
+<area shape="poly" id="edge17_Node000001_Node000017" title=" " alt="" coords="88,283,103,326,127,384,162,445,184,473,209,498,216,505,210,503,206,502,180,477,158,448,122,386,98,328,87,288"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="411,107,534,133"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="332,118,398,119,393,121,334,122"/>
+<area shape="rect" id="Node000008" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="437,259,508,285"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="314,269,424,271,419,273,315,275"/>
+<area shape="rect" id="Node000009" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="582,233,655,260"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="508,263,569,255,564,256,509,268"/>
+<area shape="rect" id="Node000010" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="595,284,642,311"/>
+<area shape="poly" id="edge9_Node000008_Node000010" title=" " alt="" coords="508,275,582,290,577,291,509,281"/>
+<area shape="poly" id="edge12_Node000011_Node000006" title=" " alt="" coords="336,205,438,179,434,182,339,210"/>
+<area shape="rect" id="Node000012" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title=" " alt="" coords="434,208,511,235"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="363,219,421,220,416,222,364,224"/>
+</map>

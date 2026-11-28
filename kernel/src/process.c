@@ -899,7 +899,7 @@ void ProcessChildRehome(volatile ProcessControlBlock_t *pcb)
 
     for (int i = 0; i < MAX_PROCESSES; i ++) {
         if (processTable.array[i] != NULL) {
-            ProcessControlBlock_t *child = processTable.array[i];
+            ProcessControlBlock_t *child = (ProcessControlBlock_t *)processTable.array[i];
 
             SpinlockUnlock(&processTable.lock);
             SpinlockLock(&child->lock);

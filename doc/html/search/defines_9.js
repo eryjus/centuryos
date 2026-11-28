@@ -1,0 +1,20 @@
+var searchData=
+[
+  ['mair_5fvalue_0',['MAIR_VALUE',['../mmu_8h.html#a370286b70a9f32acf64dfa78f355577b',1,'mmu.h']]],
+  ['match_1',['MATCH',['../debugger_8c.html#a0a7803909f0c4188761ec0a533eab82e',1,'debugger.c']]],
+  ['max_5fdebug_5finput_2',['MAX_DEBUG_INPUT',['../debugger_8c.html#ae4e99c1a9d0681b8d48afd3427dcce85',1,'debugger.c']]],
+  ['max_5flock_3',['MAX_LOCK',['../kernel_8h.html#a71b58db9ea320c8b30042e9c842d5090',1,'kernel.h']]],
+  ['max_5fprocesses_4',['MAX_PROCESSES',['../process_8h.html#a92fd8bb5807bf6abb640686f51e5df3e',1,'process.h']]],
+  ['max_5ftemp_5fqueue_5',['MAX_TEMP_QUEUE',['../kernel_8h.html#a940ee2c181a797b393b0120eed2a8b7d',1,'kernel.h']]],
+  ['min_5fhole_5fsize_6',['MIN_HOLE_SIZE',['../heap_8h.html#a5849b4acead305e62240ff56a982fd3e',1,'heap.h']]],
+  ['mmu_5fheap_5fend_7',['MMU_HEAP_END',['../kernel_8h.html#a7757e6364188fcef1dbb9ea13eded3a3',1,'kernel.h']]],
+  ['mmu_5fheap_5fstart_8',['MMU_HEAP_START',['../kernel_8h.html#a504b487c23704405b976a03368049e8d',1,'kernel.h']]],
+  ['mt_5fattr_5fdevice_5fngnre_9',['MT_ATTR_DEVICE_nGnRE',['../mmu_8h.html#a75c8d11fb61dc125aabbd4fd848ce541',1,'mmu.h']]],
+  ['mt_5fattr_5fdevice_5fngnrne_10',['MT_ATTR_DEVICE_nGnRnE',['../mmu_8h.html#aca1ad4f30ca4a752f3d7483f7226ef6a',1,'mmu.h']]],
+  ['mt_5fattr_5fnormal_11',['MT_ATTR_NORMAL',['../mmu_8h.html#ab0b99656916a0ee2efff21048f020e0a',1,'mmu.h']]],
+  ['mt_5fattr_5fnormal_5fnc_12',['MT_ATTR_NORMAL_NC',['../mmu_8h.html#a1df28069fc4ef9d1ef10052af9bbf6cc',1,'mmu.h']]],
+  ['mt_5fdevice_5fngnre_13',['MT_DEVICE_nGnRE',['../mmu_8h.html#afb3dda3d3a2b1a147be7ee58366e3f87',1,'mmu.h']]],
+  ['mt_5fdevice_5fngnrne_14',['MT_DEVICE_nGnRnE',['../mmu_8h.html#a362a80b5a2f87e888d742ac4b1e8d7e1',1,'mmu.h']]],
+  ['mt_5fnormal_15',['MT_NORMAL',['../mmu_8h.html#a8b006dab179dfa8965dcef3ac302746d',1,'mmu.h']]],
+  ['mt_5fnormal_5fnc_16',['MT_NORMAL_NC',['../mmu_8h.html#a1a41f294343c4fcb9741c693fc107601',1,'mmu.h']]]
+];

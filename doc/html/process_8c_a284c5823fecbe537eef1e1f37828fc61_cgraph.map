@@ -1,0 +1,29 @@
+<map id="Yield" name="Yield">
+<area shape="rect" id="Node000001" title="Voluntarily yield the CPU to another process." alt="" coords="5,131,56,156"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="342,5,437,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="38,129,64,97,82,80,103,66,160,43,220,27,278,19,328,15,329,21,278,24,221,33,161,48,105,71,86,84,68,101,43,132"/>
+<area shape="rect" id="Node000004" href="$syscall_8h.html#ad3ca1a0d5ea0031d75e57d973ffe6c45" title=" " alt="" coords="148,256,236,281"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="41,155,66,194,84,216,106,234,136,251,134,256,102,239,81,219,62,197,36,157"/>
+<area shape="rect" id="Node000005" href="$kernel_8h.html#aa129e963d4a001f74bd35db4e8d925f6" title=" " alt="" coords="336,105,443,131"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="43,128,69,107,103,90,165,79,228,79,287,87,337,99,336,104,286,93,227,85,165,84,105,95,72,112,47,132"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html#a2394f103999ef1f083ba8135a0a71257" title=" " alt="" coords="328,204,451,229"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="48,154,73,174,105,190,158,205,213,213,314,218,314,223,213,219,157,210,103,195,70,178,45,159"/>
+<area shape="rect" id="Node000010" href="$locks_8c.html#afe6afd1f07bd89e1f3fbb2e3ce7ac5dc" title="Lock a Spinlock." alt="" coords="142,155,242,180"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="56,144,129,155,128,161,56,150"/>
+<area shape="rect" id="Node000012" href="$locks_8c.html#a6f1f2fac86c8635a6d08b806b73215e7" title="Unlock a spinlock without changing interrupt status." alt="" coords="104,105,280,131"/>
+<area shape="poly" id="edge14_Node000001_Node000012" title=" " alt="" coords="56,137,97,130,98,135,57,142"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="499,5,623,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="437,15,485,15,485,21,437,21"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#a108749f188400016cea4ad74f3e3d6b1" title=" " alt="" coords="519,56,602,81"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="433,103,505,82,507,87,435,108"/>
+<area shape="rect" id="Node000007" href="$regs_8h.html#a8cee456ce4e0fd4bdcbcbb1554bb1a16" title=" " alt="" coords="521,105,601,131"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="443,115,507,115,507,121,443,121"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="539,155,583,180"/>
+<area shape="poly" id="edge7_Node000005_Node000008" title=" " alt="" coords="435,128,526,155,525,160,433,133"/>
+<area shape="poly" id="edge11_Node000010_Node000002" title=" " alt="" coords="241,157,278,141,316,101,367,40,371,43,320,104,282,146,243,162"/>
+<area shape="poly" id="edge12_Node000010_Node000005" title=" " alt="" coords="242,152,324,131,325,137,243,157"/>
+<area shape="poly" id="edge13_Node000010_Node000009" title=" " alt="" coords="243,177,325,198,324,203,242,182"/>
+<area shape="rect" id="Node000011" href="$regs_8h.html#a05a599972d1b30f7e84debc4ecedc8b2" title=" " alt="" coords="329,155,450,180"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="242,165,315,165,315,170,242,170"/>
+<area shape="poly" id="edge15_Node000012_Node000005" title=" " alt="" coords="280,115,322,115,322,121,280,121"/>
+</map>

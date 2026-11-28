@@ -1,0 +1,14 @@
+<map id="Uart0Init" name="Uart0Init">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,56,77,83"/>
+<area shape="rect" id="Node000002" href="$uart0_8c.html#a9ec2346e04aff0c42d2b2be17f908ae7" title=" " alt="" coords="146,5,202,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="76,53,134,33,130,36,78,58"/>
+<area shape="rect" id="Node000003" href="$mmio_8h.html#af7ed3b79563215c347699d7a3b3d24b0" title=" " alt="" coords="125,56,223,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="77,67,111,68,107,71,78,72"/>
+<area shape="rect" id="Node000006" href="$mmio_8h.html#a1beebee9f56557fd681c1e5cdcb421b3" title=" " alt="" coords="125,107,222,133"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="78,80,125,99,120,102,77,86"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="271,81,451,108"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="223,73,258,80,253,81,223,79"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="499,81,574,108"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="452,92,486,95,481,95,452,97"/>
+<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="222,111,253,109,258,109,223,116"/>
+</map>

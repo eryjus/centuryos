@@ -1,0 +1,19 @@
+<map id="BreakCores" name="BreakCores">
+<area shape="rect" id="Node000001" title="Pause the cores from executing code." alt="" coords="5,55,96,80"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title="Read the Current Core Number where core is executing." alt="" coords="175,5,269,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="95,52,163,32,164,37,96,57"/>
+<area shape="rect" id="Node000004" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="193,55,251,80"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="96,65,179,65,179,70,96,70"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title="Data Memory Barrier at the System Level." alt="" coords="144,104,300,129"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="96,77,164,97,163,102,95,83"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title="Read the EL1 Software Thread ID Register." alt="" coords="348,5,472,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="270,15,335,15,335,21,270,21"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title="Construct the formatted string and output it to the buffer This function is the internal worker funct..." alt="" coords="374,55,446,80"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="251,65,360,65,360,70,251,70"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title="Helper function to append the character to the buffer." alt="" coords="520,31,593,56"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="446,59,506,49,507,54,447,64"/>
+<area shape="rect" id="Node000007" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title="Helper function to do nothing." alt="" coords="533,80,581,105"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="447,71,519,84,518,89,446,76"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title="Data Memory Barrier at the System Level." alt="" coords="371,104,449,129"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="300,114,358,114,358,119,300,119"/>
+</map>

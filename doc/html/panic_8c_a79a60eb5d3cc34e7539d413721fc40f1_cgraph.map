@@ -1,0 +1,11 @@
+<map id="TrappedFloatingPointException" name="TrappedFloatingPointException">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,208,57"/>
+<area shape="rect" id="Node000002" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="256,31,313,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="208,41,243,44,238,44,208,47"/>
+<area shape="rect" id="Node000003" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="361,31,432,57"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="313,41,348,44,343,44,313,47"/>
+<area shape="rect" id="Node000004" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="480,5,553,32"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="432,34,462,30,467,29,433,39"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="493,56,540,83"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="433,49,480,61,475,61,432,54"/>
+</map>

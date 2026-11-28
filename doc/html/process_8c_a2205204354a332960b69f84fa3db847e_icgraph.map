@@ -1,0 +1,18 @@
+<map id="CmpPty" name="CmpPty">
+<area shape="rect" id="Node000001" title="Compare the priorities of 2 PCBs Compares the priorities of 2 Process Control Blocks (PCBs) and retur..." alt="" coords="539,81,609,107"/>
+<area shape="rect" id="Node000002" href="$process_8c.html#a98fb861daa3b5715c355a77f769610dd" title="Ready a process to run." alt="" coords="383,56,491,81"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="524,88,491,81,492,76,525,82"/>
+<area shape="rect" id="Node000005" href="$process_8c.html#acd45678cf340bc3a15ba7945b034e2fc" title="Identify a new task to be given control." alt="" coords="391,105,482,131"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="525,105,483,113,482,107,525,100"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="281,5,321,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="388,54,320,28,322,23,390,49"/>
+<area shape="rect" id="Node000004" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="153,31,210,56"/>
+<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="369,65,210,49,210,43,369,59"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="268,28,211,40,210,35,267,22"/>
+<area shape="rect" id="Node000006" href="$do-yield_8c.html#a40db7634abf028e0e85878c0cc2592c3" title="For all entry points, yield the CPU to another process." alt="" coords="267,107,335,132"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="378,121,335,122,335,116,378,116"/>
+<area shape="rect" id="Node000007" href="$yield-el1_8c.html#a2d0449a9fc2e631385b7cbcb9ba0f8ec" title="When triggered from EL0, yield the CPU." alt="" coords="144,107,219,132"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="253,122,219,122,219,117,253,117"/>
+<area shape="rect" id="Node000008" href="$irq-handler_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title="Handle an svc call All service calls from EL0 will be routed to this function." alt="" coords="5,107,96,132"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="130,122,96,122,96,117,130,117"/>
+</map>

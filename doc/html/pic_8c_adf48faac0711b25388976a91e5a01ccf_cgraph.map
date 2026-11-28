@@ -1,0 +1,21 @@
+<map id="IpiWaitForAck" name="IpiWaitForAck">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,119,109,145"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="187,17,282,44"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="81,116,197,49,196,55,84,120"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title=" " alt="" coords="157,93,312,120"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="108,122,144,119,139,121,110,127"/>
+<area shape="rect" id="Node000007" href="$mmio_8h.html#af7ed3b79563215c347699d7a3b3d24b0" title=" " alt="" coords="185,144,284,171"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="109,137,172,147,168,149,110,142"/>
+<area shape="rect" id="Node000010" href="$regs_8h.html#adc92270b2426c0c64165cf01ba10e726" title=" " alt="" coords="172,195,296,221"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="83,143,158,180,175,189,170,189,156,185,82,148"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="388,5,512,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="281,25,375,22,371,24,283,31"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title=" " alt="" coords="412,56,488,83"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="312,91,399,78,394,79,313,96"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="428,107,472,133"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="312,109,416,117,411,118,313,114"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="360,157,540,184"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="284,158,347,164,342,164,284,163"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="588,157,663,184"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="541,168,575,171,570,171,541,173"/>
+</map>

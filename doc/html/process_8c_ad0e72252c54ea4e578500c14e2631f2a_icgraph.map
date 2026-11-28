@@ -1,0 +1,11 @@
+<map id="CmpNone" name="CmpNone">
+<area shape="rect" id="Node000001" title="Compare nothing of 2 PCBs; return true Compares nothing of 2 Process Control Blocks (PCBs) and return..." alt="" coords="456,5,537,31"/>
+<area shape="rect" id="Node000002" href="$process_8c.html#a109c93ccb29a698c75ddf9da75f248fa" title="Block a process from running." alt="" coords="305,5,408,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="443,21,408,21,408,15,443,15"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#aad939735853b8e2d751940d865915271" title=" " alt="" coords="199,5,257,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="292,21,258,21,258,15,292,15"/>
+<area shape="rect" id="Node000004" href="$kmain_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="111,5,151,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="185,21,151,21,151,15,185,15"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="5,5,63,31"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="97,21,63,21,63,15,97,15"/>
+</map>

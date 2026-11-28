@@ -1,0 +1,13 @@
+<map id="WriteTPIDR_EL1" name="WriteTPIDR_EL1">
+<area shape="rect" id="Node000001" title=" " alt="" coords="303,81,425,108"/>
+<area shape="rect" id="Node000002" href="$cpu_8c.html#a9a0f2ef584d9f7d3444aaad3583aa979" title=" " alt="" coords="138,81,255,108"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="285,95,256,97,255,92,290,94"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#a6823ee13dbd612933930cabe00801e2a" title=" " alt="" coords="5,5,90,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="152,75,75,35,76,30,157,72"/>
+<area shape="rect" id="Node000004" href="$kmain_8c.html#aca3bb574f8f292bb0f07ad77336d7160" title=" " alt="" coords="5,56,90,83"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="120,83,91,79,89,74,125,81"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#ab1445ac700770e614b632583d5e38d5c" title=" " alt="" coords="5,107,90,133"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="120,109,91,115,89,110,125,106"/>
+<area shape="rect" id="Node000006" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="19,157,76,184"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="156,118,77,159,74,154,153,114"/>
+</map>

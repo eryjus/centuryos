@@ -1,0 +1,27 @@
+<map id="DebugMmu" name="DebugMmu">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,181,95,207"/>
+<area shape="rect" id="Node000002" href="$debugger_8c.html#af8d0a792bedfc7902a6fa15bb279b53b" title="Read input until we reach white space." alt="" coords="147,55,263,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="59,179,94,140,141,97,161,84,164,89,144,101,97,144,63,183"/>
+<area shape="rect" id="Node000004" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="508,55,567,80"/>
+<area shape="poly" id="edge9_Node000001_Node000004" title=" " alt="" coords="69,179,102,160,142,142,229,119,300,112,371,106,459,90,494,80,496,85,461,95,371,111,300,117,230,125,144,147,105,164,72,184"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html#a951ddf71b98e63e82e612efbc0b74977" title="Read the Memory Attribute Indirection Register (EL1)." alt="" coords="147,156,264,181"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="94,184,132,178,133,183,95,189"/>
+<area shape="rect" id="Node000010" href="$regs_8h.html#a86b7abaefa7634d80aa3a4109597172c" title="Read the Translation Control Register (EL1)." alt="" coords="150,205,261,231"/>
+<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="95,198,137,205,136,210,94,203"/>
+<area shape="rect" id="Node000011" href="$regs_8h.html#a9551ca235a644769db163b79e9503a5b" title="Read the Translation Table Base Register 0 (EL1)." alt="" coords="143,255,268,280"/>
+<area shape="poly" id="edge12_Node000001_Node000011" title=" " alt="" coords="74,204,144,241,158,247,156,252,142,246,72,209"/>
+<area shape="rect" id="Node000012" href="$regs_8h.html#a1b6831e8536621785165b65c4909f582" title="Read the Translation Table Base Register 1 (EL1)." alt="" coords="143,304,268,329"/>
+<area shape="poly" id="edge13_Node000001_Node000012" title=" " alt="" coords="63,206,96,247,119,270,144,290,153,296,150,300,141,295,115,274,92,250,58,209"/>
+<area shape="rect" id="Node000003" href="$debugger_8c.html#ab6161d92276ea71bf62d1f775ac6d2ad" title=" " alt="" coords="337,5,439,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="252,52,326,32,328,37,254,57"/>
+<area shape="rect" id="Node000008" href="$debugger_8c.html#a0dcc9c9798fbe5b8a334e09d729e91de" title="Get input from the user, until white space." alt="" coords="316,55,460,80"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="264,65,302,65,302,70,264,70"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="428,28,495,51,494,56,426,33"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="615,55,687,80"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="567,65,601,65,601,70,567,70"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="735,29,808,55"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="686,57,721,50,722,55,687,62"/>
+<area shape="rect" id="Node000007" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="747,79,795,104"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="687,72,734,81,733,87,686,77"/>
+<area shape="poly" id="edge8_Node000008_Node000004" title=" " alt="" coords="460,65,495,65,495,70,460,70"/>
+</map>

@@ -1,0 +1,47 @@
+<map id="/home/adam/workspace/century&#45;os/kernel/inc/kernel.h" name="/home/adam/workspace/century&#45;os/kernel/inc/kernel.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="823,5,984,64"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,112,74,139"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="820,40,686,49,505,63,300,84,89,115,88,109,299,79,505,58,686,44,826,39"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="98,112,162,139"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="820,41,541,65,362,86,178,114,177,109,361,80,541,60,826,39"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="187,112,255,139"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="821,43,580,69,427,89,271,114,270,109,427,84,579,64,826,42"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="280,112,354,139"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="820,45,621,73,370,114,369,109,621,68,826,44"/>
+<area shape="rect" id="Node000006" href="$types_8h.html" title="This header contains the fundamental custom types used by the kernel." alt="" coords="378,112,442,139"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="820,48,659,76,458,114,457,109,658,70,825,47"/>
+<area shape="rect" id="Node000007" href="$driver_8h.html" title=" " alt="" coords="466,112,530,139"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="825,51,545,114,544,109,820,52"/>
+<area shape="rect" id="Node000008" href="$cpu_8h.html" title=" " alt="" coords="554,112,608,139"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="826,57,623,114,622,109,820,58"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html" title=" " alt="" coords="632,112,690,139"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="827,64,705,111,703,106,822,65"/>
+<area shape="rect" id="Node000010" href="$pic_8h.html" title=" " alt="" coords="714,112,763,139"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="852,64,776,107,774,102,847,65"/>
+<area shape="rect" id="Node000011" href="$pmm_8h.html" title=" " alt="" coords="788,112,849,139"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="878,63,842,103,840,98,874,65"/>
+<area shape="rect" id="Node000012" href="$mmu_8h.html" title=" " alt="" coords="873,112,934,139"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="905,62,906,98,901,94,902,66"/>
+<area shape="rect" id="Node000013" href="$spinlock_8h.html" title=" " alt="" coords="958,112,1038,139"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="935,62,976,102,971,100,933,67"/>
+<area shape="rect" id="Node000014" href="$mmio_8h.html" title=" " alt="" coords="1062,112,1126,139"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="966,62,1056,105,1051,105,965,67"/>
+<area shape="rect" id="Node000015" href="$uart_8h.html" title=" " alt="" coords="1151,112,1205,139"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="984,59,1139,111,1134,111,984,64"/>
+<area shape="rect" id="Node000016" href="$ansi_8h.html" title=" " alt="" coords="1230,112,1286,139"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="985,52,1218,112,1213,112,984,57"/>
+<area shape="rect" id="Node000017" href="$error_8h.html" title=" " alt="" coords="1311,112,1368,139"/>
+<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="984,47,1126,72,1298,112,1293,112,1125,78,984,52"/>
+<area shape="rect" id="Node000018" href="$heap_8h.html" title=" " alt="" coords="1392,112,1452,139"/>
+<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="984,43,1161,68,1379,111,1374,111,1160,74,984,48"/>
+<area shape="rect" id="Node000019" href="$process_8h.html" title=" " alt="" coords="1476,112,1555,139"/>
+<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="984,42,1197,68,1464,111,1458,112,1196,73,984,47"/>
+<area shape="rect" id="Node000020" href="$k-stack_8h.html" title=" " alt="" coords="1579,112,1654,139"/>
+<area shape="poly" id="edge19_Node000001_Node000020" title=" " alt="" coords="984,39,1239,64,1399,84,1566,112,1561,112,1398,89,1238,69,984,45"/>
+<area shape="rect" id="Node000021" href="$syscall_8h.html" title=" " alt="" coords="1679,112,1752,139"/>
+<area shape="poly" id="edge20_Node000001_Node000021" title=" " alt="" coords="984,38,1280,60,1469,81,1666,112,1661,112,1469,86,1279,66,984,43"/>
+<area shape="rect" id="Node000023" href="$debugger_8h.html" title=" " alt="" coords="1776,112,1860,139"/>
+<area shape="poly" id="edge22_Node000001_Node000023" title=" " alt="" coords="984,37,1319,59,1538,80,1764,112,1758,112,1537,85,1319,64,984,42"/>
+<area shape="rect" id="Node000022" title=" " alt="" coords="1666,187,1765,213"/>
+<area shape="poly" id="edge21_Node000021_Node000022" title=" " alt="" coords="1717,137,1717,173,1714,169,1714,141"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="ReadyQueueEmpty" name="ReadyQueueEmpty">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,55,141,80"/>
+<area shape="rect" id="Node000002" href="$kernel_8h.html#aa129e963d4a001f74bd35db4e8d925f6" title=" " alt="" coords="189,55,296,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="141,65,175,65,175,70,141,70"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a108749f188400016cea4ad74f3e3d6b1" title=" " alt="" coords="344,5,427,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="279,52,334,33,336,38,281,57"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a8cee456ce4e0fd4bdcbcbb1554bb1a16" title=" " alt="" coords="345,55,425,80"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="296,65,331,65,331,70,296,70"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="363,104,407,129"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="281,78,351,102,349,107,279,83"/>
+</map>

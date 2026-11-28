@@ -1,0 +1,7 @@
+<map id="DoYield" name="DoYield">
+<area shape="rect" id="Node000001" title="For all entry points, yield the CPU to another process." alt="" coords="267,5,335,31"/>
+<area shape="rect" id="Node000002" href="$yield-el1_8c.html#a2d0449a9fc2e631385b7cbcb9ba0f8ec" title="When triggered from EL0, yield the CPU." alt="" coords="144,5,219,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="253,21,219,21,219,15,253,15"/>
+<area shape="rect" id="Node000003" href="$irq-hander_8c.html#a01a037e06e8b94c86a8d72a738bd8006" title=" " alt="" coords="5,5,96,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="130,21,96,21,96,15,130,15"/>
+</map>

@@ -1,0 +1,14 @@
+<map id="IpiAck" name="IpiAck">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,64,57"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="257,5,437,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="63,30,111,16,177,10,244,11,239,12,177,15,112,21,65,35"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="113,81,208,108"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="64,53,113,74,109,76,63,58"/>
+<area shape="rect" id="Node000006" href="$mmio_8h.html#a1beebee9f56557fd681c1e5cdcb421b3" title=" " alt="" coords="112,31,209,57"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="63,41,98,43,94,45,64,47"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="485,5,560,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="438,16,472,18,467,19,438,21"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="286,81,409,108"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="208,92,273,95,267,95,208,97"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="209,35,244,32,239,34,210,40"/>
+</map>

@@ -1,0 +1,28 @@
+<map id="Panic" name="Panic">
+<area shape="rect" id="Node000001" title=" " alt="" coords="421,156,476,181"/>
+<area shape="rect" id="Node000002" href="$process_8c.html#a109c93ccb29a698c75ddf9da75f248fa" title=" " alt="" coords="267,55,370,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="419,150,334,82,338,78,422,145"/>
+<area shape="rect" id="Node000006" href="$process_8c.html#ab63fe23b35b33b24fc0cd8fd1a7923bf" title="Create a new Process in the PROCESS_STATE_STARTING status." alt="" coords="264,131,373,156"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="407,163,373,157,374,151,408,158"/>
+<area shape="rect" id="Node000008" href="$do-panic_8c.html#a228e731e4099c2e6bcc7c67a59eff678" title="For all entry points, panic halt the OS." alt="" coords="283,180,355,205"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="408,179,356,189,355,183,407,174"/>
+<area shape="rect" id="Node000010" href="$process_8c.html#abca1493d22e3fdd475219ec5929b64fe" title="Identify a new task to be given control." alt="" coords="273,229,364,255"/>
+<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="419,192,375,219,350,232,347,227,372,214,416,187"/>
+<area shape="rect" id="Node000003" href="$kmain_8c.html#a7ce0a14b6e7779fbb2d9a05333792c41" title=" " alt="" coords="152,55,192,80"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="253,70,192,70,192,65,253,65"/>
+<area shape="rect" id="Node000005" href="$kmain_8c.html#aad939735853b8e2d751940d865915271" title=" " alt="" coords="143,5,201,31"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="266,53,201,30,203,25,268,48"/>
+<area shape="rect" id="Node000004" href="$kmain_8c.html#a190cdc34380bbef17c6800a8d758fc02" title=" " alt="" coords="14,105,71,131"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="140,82,73,109,71,104,138,77"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="280,127,191,80,194,75,282,122"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="250,140,71,123,72,118,251,134"/>
+<area shape="rect" id="Node000007" href="$process_8c.html#a915a760819fa7bddbee2524e20b89529" title="Initialize the process structures and prepare to task swap." alt="" coords="128,156,216,181"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="251,158,217,164,216,158,250,153"/>
+<area shape="poly" id="edge9_Node000007_Node000004" title=" " alt="" coords="125,153,71,132,73,127,127,148"/>
+<area shape="rect" id="Node000009" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title="When triggered from EL0, panic stop the IOS." alt="" coords="133,205,211,231"/>
+<area shape="poly" id="edge11_Node000008_Node000009" title=" " alt="" coords="270,204,212,214,211,209,269,198"/>
+<area shape="rect" id="Node000011" href="$do-yield_8c.html#a40db7634abf028e0e85878c0cc2592c3" title="For all entry points, yield the CPU to another process." alt="" coords="138,255,206,280"/>
+<area shape="poly" id="edge13_Node000010_Node000011" title=" " alt="" coords="260,255,207,264,206,259,259,250"/>
+<area shape="rect" id="Node000012" href="$yield-el1_8c.html#a2d0449a9fc2e631385b7cbcb9ba0f8ec" title="When triggered from EL0, yield the CPU." alt="" coords="5,255,80,280"/>
+<area shape="poly" id="edge14_Node000011_Node000012" title=" " alt="" coords="124,270,80,270,80,265,124,265"/>
+</map>

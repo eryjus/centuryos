@@ -1,0 +1,52 @@
+<map id="BlockProcess" name="BlockProcess">
+<area shape="rect" id="Node000001" title="Block a process from running." alt="" coords="5,206,108,231"/>
+<area shape="rect" id="Node000002" href="$process_8c.html#ad0e72252c54ea4e578500c14e2631f2a" title="Compare nothing of 2 PCBs; return true Compares nothing of 2 Process Control Blocks (PCBs) and return..." alt="" coords="175,181,257,206"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="108,208,161,199,162,204,108,213"/>
+<area shape="rect" id="Node000003" href="$process_8c.html#aaed65ac9a0a737a90e8c8c60fd4f8594" title="Delay a process This function will move a ProcessControlBlock_t entry from running to the proper queu..." alt="" coords="156,230,276,255"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="108,224,143,229,142,234,108,229"/>
+<area shape="rect" id="Node000004" href="$process_8h.html#a26785b0ed7b689012901ca5feb6e3711" title="Retrieve the pointer to the current processes ProcessControlBlock_t struture." alt="" coords="355,54,469,79"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="257,228,274,215,286,200,292,184,296,152,301,121,309,104,322,89,341,76,344,81,326,93,313,107,306,122,302,153,297,185,291,202,278,219,260,232"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title="Read the Current Core Number where core is executing." alt="" coords="579,30,673,55"/>
+<area shape="poly" id="edge10_Node000003_Node000006" title=" " alt="" coords="259,227,274,215,288,193,294,170,293,125,292,102,294,80,303,59,322,39,352,21,384,10,419,4,453,3,520,10,577,23,576,28,519,15,453,8,419,10,386,15,354,26,326,43,308,62,299,82,297,102,298,125,300,171,293,195,278,219,262,232"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a25a1d4eee13381bcf4855ff3bc5a71d5" title="Restore Interrupt Requests from a prior I flag." alt="" coords="580,129,672,154"/>
+<area shape="poly" id="edge15_Node000003_Node000008" title=" " alt="" coords="247,227,275,215,298,201,323,189,387,171,452,158,566,143,567,148,453,163,388,176,325,194,301,206,277,220,249,232"/>
+<area shape="rect" id="Node000009" href="$process_8c.html#a4eb2e19ecc7a930a688cb084469a4553" title="Enqueue a process to a process queue." alt="" coords="351,254,473,279"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="277,247,338,255,337,260,276,252"/>
+<area shape="rect" id="Node000011" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="383,303,441,329"/>
+<area shape="poly" id="edge11_Node000003_Node000011" title=" " alt="" coords="244,253,325,288,370,303,369,308,323,293,242,258"/>
+<area shape="rect" id="Node000015" href="$syscall_8h.html#a22b31da9e469957d9806c51177fc76e8" title="Panic halt the system." alt="" coords="360,402,464,427"/>
+<area shape="poly" id="edge16_Node000003_Node000015" title=" " alt="" coords="225,254,261,319,290,356,326,388,348,400,346,405,322,393,286,360,257,322,221,257"/>
+<area shape="rect" id="Node000016" href="$syscall_8h.html#a8098cf181a5b0a0963e308a8d018822d" title="Voluntarily yield the CPU." alt="" coords="362,451,462,477"/>
+<area shape="poly" id="edge17_Node000003_Node000016" title=" " alt="" coords="223,255,234,291,254,341,285,393,304,417,326,438,350,451,347,456,322,442,300,421,280,396,250,343,229,293,218,256"/>
+<area shape="rect" id="Node000017" href="$locks_8c.html#afe6afd1f07bd89e1f3fbb2e3ce7ac5dc" title="Lock a Spinlock." alt="" coords="362,103,462,129"/>
+<area shape="poly" id="edge18_Node000003_Node000017" title=" " alt="" coords="254,227,274,215,289,198,297,181,306,164,322,146,347,131,350,136,326,150,310,167,302,183,294,201,278,219,257,232"/>
+<area shape="rect" id="Node000020" href="$locks_8c.html#a6f1f2fac86c8635a6d08b806b73215e7" title="Unlock a spinlock without changing interrupt status." alt="" coords="324,205,500,230"/>
+<area shape="poly" id="edge24_Node000003_Node000020" title=" " alt="" coords="276,232,310,228,311,233,277,237"/>
+<area shape="rect" id="Node000021" href="$kprintf_8c.html#ac38cd16373d98782e1465bd3d5aba470" title=" " alt="" coords="383,353,441,378"/>
+<area shape="poly" id="edge26_Node000003_Node000021" title=" " alt="" coords="230,254,269,296,296,319,325,339,370,355,368,360,323,344,293,323,265,300,226,257"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title="Disable Interrupt Requests and return the prior I flag." alt="" coords="581,79,671,105"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="469,71,567,82,567,88,469,76"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="469,58,565,47,565,52,469,63"/>
+<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="467,77,501,88,549,113,570,122,568,127,547,118,499,93,465,82"/>
+<area shape="rect" id="Node000007" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title="Read the EL1 Software Thread ID Register." alt="" coords="752,30,876,55"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="674,40,739,40,739,45,674,45"/>
+<area shape="rect" id="Node000010" href="$process_8c.html#aa4d1d025f35031d98e9f02a8d7ea44c6" title="Dequeue a process from a its process queue." alt="" coords="565,254,687,279"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="473,264,551,264,551,269,473,269"/>
+<area shape="rect" id="Node000012" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title="Construct the formatted string and output it to the buffer This function is the internal worker funct..." alt="" coords="590,303,662,329"/>
+<area shape="poly" id="edge12_Node000011_Node000012" title=" " alt="" coords="441,313,576,313,576,319,441,319"/>
+<area shape="rect" id="Node000013" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title="Helper function to append the character to the buffer." alt="" coords="777,278,851,303"/>
+<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="662,308,763,295,764,300,663,314"/>
+<area shape="rect" id="Node000014" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title="Helper function to do nothing." alt="" coords="790,327,838,353"/>
+<area shape="poly" id="edge14_Node000012_Node000014" title=" " alt="" coords="663,318,776,332,776,338,662,323"/>
+<area shape="poly" id="edge19_Node000017_Node000005" title=" " alt="" coords="462,108,567,96,567,101,463,113"/>
+<area shape="poly" id="edge20_Node000017_Node000006" title=" " alt="" coords="462,101,499,88,547,64,566,57,568,62,549,69,501,93,463,106"/>
+<area shape="poly" id="edge23_Node000017_Node000008" title=" " alt="" coords="463,119,567,132,566,137,462,124"/>
+<area shape="rect" id="Node000018" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title="Data Memory Barrier at the System Level." alt="" coords="548,179,704,205"/>
+<area shape="poly" id="edge21_Node000017_Node000018" title=" " alt="" coords="449,126,549,163,576,172,574,177,547,168,447,131"/>
+<area shape="rect" id="Node000019" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title="Data Memory Barrier at the System Level." alt="" coords="775,179,853,205"/>
+<area shape="poly" id="edge22_Node000018_Node000019" title=" " alt="" coords="704,189,762,189,762,195,704,195"/>
+<area shape="poly" id="edge25_Node000020_Node000018" title=" " alt="" coords="500,204,534,200,535,205,501,209"/>
+<area shape="poly" id="edge28_Node000021_Node000012" title=" " alt="" coords="441,356,576,325,577,330,442,361"/>
+<area shape="rect" id="Node000022" href="$kernel_8h.html#a8c57fbe18dfbf3d62b304088c255c94c" title=" " alt="" coords="590,353,662,378"/>
+<area shape="poly" id="edge27_Node000021_Node000022" title=" " alt="" coords="441,363,576,363,576,368,441,368"/>
+</map>

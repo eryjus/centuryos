@@ -1,0 +1,31 @@
+<map id="MmuPrintKernelMapping" name="MmuPrintKernelMapping">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,259,169,285"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a8cee456ce4e0fd4bdcbcbb1554bb1a16" title=" " alt="" coords="246,5,325,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,257,104,216,130,158,166,96,189,68,215,42,233,32,230,36,218,46,193,71,171,99,134,161,109,218,95,259"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a8dc6994cc980afdd44215b2301d96e46" title=" " alt="" coords="237,56,334,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="92,257,136,180,172,134,215,93,225,88,221,92,218,97,176,137,141,183,97,260"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="264,107,307,133"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="97,257,144,203,178,171,215,143,251,128,247,132,218,148,181,175,148,206,101,260"/>
+<area shape="rect" id="Node000005" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="257,157,314,184"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="107,256,156,226,216,194,244,183,240,187,218,198,159,230,111,260"/>
+<area shape="rect" id="Node000009" href="$mmu-kernel_8c.html#acba443bbe556dadcd20aa43305d582eb" title=" " alt="" coords="217,208,354,235"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="141,256,218,237,214,241,144,260"/>
+<area shape="rect" id="Node000010" href="$mmu-kernel_8c.html#a1833b5398d0de19715db342516659e44" title=" " alt="" coords="219,259,352,285"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="168,270,206,271,201,273,170,274"/>
+<area shape="rect" id="Node000011" href="$mmu-kernel_8c.html#aa7440e5b211c1c3cd8bf2624d64f5023" title=" " alt="" coords="217,309,354,336"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="142,283,218,304,213,306,143,289"/>
+<area shape="rect" id="Node000012" href="$mmu-kernel_8c.html#af9ed0b3ca7c874bf2fa2643584f98d8d" title=" " alt="" coords="219,360,352,387"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="109,283,159,314,218,346,232,353,227,354,215,350,156,318,109,288"/>
+<area shape="rect" id="Node000013" href="$mmu-kernel_8c.html#a76031aa42e4465d883e7cd6da43ae2f3" title=" " alt="" coords="217,411,354,437"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="99,283,148,338,181,369,218,396,228,403,222,404,215,401,178,373,144,341,99,288"/>
+<area shape="rect" id="Node000014" href="$mmu-kernel_8c.html#aafe3d0cb041f3c8963895d09f8377aab" title=" " alt="" coords="219,461,352,488"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="95,283,141,361,176,407,218,447,226,454,220,453,215,451,172,410,136,364,94,288"/>
+<area shape="rect" id="Node000015" href="$regs_8h.html#a35191a850bad437834662d27ac38fb70" title="Translation Lookaside Buffer Invalidate for VMALLE1IS." alt="" coords="221,512,350,539"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="93,283,109,326,134,383,171,445,193,473,218,498,224,505,219,503,215,502,189,476,166,448,130,386,104,328,92,289"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="402,157,473,184"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="314,168,389,169,384,172,315,173"/>
+<area shape="rect" id="Node000007" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="521,132,594,159"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="472,161,508,155,503,157,475,166"/>
+<area shape="rect" id="Node000008" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="534,183,581,209"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="473,176,521,187,516,189,474,181"/>
+</map>

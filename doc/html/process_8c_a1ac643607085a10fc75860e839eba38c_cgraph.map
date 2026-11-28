@@ -1,0 +1,21 @@
+<map id="QueueEmpty" name="QueueEmpty">
+<area shape="rect" id="Node000001" title="Check if a process queue is empty." alt="" coords="5,105,104,131"/>
+<area shape="rect" id="Node000002" href="$locks_8c.html#afe6afd1f07bd89e1f3fbb2e3ce7ac5dc" title="Lock a Spinlock." alt="" coords="159,80,259,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,107,145,100,146,106,105,113"/>
+<area shape="rect" id="Node000009" href="$locks_8c.html#a2ccd8ae69195658043824a1f75006619" title="Unlock a spinlock." alt="" coords="152,129,265,155"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="105,123,139,128,138,134,104,128"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title="Disable Interrupt Requests and return the prior I flag." alt="" coords="346,5,437,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="232,78,312,40,332,32,334,37,314,44,234,82"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title="Read the Current Core Number where core is executing." alt="" coords="344,55,439,80"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="258,83,330,73,331,78,259,88"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title="Data Memory Barrier at the System Level." alt="" coords="313,104,469,129"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="259,97,300,102,299,107,258,102"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a25a1d4eee13381bcf4855ff3bc5a71d5" title="Restore Interrupt Requests from a prior I flag." alt="" coords="345,153,437,179"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="239,103,266,116,314,140,333,146,331,151,312,144,264,120,237,108"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title="Read the EL1 Software Thread ID Register." alt="" coords="517,55,641,80"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="439,65,504,65,504,70,439,70"/>
+<area shape="rect" id="Node000007" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title="Data Memory Barrier at the System Level." alt="" coords="541,104,618,129"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="470,114,527,114,527,119,470,119"/>
+<area shape="poly" id="edge9_Node000009_Node000006" title=" " alt="" coords="265,132,300,127,300,132,266,137"/>
+<area shape="poly" id="edge10_Node000009_Node000008" title=" " alt="" coords="266,147,332,156,331,161,265,152"/>
+</map>

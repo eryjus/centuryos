@@ -1,0 +1,23 @@
+<map id="FiqHandler" name="FiqHandler">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,107,90,133"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="257,107,351,133"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,117,243,118,240,122,91,123"/>
+<area shape="rect" id="Node000004" href="$cpu_8c.html#ab9837faa8c0cb3efdd3c2e0768d26864" title=" " alt="" coords="144,56,190,83"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="79,104,131,83,128,87,82,108"/>
+<area shape="rect" id="Node000007" href="$pic_8c.html#a741750bdae34bf118e63bda0d3279aa5" title=" " alt="" coords="138,157,196,184"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="81,131,126,151,121,153,80,137"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="441,107,564,133"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="352,117,428,120,423,120,352,123"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#ac866dbaf7b167e5c46bb33de42eee84d" title=" " alt="" coords="244,5,364,32"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="189,59,254,36,249,39,191,64"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#a2a0379b5c1c3344d1f1f4781a084cad1" title="Wait for Event." alt="" coords="278,56,330,83"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="189,67,265,68,261,70,190,72"/>
+<area shape="poly" id="edge9_Node000007_Node000002" title=" " alt="" coords="195,158,249,140,254,138,197,163"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="412,183,593,209"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="197,180,244,193,322,201,400,204,394,204,321,206,244,199,196,185"/>
+<area shape="rect" id="Node000010" href="$mmio_8h.html#a1beebee9f56557fd681c1e5cdcb421b3" title=" " alt="" coords="256,157,353,184"/>
+<area shape="poly" id="edge10_Node000007_Node000010" title=" " alt="" coords="196,168,243,170,237,171,196,173"/>
+<area shape="rect" id="Node000009" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="641,183,715,209"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="593,193,628,196,622,196,593,199"/>
+<area shape="poly" id="edge11_Node000010_Node000008" title=" " alt="" coords="353,174,399,182,394,182,353,180"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="DebugGetNumber" name="DebugGetNumber">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,132,57"/>
+<area shape="rect" id="Node000002" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="180,31,237,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,41,167,43,162,45,132,47"/>
+<area shape="rect" id="Node000003" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="285,31,356,57"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="237,41,272,44,267,44,238,47"/>
+<area shape="rect" id="Node000004" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="404,5,477,32"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="356,34,386,30,391,29,357,39"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="417,56,464,83"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="357,49,404,61,399,61,356,54"/>
+</map>

@@ -1,0 +1,19 @@
+<map id="SpinlockUnlockNoRestore" name="SpinlockUnlockNoRestore">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,144,181,171"/>
+<area shape="rect" id="Node000002" href="$process_8h.html#a26785b0ed7b689012901ca5feb6e3711" title=" " alt="" coords="250,81,362,108"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,141,246,111,241,115,142,146"/>
+<area shape="rect" id="Node000007" href="$regs_8h.html#ae7f4680993994eaeec3d30cd98d3999f" title=" " alt="" coords="229,144,384,171"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="181,155,216,157,210,158,182,160"/>
+<area shape="rect" id="Node000009" href="$syscall_8h.html#a22b31da9e469957d9806c51177fc76e8" title=" " alt="" coords="255,195,358,221"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="153,169,242,191,237,193,152,174"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title=" " alt="" coords="434,5,524,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="338,78,431,40,435,38,340,83"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#a9e1a279708d1bf518f9c3104e53b0bd8" title=" " alt="" coords="432,56,526,83"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="362,84,419,78,414,79,364,89"/>
+<area shape="rect" id="Node000006" href="$regs_8h.html#a25a1d4eee13381bcf4855ff3bc5a71d5" title=" " alt="" coords="434,107,525,133"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="363,100,421,111,416,111,363,106"/>
+<area shape="rect" id="Node000005" href="$regs_8h.html#a5601061225da507b87cd22b0c0d51bfd" title=" " alt="" coords="574,56,698,83"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="526,67,562,69,557,70,527,72"/>
+<area shape="rect" id="Node000008" href="$regs_8h.html#a170ed9db65b27e7351f98dae709b2ef4" title=" " alt="" coords="441,157,517,184"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="384,161,428,166,423,167,384,166"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="MemoryBarrier" name="MemoryBarrier">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,55,112,80"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a108749f188400016cea4ad74f3e3d6b1" title=" " alt="" coords="160,5,243,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="95,52,150,33,152,38,97,57"/>
+<area shape="rect" id="Node000003" href="$regs_8h.html#a8cee456ce4e0fd4bdcbcbb1554bb1a16" title=" " alt="" coords="161,55,241,80"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="112,65,147,65,147,70,112,70"/>
+<area shape="rect" id="Node000004" href="$regs_8h.html#acf8ca7b97e10c3cb8015673200dd20c5" title=" " alt="" coords="179,104,223,129"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="97,78,167,102,165,107,95,83"/>
+</map>

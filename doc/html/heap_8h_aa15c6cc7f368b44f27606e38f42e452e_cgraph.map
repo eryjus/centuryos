@@ -1,0 +1,13 @@
+<map id="HeapError" name="HeapError">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,86,57"/>
+<area shape="rect" id="Node000002" href="$regs_8h.html#a2c54313bd9bfd4d631f639e7b17794cc" title=" " alt="" coords="134,5,223,32"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="85,34,120,29,116,32,87,39"/>
+<area shape="rect" id="Node000003" href="$kprintf_8c.html#ab2761bdf0cca73ad0fb5880895210cd8" title=" " alt="" coords="150,56,207,83"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="86,49,137,60,132,62,86,54"/>
+<area shape="rect" id="Node000004" href="$vsnprintf_8c.html#a4ddd7a9fd0747613289cd1aa912a9abf" title=" " alt="" coords="271,56,342,83"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="207,67,258,69,253,70,208,72"/>
+<area shape="rect" id="Node000005" href="$vsnprintf_8c.html#a248d6f3caabe11ec4740dbfef0f70db6" title=" " alt="" coords="390,31,463,57"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="342,59,372,55,377,54,343,64"/>
+<area shape="rect" id="Node000006" href="$vsnprintf_8c.html#ada96691390cb75a1c44b66c0608da826" title=" " alt="" coords="403,81,450,108"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="343,74,390,87,385,86,342,79"/>
+</map>
