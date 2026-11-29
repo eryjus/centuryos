@@ -1,9 +1,0 @@
-/* Make the Concurrency heading stand out */
-.concurrency {
-    color: #c0392b;          /* deep red – adjust to your taste */
-    font-weight: bold;
-    /* Optional extras */
-    /* background-color: #fdf2f2; */
-    /* padding: 2px 6px; */
-    /* border-left: 4px solid #c0392b; */
-}

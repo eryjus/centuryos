@@ -1,7 +1,0 @@
-<map id="Halt" name="Halt">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,51,57"/>
-<area shape="rect" id="Node000002" href="$regs_8h.html#ac866dbaf7b167e5c46bb33de42eee84d" title=" " alt="" coords="99,5,219,32"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="50,37,85,32,81,35,52,42"/>
-<area shape="rect" id="Node000003" href="$regs_8h.html#a2a0379b5c1c3344d1f1f4781a084cad1" title="Wait for Event." alt="" coords="133,56,184,83"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="51,46,119,59,116,64,51,51"/>
-</map>

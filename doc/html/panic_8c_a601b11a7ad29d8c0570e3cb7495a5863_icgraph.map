@@ -1,9 +1,0 @@
-<map id="Panic" name="Panic">
-<area shape="rect" id="Node000001" title=" " alt="" coords="391,5,445,31"/>
-<area shape="rect" id="Node000002" href="$do-panic_8c.html#a228e731e4099c2e6bcc7c67a59eff678" title="For all entry points, panic halt the OS." alt="" coords="271,5,343,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="377,21,343,21,343,15,377,15"/>
-<area shape="rect" id="Node000003" href="$panic-el1_8c.html#a20947d8410bc081ac2e087a5d6d60a82" title="When triggered from EL0, panic stop the IOS." alt="" coords="144,5,223,31"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="257,21,223,21,223,15,257,15"/>
-<area shape="rect" id="Node000004" href="$irq-hander_8c.html#ac32582390ac6a30fe1dacb79e169f8a2" title=" " alt="" coords="5,5,96,31"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="130,21,96,21,96,15,130,15"/>
-</map>

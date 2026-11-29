@@ -1,7 +1,0 @@
-<map id="MmioRead32" name="MmioRead32">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,5,104,32"/>
-<area shape="rect" id="Node000002" href="$regs_8h.html#a4488f86398f112759745f8b0468aa28f" title=" " alt="" coords="152,5,332,32"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,16,139,18,133,19,104,21"/>
-<area shape="rect" id="Node000003" href="$regs_8h.html#adf6718e08a7bfdc5653ec603199f0a03" title=" " alt="" coords="380,5,454,32"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="332,16,367,19,362,19,333,21"/>
-</map>
