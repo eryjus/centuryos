@@ -2,7 +2,7 @@ name: Deploy Doxygen to Pages
 
 on:
   push:
-    branches: ["gh#11"]   # adjust if your default branch differs
+    branches: ["develop"]   # adjust if your default branch differs
   workflow_dispatch:
 
 permissions:
