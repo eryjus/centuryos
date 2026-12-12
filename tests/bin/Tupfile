@@ -1,0 +1,4 @@
+include_rules
+
+
+: foreach $(WS)/tests/src/test*.cc |> gcc -I ../inc %f -o %o -lgtest_main -lgtest -lstdc++ -lm |> %B
